@@ -321,7 +321,7 @@ const CHN=[['Pyra','Pyromancer','#ff5a1a'],['Glacia','Cryomancer','#6ad8ff'],['V
 CHN.forEach((c,i)=>{const d=document.createElement('div');d.className='champ'+(i?'':' sel');d.innerHTML=`<div class="orb" style="background:${c[2]};color:${c[2]}"></div><b>${c[0]}</b><i>${c[1]}</i>`;d.onclick=()=>{selCh=i;[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===i));showDesc()};$('champs').appendChild(d)});
 // ---- role picker (only Support and Mage are playable for now) ----
 const ROLES_C=[['support','Support','💚','Heal · Shield · Enchant · Warden',1],['late','Late Bloom','🏹','Marksman',0],['mage','Mage','🔮','Spell damage',1],['front','Front','⚔️','Fighter',0],['jungle','Jungle','🌲','Jungler',0]];
-const SUPKIT=[['Healer','#5aff8a',['💚 Mending Light','🌿 Radiant Aura','✨ Revival']],['Shielder','#4aa8ff',['🛡️ Aegis Shield','🔰 Bulwark','🔵 Refuge Dome']],['Enchanter','#c070ff',['🌳 Life Drainer','☠️ Weakening Curse','⏳ Time Warp']],['Warden','#ffd24a',['🔆 Binding Light','🪢 Rescue Pull','🌟 Divine Intervention']]];
+const SUPKIT=[['Healer','#5aff8a',['💚 Mending Light','🌿 Radiant Aura','🌱 Life Spring']],['Shielder','#4aa8ff',['🛡️ Aegis Shield','🔰 Bulwark','🔵 Refuge Dome']],['Enchanter','#c070ff',['🌳 Life Drainer','☠️ Weakening Curse','⏳ Time Warp']],['Warden','#ffd24a',['🔆 Binding Light','🪢 Rescue Pull','🌟 Divine Intervention']]];
 let selRole=(()=>{try{return localStorage.getItem('riftrole')==='support'?'support':'mage'}catch(e){return 'mage'}})();
 function paintRoles(){[...$('roles').children].forEach(d=>d.classList.toggle('sel',d.dataset.id===selRole))}
 ROLES_C.forEach(r=>{const d=document.createElement('div');d.className='role'+(r[4]?'':' off');d.dataset.id=r[0];d.title=r[4]?r[3]:r[1]+' — coming soon';d.innerHTML=`<em>SOON</em><span class="ri">${r[2]}</span><b>${r[1]}</b><i>${r[3]}</i>`;
@@ -705,7 +705,58 @@ function mkDome(r,mine){const col=mine?0x7ab0ff:0xff7a7a,B=c=>({color:c,transpar
   const floor=new THREE.Mesh(new THREE.CircleGeometry(1,48).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial(Object.assign(B(col),{opacity:.13})));
   shell.scale.set(r,r*.85,r);wire.scale.set(r,r*.85,r);ring.scale.set(r,1,r);floor.scale.set(r,1,r);ring.position.y=floor.position.y=.14;
   const g=new THREE.Group();g.add(shell,wire,ring,floor);return{g,shell,wire,ring,floor,r,left:9,t:0,col}}
-function supTick(dt){for(const id in ent.dm){const o=ent.dm[id];o.t+=dt;o.wire.rotation.y+=dt*.25;const f=Math.min(1,o.left*1.2);o.shell.material.opacity=(.12+.05*Math.sin(o.t*3))*f;o.wire.material.opacity=.3*f;o.ring.material.opacity=(.75+.2*Math.sin(o.t*4))*f;o.floor.material.opacity=.13*f}}
+
+// ---------- Life Spring: green orb -> huge ground circle with rising particles ----------
+const springZ=[];
+let _springTexA=null,_springTexB=null;
+function springTex(){
+  if(_springTexA)return;
+  const mk=(draw)=>{const c=document.createElement('canvas');c.width=256;c.height=4;const g=c.getContext('2d');draw(g,c);const t=new THREE.CanvasTexture(c);return t};
+  _springTexA=mk((g,c)=>{const im=g.createImageData(256,4);for(let i=0;i<256;i++){const u=i/255;let a=.16+.30*u*u;if(u>.93)a=.95-(u-.93)*3;if(u>.985)a=0;if(u>.80&&u<.86)a=Math.max(a,.42);for(let j=0;j<4;j++){const k=(j*256+i)*4;im.data[k]=110;im.data[k+1]=255;im.data[k+2]=150;im.data[k+3]=Math.max(0,Math.min(255,a*255))}}g.putImageData(im,0,0)});
+  _springTexB=mk((g,c)=>{const im=g.createImageData(256,4);for(let i=0;i<256;i++){const u=i/256;const f=.5+.5*Math.cos(u*3*Math.PI*2);const a=Math.pow(f,5)*.85;for(let j=0;j<4;j++){const k=(j*256+i)*4;im.data[k]=190;im.data[k+1]=255;im.data[k+2]=205;im.data[k+3]=a*255}}g.putImageData(im,0,0)});
+  _springTexB.wrapS=THREE.RepeatWrapping;
+}
+function springGeo(x,z,r){const RS=16,SEG=72,pos=[],uv=[],idx=[];
+  for(let i=0;i<=RS;i++){const u=i/RS,rad=u*r;for(let j=0;j<=SEG;j++){const a=j/SEG*Math.PI*2,lx=Math.cos(a)*rad,lz=Math.sin(a)*rad;let h=0;try{h=window.HF?HF(x+lx,z+lz):0}catch(err){}pos.push(lx,h+.22,lz);uv.push(u,j/SEG)}}
+  for(let i=0;i<RS;i++)for(let j=0;j<SEG;j++){const a=i*(SEG+1)+j,b=a+SEG+1;idx.push(a,b,a+1,b,b+1,a+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);return g}
+function springOrb(x,z,x2,z2,T,col){
+  const gy=(a,b)=>{try{return window.HF?HF(a,b):0}catch(err){return 0}};
+  const y0=gy(x,z)+2.4,y1=gy(x2,z2)+.6,d=Math.hypot(x2-x,z2-z),arc=Math.min(11,2+d*.22);
+  const m=mesh(G.sph,new THREE.MeshBasicMaterial({color:0x8dffae,transparent:true,opacity:.95,depthWrite:false}),1.15,1.15,1.15,x,y0,z);fxG.add(m);
+  puff(x,y0,z,col,10,3,.5,.25,.8);ringFx(x,z,2.2,col,.4);
+  fx.push({m,t:0,life:T,upd:p=>{const px=x+(x2-x)*p,pz=z+(z2-z)*p,py=y0+(y1-y0)*p+arc*4*p*(1-p);m.position.set(px,py,pz);const k=1.15*(1+.18*Math.sin(p*40));m.scale.set(k,k,k);
+    if(Math.random()<.9)puff(px,py,pz,0x7dffa0,1,.8,.6,.22,.4);if(Math.random()<.35)puff(px,py,pz,0xffffff,1,.4,.35,.14,0)}});
+}
+function springLand(x,z,r,dur,col){
+  springTex();
+  let gy=0;try{gy=window.HF?HF(x,z):0}catch(err){}
+  // landing burst: the circle OPENS wide
+  pillar(x,z,col,46,Math.max(2,r*.28),1.0);pillar(x,z,0xffffff,30,Math.max(1,r*.12),.7);
+  ringFx(x,z,r,col,.9,gy+.5);ringFx(x,z,r*.66,0xffffff,.75,gy+.5);ringFx(x,z,r*1.15,col,1.1,gy+.5);discFx(x,z,r*.8,col,.6,.4);
+  puff(x,gy+.6,z,col,46,r*.9,1.2,.3,4.5);puff(x,gy+.6,z,0xffffff,18,r*.5,1,.22,5.5);
+  floatTxt(x,z,'🌱 LIFE SPRING','#b8ffc8',20,4.8);tone(300,.7,'sine',.09,900);setTimeout(()=>tone(600,.6,'triangle',.07,1200),120);shake(.35);
+  const geo=springGeo(x,z,r),g=new THREE.Group();g.position.set(x,0,z);
+  const mA=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:_springTexA,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
+  const texB=_springTexB.clone();texB.needsUpdate=true;texB.wrapS=THREE.RepeatWrapping;
+  const mB=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:texB,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+  g.add(mA,mB);g.scale.set(.05,1,.05);fxG.add(g);
+  springZ.push({x,z,r,dur,t:0,g,mA,mB,texB,col,acc:0,acc2:0,geo});
+}
+function springTick(dt){
+  for(let i=springZ.length-1;i>=0;i--){const o=springZ[i];o.t+=dt;
+    const open=Math.min(1,o.t/.5),eo=1-Math.pow(1-open,3),left=o.dur-o.t,f=Math.max(0,Math.min(1,left/.8));
+    o.g.scale.set(Math.max(.05,eo),1,Math.max(.05,eo));
+    o.mA.material.opacity=f*(.85+.15*Math.sin(o.t*3));o.mB.material.opacity=f;o.texB.offset.x=-(o.t*.35);
+    if(left<=0){fxG.remove(o.g);o.mA.material.dispose();o.mB.material.dispose();o.texB.dispose();o.geo.dispose();ringFx(o.x,o.z,o.r,o.col,.5);springZ.splice(i,1);continue}
+    if(open<.6)continue;
+    // particles ascending from the whole circle
+    o.acc+=dt*(o.r*3.2);while(o.acc>=1){o.acc--;const a=Math.random()*6.283,d=o.r*Math.sqrt(Math.random()),px=o.x+Math.cos(a)*d,pz=o.z+Math.sin(a)*d;let h=0;try{h=window.HF?HF(px,pz):0}catch(err){}puff(px,h+.3,pz,Math.random()<.3?0xffffff:0x6dff95,1,.9,1.5,.2,4.2)}
+    o.acc2+=dt*(o.r*.7);while(o.acc2>=1){o.acc2--;const a=Math.random()*6.283,d=o.r*Math.sqrt(Math.random());pillar(o.x+Math.cos(a)*d,o.z+Math.sin(a)*d,0x8dffae,10,.35,.9)}
+  }
+}
+
+function supTick(dt){springTick(dt);for(const id in ent.dm){const o=ent.dm[id];o.t+=dt;o.wire.rotation.y+=dt*.25;const f=Math.min(1,o.left*1.2);o.shell.material.opacity=(.12+.05*Math.sin(o.t*3))*f;o.wire.material.opacity=.3*f;o.ring.material.opacity=(.75+.2*Math.sin(o.t*4))*f;o.floor.material.opacity=.13*f}}
 function supFx(e){const c=e.c!=null?e.c:0xffffff,x=e.x,z=e.z;
   switch(e.f){
     case 'heal':beam(x,2,z,e.x2,1.6,e.z2,c,.4,.18);beam(x,2.3,z,e.x2,1.8,e.z2,0xffffff,.25,.07);puff(e.x2,1,e.z2,c,14,3,.8,.22);ringFx(e.x2,e.z2,2.8,c,.65);pillar(e.x2,e.z2,c,16,.8,.55);if(e.low)floatTxt(e.x2,e.z2,'+30% LOW-HP HEAL','#9affb0',13,4.2);tone(700,.2,'sine',.07,1100);break;
@@ -716,9 +767,9 @@ function supFx(e){const c=e.c!=null?e.c:0xffffff,x=e.x,z=e.z;
     case 'curse':pillar(x,z,c,16,1,.8);puff(x,2,z,c,20,3,.9,.3);ringFx(x,z,3,c,.8);floatTxt(x,z,'☠ CURSED','#c070ff',16,4.2);tone(150,.4,'sawtooth',.07,80);break;
     case 'pull':if(e.done){ringFx(x,z,3,c,.6);puff(x,1,z,c,14,4,.5,.22)}else{beam(x,1.5,z,e.x2,1.5,e.z2,c,.35,.25);ringFx(x,z,2.5,c,.5)}tone(400,.25,'triangle',.07,900);break;
     case 'inv':ringFx(x,z,4,c,.9);pillar(x,z,c,30,1.8,.9);puff(x,1.5,z,c,24,5,.9,.3);floatTxt(x,z,'INVINCIBLE','#ffe9a0',18,4.4);tone(880,.5,'sine',.08,1320);break;
-    case 'revstart':beam(e.x2,2,e.z2,x,.6,z,c,.5,.14);ringFx(x,z,4,c,.8);tone(330,.4,'sine',.05,440);break;
-    case 'revpulse':beam(e.x2,2.4,e.z2,x,.6,z,c,.3,.1);puff(x,.4,z,c,6,2,.8,.22,2.5);ringFx(x,z,2.2,c,.5);break;
-    case 'revive':pillar(x,z,c,45,2,1.1);ringFx(x,z,7,c,1);ringFx(x,z,4,0xffffff,.8);puff(x,1,z,c,40,8,1.1,.3);floatTxt(x,z,'✨ REVIVED','#fff2a0',20,4.6);tone(500,.7,'triangle',.1,1200);shake(.5);break;
+    case 'springorb':springOrb(x,z,e.x2,e.z2,e.T||.6,c);tone(420,.35,'sine',.07,780);break;
+    case 'springland':springLand(x,z,e.r,e.dur||6,c);break;
+    case 'purify':{const q=ent.h[e.id],px=q&&q.x!==null?q.x:x,pz=q&&q.z!==null?q.z:z;ringFx(px,pz,2.6,0xffffff,.55);pillar(px,pz,0xdfffe8,9,.9,.45);puff(px,.6,pz,0xffffff,12,2.2,.7,.2,3);floatTxt(px,pz,'✚ PURIFIED','#e8fff0',13,4.4);tone(880,.18,'sine',.05,1320);break}
     case 'drain':beam(x,.8,z,e.x2,1.6,e.z2,c,.5,.16);puff(x,1.2,z,0x6aff8a,8,2.5,.6,.2,.5);break;
     case 'drainend':puff(x,1.2,z,0x7aff9a,22,5,.8,.28);ringFx(x,z,3,0x7aff9a,.7);pillar(x,z,0x7aff9a,14,.8,.6);ringFx(e.x2,e.z2,4,c,.6);tone(620,.3,'sine',.07,980);break;
     case 'cancel':puff(x,1.4,z,c,14,4,.5,.22);floatTxt(x,z,'INTERRUPTED','#ff8a8a',15,3.6);tone(180,.25,'square',.06,90);break;
@@ -849,7 +900,7 @@ function startAim(i,src,tid,cx,cy){
   if(me.cn){hint('Channeling…');return}
   if(me.cd[i]>0){hint('On cooldown');return}if(me.mp<s.mp){hint('Not enough mana');return}
   ac();
-  if(['shield','heal','buff','sheal','aura','bulwark','warp','drain'].includes(s.k)){send({t:'sk',i,x:myPos()[0],z:myPos()[1]});return}
+  if(['shield','heal','buff','sheal','drain'].includes(s.k)){send({t:'sk',i,x:myPos()[0],z:myPos()[1]});return}
   aim={i,src,tid,sx:cx,sy:cy,cx,cy,drag:0,def:s};
 }
 function aimTarget(){
@@ -860,11 +911,10 @@ function aimTarget(){
   return{dx,dz,px,pz,x:px+dx*mag,z:pz+dz*mag,mag}
 }
 const noSelf=s=>s.eff==='pull'||!!s.lnk;
-function pickAlly(x,z,s){let b=null,bd=8;const[px,pz]=myPos();for(const id in ent.h){const e=ent.h[id];if(e.team!==myTeam||e.x===null)continue;if(s.k==='revive'?!e.dead:(e.dead||e.hidden))continue;if(noSelf(s)&&+id===myId)continue;const d=hyp(e.x-x,e.z-z);if(d<bd&&hyp(e.x-px,e.z-pz)<=(s.rng||20)+.5){bd=d;b=e}}return b}
+function pickAlly(x,z,s){let b=null,bd=8;const[px,pz]=myPos();for(const id in ent.h){const e=ent.h[id];if(e.team!==myTeam||e.x===null)continue;if(e.dead||e.hidden)continue;if(noSelf(s)&&+id===myId)continue;const d=hyp(e.x-x,e.z-z);if(d<bd&&hyp(e.x-px,e.z-pz)<=(s.rng||20)+.5){bd=d;b=e}}return b}
 function autoAlly(s){let best=null,bs=1e9;const[px,pz]=myPos(),rg=(s.rng||20)+.5;for(const id in ent.h){const e=ent.h[id];if(e.team!==myTeam||e.x===null)continue;const d=hyp(e.x-px,e.z-pz);if(d>rg)continue;
-  if(s.k==='revive'){if(!e.dead||d>=bs)continue;bs=d;best=e;continue}
   if(e.dead||e.hidden||(noSelf(s)&&+id===myId))continue;const sc=e.hp/e.mhp*100+d*.5;if(sc<bs){bs=sc;best=e}}return best}
-function autoTarget(s){if(s.k==='atarget'||s.k==='revive'){const e=autoAlly(s);return e?[e.x,e.z]:null}let best=null,bd=1e9;const[px,pz]=myPos(),rg=(s.rng||s.dist||s.r||12)+2;
+function autoTarget(s){if(s.k==='atarget'||s.k==='aura'||s.k==='bulwark'||s.k==='warp'||s.k==='spring'||s.k==='dome'){const e=autoAlly(s);return e?[e.x,e.z]:null}let best=null,bd=1e9;const[px,pz]=myPos(),rg=(s.rng||s.dist||s.r||12)+2;
   for(const k of['h','j','m'])for(const id in ent[k]){const e=ent[k][id];if(e.hidden||e.dead||e.x===null||(k!=='j'&&e.team===myTeam))continue;const d=hyp(e.x-px,e.z-pz);const w=d-(k==='h'?5:0);if(d<rg&&w<bd){bd=w;best=[e.x,e.z]}}
   return best}
 function updAim(){
@@ -875,8 +925,8 @@ function updAim(){
   const y=.5;
   const HL=A.hold;HL.position.set(t.px,y,t.pz);HL.rotation.y=-Math.atan2(t.dz,t.dx);
   if(s.k==='line'){const L=s.rng,w=Math.max(2.6,s.w*3.4)*(s.n3>1?2.4:1);A.line.visible=true;A.line.scale.set(L,w,1);A.line.position.x=L/2;A.arrow.visible=true;A.arrow.position.x=L+.9;}
-  else if(s.k==='atarget'||s.k==='revive'){A.rng.visible=true;A.rng.scale.set(s.rng,s.rng,1);A.rng.position.set(t.px,y,t.pz);const e=pickAlly(t.x,t.z,s);if(e){A.tgt.visible=true;A.tgt.position.set(e.x,y,e.z);A.tgt.material.color.setHex(0x30d060)}}
-  else if(s.k==='dome'){const rr=s.r+Math.min(5,(s.rap||0)*me.ap/50);A.rng.visible=true;A.rng.scale.set(s.rng,s.rng,1);A.rng.position.set(t.px,y,t.pz);A.disc.visible=true;A.disc.scale.set(rr,rr,1);A.disc.position.set(t.x,y,t.z)}
+  else if(s.k==='atarget'){A.rng.visible=true;A.rng.scale.set(s.rng,s.rng,1);A.rng.position.set(t.px,y,t.pz);const e=pickAlly(t.x,t.z,s);if(e){A.tgt.visible=true;A.tgt.position.set(e.x,y,e.z);A.tgt.material.color.setHex(0x30d060)}}
+  else if(s.k==='dome'||s.k==='spring'||s.k==='aura'||s.k==='bulwark'||s.k==='warp'){const rr=s.k==='dome'?s.r+Math.min(6,(s.rap||0)*me.ap/50):s.k==='spring'?s.r+Math.min(4,(s.rap||0)*me.ap/50):s.r;A.rng.visible=true;A.rng.scale.set(s.rng,s.rng,1);A.rng.position.set(t.px,y,t.pz);A.disc.visible=true;A.disc.scale.set(rr,rr,1);A.disc.position.set(t.x,y,t.z)}
   else if(s.k==='circle'||s.k==='trap'||s.k==='bh'){A.rng.visible=true;A.rng.scale.set(s.rng,s.rng,1);A.rng.position.set(t.px,y,t.pz);A.disc.visible=true;A.disc.scale.set(s.r,s.r,1);A.disc.position.set(t.x,y,t.z)}
   else if(s.k==='self'){A.disc.visible=true;A.disc.scale.set(s.r,s.r,1);A.disc.position.set(t.px,y,t.pz)}
   else if(s.k==='dash'||s.k==='flash'){A.line.visible=true;const L=s.dist,w=s.w?s.w*2:1.2;A.line.scale.set(L,w,1);A.line.position.x=L/2;A.arrow.visible=true;A.arrow.position.x=L+.9}
@@ -886,7 +936,7 @@ function pickEnemyHero(x,z,rng){let b=null,bd=8;const[px,pz]=myPos();for(const i
 function endAim(cast){
   if(!aim)return;const a=aim;const t=aimTarget();aim=null;if(!cast||!t)return;
   if(a.src==='touch'&&(a.def.k==='target'||a.def.k==='curse')&&a.auto){const e=pickEnemyHero(t.x,t.z,a.def.rng);if(e){send({t:'sk',i:a.i,x:e.x,z:e.z});return}}
-  if(a.src==='touch'&&(a.def.k==='atarget'||a.def.k==='revive')&&a.auto){const e=autoAlly(a.def);if(e){send({t:'sk',i:a.i,x:e.x,z:e.z,id:e.id});return}}
+  if(a.src==='touch'&&a.def.k==='atarget'&&a.auto){const e=autoAlly(a.def);if(e){send({t:'sk',i:a.i,x:e.x,z:e.z,id:e.id});return}}
   send({t:'sk',i:a.i,x:t.x,z:t.z});
 }
 // ---------- input ----------
@@ -6230,7 +6280,7 @@ updAim=function(){pi=0;
       const k=s.k,rng=s.rng||s.dist||8;
       if(k==='line'){const w=Math.max(2.6,s.w*3.4)*(s.n3>1?2.4:1);draw(rect(t.px,t.pz,t.dx,t.dz,s.rng,w),.4,col);draw([[t.px,t.pz],[t.px+t.dx*s.rng,t.pz+t.dz*s.rng]],.14,col,.45);draw(chev(t.px,t.pz,t.dx,t.dz,s.rng,w),.5,col);
         if(s.sr){const ex=t.px+t.dx*s.rng,ez=t.pz+t.dz*s.rng;draw(circ(ex,ez,s.sr),.28,col,.6)}}
-      else if(k==='circle'||k==='trap'||k==='bh'){draw(circ(t.px,t.pz,s.rng),.26,0xffffff,.6);draw(circ(t.x,t.z,s.r),.5,col);draw(circ(t.x,t.z,s.r*.5),.2,col,.5);draw([[t.px,t.pz],[t.x,t.z]],.14,col,.45);if(s.ec)draw(circ(t.x,t.z,s.r*1.3),.2,col,.4)}
+      else if(k==='circle'||k==='trap'||k==='bh'||k==='aura'||k==='bulwark'||k==='warp'||k==='spring'||k==='dome'){const rr=k==='dome'?s.r+Math.min(6,(s.rap||0)*me.ap/50):k==='spring'?s.r+Math.min(4,(s.rap||0)*me.ap/50):s.r;draw(circ(t.px,t.pz,s.rng),.26,0xffffff,.6);draw(circ(t.x,t.z,rr),.5,col);draw(circ(t.x,t.z,rr*.5),.2,col,.5);draw([[t.px,t.pz],[t.x,t.z]],.14,col,.45);if(s.ec)draw(circ(t.x,t.z,s.r*1.3),.2,col,.4)}
       else if(k==='self'){draw(circ(t.px,t.pz,s.r),.5,col)}
       else if(k==='dash'||k==='flash'){const w=s.w?s.w*2:1.4;draw(rect(t.px,t.pz,t.dx,t.dz,s.dist,w),.36,col);draw(chev(t.px,t.pz,t.dx,t.dz,s.dist,w),.5,col);if(s.sr)draw(circ(t.px+t.dx*s.dist,t.pz+t.dz*s.dist,s.sr),.26,col,.6)}
       else if(k==='target'){draw(circ(t.px,t.pz,s.rng),.26,0xffffff,.6);const e=pickEnemyHero(t.x,t.z,s.rng);if(e)draw(circ(e.x,e.z,1.8),.5,0xff3a3a)}
