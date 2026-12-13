@@ -76,16 +76,39 @@ SPELLS.push(
   { n: 'Rescue Pull', ic: '🪢', k: 'atarget', eff: 'pull', wcd: 1, cd: 16, mp: 70, rng: 52, col: 0xffb347, d: 'Instantly pull one ally (up to 52m away) to you and cleanse them (removes stun, root, slow, knockback). Unlocks at level 2.', lv: 2 },
   { n: 'Divine Intervention', ic: '🌟', k: 'atarget', eff: 'invuln', wcd: 1, cd: 100, mp: 150, rng: 36, dur: 2, col: 0xfff0c0, d: 'ULTIMATE. One ally (up to 36m away) is INVINCIBLE for 2s (fixed, never scales). They cannot attack or cast while it lasts. Aim at yourself or nothing to protect yourself. Unlocks at level 6.', lv: 6 },
 );
+// ---- LATE BLOOM (marksman) spell book: 4 sets x 3 buttons (indices 24..35). Almost everything enhances the basic attack.
+// Passive LATE BLOOM: +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level, so you are weak early and carry late.
+const LB = 24;
+const ROLE_BASE = { mage: 0, support: SUP, late: LB };
+const LATE_SETS = [{ n: 'Rapid Fire', col: '#ff9a3a' }, { n: 'Deadeye', col: '#ffe24a' }, { n: 'Bloodlust', col: '#ff4a6a' }, { n: 'Piercing', col: '#6ab4ff' }];
+SPELLS.push(
+  // ---- SET 1: RAPID FIRE (attack speed / DPS, orange) ----
+  { n: 'Quickdraw', ic: '💨', k: 'flash', late: 'quick', cd: 12, mp: 45, dist: 5, as: [.40, .006], dur: 4, col: 0xffa13a, d: 'Roll 5m toward the aim and gain +40% (+0.6%/level) attack speed for 4s. Your only escape.', lv: 1 },
+  { n: 'Barrage', ic: '🎆', k: 'lbuf', late: 'multi', cd: 16, mp: 60, dur: 4, multi: [.5, .004], col: 0xff7a2a, d: 'For 4s each basic attack also hits up to 2 other enemies near the target for 50% (+0.4%/level) damage. Unlocks at level 2.', lv: 2 },
+  { n: 'Bullet Storm', ic: '🌀', k: 'lbuf', late: 'storm', cd: 90, mp: 110, dur: 6, as: [.70, .005], ms: 20, col: 0xffc06a, d: 'ULTIMATE. 6s of +70% (+0.5%/level) attack speed and +20% move speed. Unlocks at level 6.', lv: 6 },
+  // ---- SET 2: DEADEYE (critical, yellow) ----
+  { n: 'Focus', ic: '🎯', k: 'lbuf', late: 'focus', cd: 14, mp: 50, dur: 5, crit: [.30, .004], col: 0xffe24a, d: 'For 5s gain +30% (+0.4%/level) critical strike chance.', lv: 1 },
+  { n: 'Headshot', ic: '☠️', k: 'line', late: 'head', cd: 9, mp: 65, rng: 32, w: 1.0, spd: 60, dmg: [20, 6], byLvl: 1, ad: 1.0, ty: 'p', forceCrit: 1, col: 0xfff08a, d: 'Sniper bolt that always CRITS: 20 + 6/level + 100% AD, multiplied by your crit damage. Stops at the first enemy. Unlocks at level 2.', lv: 2 },
+  { n: 'Deadeye', ic: '👁️', k: 'lbuf', late: 'dead', cd: 90, mp: 100, dur: 6, crit: [.25, 0], critd: .5, col: 0xffd000, d: 'ULTIMATE. 6s: +25% crit chance, +50% crit damage, and every crit cuts all your cooldowns by 1s. Unlocks at level 6.', lv: 6 },
+  // ---- SET 3: BLOODLUST (lifesteal, crimson) ----
+  { n: 'Bloodthirst', ic: '🩸', k: 'lbuf', late: 'thirst', cd: 13, mp: 50, dur: 5, ls: [.15, .002], col: 0xff4a6a, d: 'For 5s your basic attacks heal for +15% (+0.2%/level) of damage dealt.', lv: 1 },
+  { n: 'Siphon Shot', ic: '🧛', k: 'line', late: 'siphon', cd: 10, mp: 60, rng: 28, w: 1.2, spd: 50, dmg: [15, 5], byLvl: 1, ad: .7, ty: 'p', lsAll: 1, col: 0xd02050, d: 'Bolt for 15 + 5/level + 70% AD. You heal for 100% of the damage dealt (33% vs minions and monsters). Unlocks at level 2.', lv: 2 },
+  { n: 'Crimson Pact', ic: '🩸', k: 'lbuf', late: 'pact', cd: 100, mp: 100, dur: 6, ls: [.20, 0], shMax: .25, col: 0xa00030, d: 'ULTIMATE. 6s: +20% lifesteal and healing beyond full HP becomes a shield (up to 25% max HP). Unlocks at level 6.', lv: 6 },
+  // ---- SET 4: PIERCING (raw damage, blue) ----
+  { n: 'Piercing Arrow', ic: '🏹', k: 'line', late: 'pierce', cd: 8, mp: 55, rng: 34, w: 1.1, spd: 60, dmg: [25, 7], byLvl: 1, ad: 1.0, ty: 'p', pierce: 1, col: 0x6ab4ff, d: 'Arrow that passes through EVERYTHING: 25 + 7/level + 100% AD to every enemy in the line.', lv: 1 },
+  { n: 'Sunder', ic: '🔨', k: 'lbuf', late: 'sunder', cd: 14, mp: 50, dur: 6, col: 0x9ac8ff, d: 'For 6s your basic attacks shred 8% armor per hit (stacks 5x, 4s). Unlocks at level 2.', lv: 2 },
+  { n: 'Hail of Arrows', ic: '🌧️', k: 'hail', late: 'hail', cd: 75, mp: 120, rng: 30, r: 8, dmg: [25, 8], byLvl: 1, ad: .6, ty: 'p', vol: 3, gap: .6, slow: [35, 1.2], col: 0x3a86e0, d: 'ULTIMATE. Rain of arrows: 3 volleys (25 + 8/level + 60% AD each) over ~2s in a big circle, slowing 35%. Unlocks at level 6.', lv: 6 },
+);
 const ROLES = [
   { id: 'support', n: 'Support', ic: '💚', ok: 1, sub: 'Heal · Shield · Enchant · Warden', d: 'Keeps the team alive. 3 buttons + a set switch = 4 sets (Healer, Shielder, Enchanter, Warden) and the Soul Link passive. Long range, tanky, and most spells are aimed on the ground. Scales with level, AP, Heal Power and Cooldown Reduction.' },
-  { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 0, sub: 'Marksman', d: 'Marksman. Coming soon.' },
+  { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 1, sub: 'Marksman', d: 'Marksman. Weak early, deadly late: 12 spells that supercharge your basic attacks (Rapid Fire, Deadeye, Bloodlust, Piercing).' },
   { id: 'mage', n: 'Mage', ic: '🔮', ok: 1, sub: 'Spell damage', d: 'Burst and control with the 12 magic spells.' },
   { id: 'front', n: 'Front', ic: '⚔️', ok: 0, sub: 'Fighter', d: 'Fighter. Coming soon.' },
   { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 0, sub: 'Jungler', d: 'Jungler. Coming soon.' },
 ];
-const ROLE_OK = { support: 1, mage: 1 };
+const ROLE_OK = { support: 1, mage: 1, late: 1 };
 for (const c of CH) c.sk = SPELLS;
-const FXK = ['burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain'];
+const FXK = ['burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead'];
 const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Vital Draught', '🧪', 50, {}, 'use', 'Drink: heal 120 over 6s.'],
   ['Spark Tome', '📘', 435, { ap: 20 }, 'magic', ''],
@@ -143,6 +166,17 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Verdant Idol', '🌱', 1500, { ap: 45, hp: 100, mp: 200, drain: 1 }, 'support', 'ROOTED: Life Drainer heals 30% more and trees recover in half the time.'],
   ["Timeweaver's Sash", '⏳', 1600, { ap: 40, mp: 300, cdr: .15 }, 'support', 'Cooldown reduction for ability cycling (total CDR is capped at 40%).'],
   ['Phoenix Ember', '🪶', 2300, { ap: 60, mp: 250, cdr: .08, phoenix: 1 }, 'support', 'REBIRTH: Life Spring heals 15% more, is 2m wider and lasts 1.5s longer.'],
+  // ---- MARKSMAN items (category 'marksman'): attack speed, crit, lifesteal, damage ----
+  ['Windstring Bow', '🏹', 900, { as: .30 }, 'marksman', 'ATTACK SPEED: +30% attack speed.'],
+  ['Hawkeye Lens', '🔭', 1100, { ad: 15, crit: .20 }, 'marksman', 'CRIT: +20% critical strike chance (crits deal 175% damage).'],
+  ["Hunter's Quiver", '🎒', 1000, { ad: 40 }, 'marksman', 'DAMAGE: +40 attack damage.'],
+  ['Bloodletter Fang', '🩸', 1300, { ad: 30, lvamp: .10 }, 'marksman', 'LIFESTEAL: basic attacks heal for 10% of damage dealt.'],
+  ['Phantom Bowstring', '🎻', 1900, { as: .30, crit: .20, ms: .3 }, 'marksman', 'GHOST: +30% attack speed, +20% crit, and a little move speed.'],
+  ["Executioner's Sight", '🎯', 2300, { ad: 55, crit: .15, critd: .25 }, 'marksman', 'EXECUTE: crits deal +25% extra damage (200% total).'],
+  ['Sunder Tips', '🗡️', 1800, { ad: 35, apen: .25 }, 'marksman', 'PENETRATION: your basic attacks and spells ignore 25% of enemy armor.'],
+  ['Crimson Fletching', '🧵', 2000, { ad: 35, as: .20, lvamp: .08 }, 'marksman', 'BLOODSTRING: balanced damage, attack speed and 8% lifesteal.'],
+  ['Skyfall Longbow', '🌠', 2600, { ad: 65, as: .15, bloom: 1 }, 'marksman', 'LATE BLOOM+: +2 bonus attack damage per level (at level 15 that is +30 AD).'],
+  ["Deadeye's Monocle", '🧐', 2800, { ad: 50, crit: .20, cdr: .10, dead: 1 }, 'marksman', 'DEADEYE: every critical strike reduces all your spell cooldowns by 0.5s.'],
   ["Warden's Lantern", '🏮', 2100, { ap: 55, hp: 200, cdr: .06, warden: 1 }, 'support', 'WARDEN: Binding Light roots 0.4s longer; Rescue Pull and Divine Intervention recharge 15% faster.'],
 ];
 // major = a costly magic or effect item. Each one adds +10 max HP (see calc) and says so in the shop.
@@ -369,7 +403,7 @@ const need = l => 200 + 90 * l;
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
 const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
-const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0 })), sup: SUP, sets: SUP_SETS, roles: ROLES, items: ITEMS });
+const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0 })), sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, roles: ROLES, items: ITEMS });
 
 class Game {
   constructor(id) {
@@ -402,7 +436,7 @@ class Game {
   }
   resetHero(h) {
     Object.assign(h, { lvl: +process.env.START_LVL || 1, xp: 0, gold: 500 + Math.min(2500, Math.floor(this.t * 2)), items: [], k: 0, d: 0, a: 0, cs: 0, dead: false, respT: 0, x: 0, z: 0, f: 0, path: [], chase: 0, dir: null, dirT: 0, atkT: 0,
-      cd: new Array(SPELLS.length).fill(0), chan: null, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mk: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
+      cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mk: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
     this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp;
     const f = FOUNT[h.team], a = h.slot * 1.26; h.x = f[0] + Math.cos(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12); h.z = f[1] + Math.sin(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12);
     h.f = h.team ? Math.PI * .75 : -Math.PI * .25;
@@ -417,6 +451,8 @@ class Game {
     h.maxhp = Math.round((c.hp[0] + c.hp[1] * L + s.hp + lvHp + itemHp) * (1 + .03 * this.drag[h.team]));
     h.maxmp = Math.round(c.mp[0] + c.mp[1] * L + s.mp);
     h.ap = Math.round((s.ap + bonusAp) * (1 + s.apPct)); h.ad = (c.ad[0] + c.ad[1] * L + s.ad + (B.dv > this.t ? DV.buffDmg : 0)) * dm * (B.red > this.t ? 1.12 : 1);
+    if (h.role === 'late') h.ad += 3 * L + (h.lvl > 10 ? 5 * (h.lvl - 10) : 0);                    // LATE BLOOM passive: scales hard with level
+    if (fx.bloom) h.ad += 2 * fx.bloom * h.lvl;                                                  // Skyfall Longbow
     if (fx.m2ap) h.ap += Math.round(h.maxmp * fx.m2ap);   // Archmage Diadem: MANA FLOW
     h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = c.ms + s.ms; h.hpr = 1.2 + L * .35 + s.hpr; h.mpr = 2.2 + L * .22 + (B.blue > this.t ? 3 : 0);
     if (h.role === 'support') { h.maxhp = Math.round(h.maxhp * 1.3); h.ar += 14 + L * 1.6; h.mr += 14 + L * 1.6; h.hpr += 1.8; }   // supports are sturdier: +30% HP, extra armor / magic resist, faster regen
@@ -474,6 +510,8 @@ class Game {
     if (tgt.kind === 'i' || tgt.kind === 't' || tgt.kind === 'n') { tgt.lastHit = this.t; }
     let res = ty === 'm' ? (tgt.mr || 0) : ty === 'p' ? (tgt.ar || 0) : 0;
     if (ty === 'm' && src && src.mpen) res *= 1 - src.mpen;
+    if (ty === 'p' && tgt.shred && tgt.shred.until > this.t) res *= 1 - Math.min(.4, tgt.shred.n * .08);   // Sunder: stacking armor shred
+    if (ty === 'p' && src && src.fx && src.fx.apen) res *= 1 - Math.min(.6, src.fx.apen);                 // Sunder Tips: armor penetration
     if (ty === 'm' && tgt.melt && tgt.melt[1] > this.t) res *= 1 - tgt.melt[0];      // Inferno Brand: MELT
     if (tgt.kind === 'n' && this.blds.some(q => q.team === tgt.team && q.kind === 'i' && q.alive)) amt *= .65;   // nexus aegis: any standing inhibitor shields the nexus
     amt *= 100 / (100 + Math.max(0, res)); if (src && src.dmgMul) amt *= src.dmgMul;
@@ -569,7 +607,7 @@ class Game {
   // ---------- spells ----------
   cast(h, i, ax, az, tid) {
     if (h.dead || h.stun > this.t || i < 0 || i >= SPELLS.length || this.phase !== 'play') return;
-    const base = h.role === 'support' ? SUP : 0; if (i < base || i >= base + 12) return;   // every role only owns its own spell book
+    const base = ROLE_BASE[h.role] || 0; if (i < base || i >= base + 12) return;   // every role only owns its own spell book
     const ab = SPELLS[i];
     if (h.chan) { if (h.chan.k === 'drain' && h.chan.i === i) this.redirectDrain(h, ax, az); return; }   // channeling: only the Life Drainer redirect press is allowed
     if (h.cd[i] > this.t || h.mp < ab.mp) return;
@@ -579,13 +617,14 @@ class Game {
     dx /= dl; dz /= dl; const L = h.lvl - 1, fxs = h.fx || {};
     let tgt = null;   // support spells that need a target are validated BEFORE any mana / cooldown is spent
     if (ab.k === 'atarget' || ab.k === 'curse' || ab.k === 'drain') { tgt = this.supTarget(h, ab, ax, az); if (!tgt) return; }
-    const dmg = ab.dmg ? ab.dmg[0] + ab.dmg[1] * (ab.byLvl ? h.lvl : L) + (ab.ap || 0) * h.ap : 0;   // support spells scale with the full level
+    let dmg = ab.dmg ? ab.dmg[0] + ab.dmg[1] * (ab.byLvl ? h.lvl : L) + (ab.ap || 0) * h.ap + (ab.ad || 0) * h.ad : 0;   // support spells scale with the full level
     h.mp -= ab.mp; if (fxs.mref) h.mp = Math.min(h.maxmp, h.mp + ab.mp * fxs.mref);
     h.cd[i] = this.t + ab.cd * (1 - h.cdr) * (ab.wcd && fxs.warden ? .85 : 1); h.rc = 0; h.f = Math.atan2(dz, dx);
     if (fxs.trim) for (let j = 0; j < h.cd.length; j++) if (j !== i && h.cd[j] > this.t) h.cd[j] = Math.max(this.t, h.cd[j] - fxs.trim);   // Sage Hourglass: ECHOING SANDS
     if (fxs.blade) h.blade = this.t + 4;                                                                                                  // Spellweaver Loom: SPELLBLADE
     if (fxs.surge) { h.haste = [Math.max(h.haste[1] > this.t ? h.haste[0] : 0, 25), this.t + 1.5]; this.emit({ k: 'ifx', f: 'surge', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z); }
     const fx = { k: 'cast', sk: h.skin | 0, id: h.id, i, c: h.ch, x: r1(h.x), z: r1(h.z), dx: r1(dx), dz: r1(dz) };
+    if (ab.forceCrit) dmg *= this.critMul(h);   // Headshot always crits
     const abx = ab.rootS ? Object.assign({}, ab, { root: ab.rootS[0] + ab.rootS[1] * h.lvl + (fxs.warden ? .4 : 0) }) : ab;   // Binding Light: root time scales with level
     switch (ab.k) {
       case 'atarget': this.supAlly(h, ab, tgt); break;
@@ -633,10 +672,45 @@ class Game {
         if (ab.land) { const ln = ab.land; this.applyArea(h, h.x, h.z, { dmg: ln.dmg, r: ln.r, kb: ln.kb, slow: ln.slow, ty: 'm' }, ln.dmg[0] + ln.dmg[1] * L + (ln.ap || 0) * h.ap); this.emit({ k: 'trg', x: r1(h.x), z: r1(h.z), r: ln.r, c: ab.col }, h.x, h.z); }
         break;
       }
+      case 'lbuf': break;   // pure self buffs are applied by lateBuff() below
+      case 'hail': { const R = Math.min(dl, ab.rng), x = h.x + dx * R, z = h.z + dz * R; fx.ax = r1(x); fx.az = r1(z); fx.r = ab.r; fx.delay = ab.gap;
+        for (let q = 0; q < ab.vol; q++) { this.zn.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, t: ab.gap * (q + 1), dmg, ty: ab.ty, ab });
+          this.q.push({ t: this.t + ab.gap * (q + 1) - .05, fn: () => this.sfx('volley', x, z, h.team, { r: ab.r, c: ab.col, q }) }); }
+        break; }
       case 'shield': { const sv = ab.sh[0] + ab.sh[1] * L + (ab.ap || 0) * h.ap; h.sh = [sv, this.t + ab.dur];
         if (ab.share) { for (const a of this.heroes) if (a !== h && a.team === h.team && !a.dead && hyp(a.x - h.x, a.z - h.z) < ab.share && !(a.sh[1] > this.t && a.sh[0] >= sv * .55)) { a.sh = [sv * .55, this.t + ab.dur]; a.dirty = true; } this.emit({ k: 'trg', x: r1(h.x), z: r1(h.z), r: ab.share, c: ab.col }, h.x, h.z); } break; }
     }
+    if (ab.late) this.lateBuff(h, ab);
     this.emit(fx, h.x, h.z, h.team);
+  }
+  // ---------- late bloom (marksman) kit ----------
+  asMul(h) { const m = h.mk || {}, t = this.t; return Math.min(3, 1 + ((h.fx && h.fx.as) || 0) + (h.role === 'late' ? .015 * (h.lvl - 1) : 0) + (m.qU > t ? m.qV : 0) + (m.sU > t ? m.sV : 0)); }
+  critCh(h) { const m = h.mk || {}, t = this.t; return Math.min(1, ((h.fx && h.fx.crit) || 0) + (m.fU > t ? m.fV : 0) + (m.dU > t ? .25 : 0)); }
+  critMul(h) { const m = h.mk || {}; return 1.75 + ((h.fx && h.fx.critd) || 0) + (m.dU > this.t ? .5 : 0); }
+  lsRate(h) { const m = h.mk || {}, t = this.t; return ((h.fx && h.fx.lvamp) || 0) + (m.lU > t ? m.lV : 0) + (m.pU > t ? .20 : 0); }
+  lsHeal(h, v) {   // lifesteal heal; Crimson Pact turns overheal into a shield
+    if (v <= 0) return; const m = h.mk || {};
+    if (m.pU > this.t) { const over = v - (h.maxhp - h.hp); if (over > 0) { const cap = h.maxhp * .25, cur = h.sh[1] > this.t ? h.sh[0] : 0; h.sh = [Math.min(cap, cur + over), this.t + 3]; } }
+    this.heal(h, v);
+  }
+  onCrit(h) {   // Deadeye (ult) and Deadeye's Monocle: crits shave cooldowns
+    const m = h.mk || {}, fx = h.fx || {}, cut = (m.dU > this.t ? 1 : 0) + (fx.dead ? .5 : 0); if (cut <= 0 || this.t - (h.dT || 0) < .3) return; h.dT = this.t;
+    for (let j = 0; j < h.cd.length; j++) if (h.cd[j] > this.t) h.cd[j] = Math.max(this.t, h.cd[j] - cut);
+  }
+  lateBuff(h, ab) {
+    const m = h.mk || (h.mk = {}), t = this.t, lv = h.lvl, u = t + (ab.dur || 0);
+    switch (ab.late) {
+      case 'quick': m.qU = u; m.qV = ab.as[0] + ab.as[1] * lv; break;
+      case 'multi': m.mU = u; m.mV = Math.min(1, ab.multi[0] + ab.multi[1] * lv); break;
+      case 'storm': m.sU = u; m.sV = ab.as[0] + ab.as[1] * lv; h.haste = [ab.ms, u]; break;
+      case 'focus': m.fU = u; m.fV = ab.crit[0] + ab.crit[1] * lv; break;
+      case 'dead': m.dU = u; break;
+      case 'thirst': m.lU = u; m.lV = ab.ls[0] + ab.ls[1] * lv; break;
+      case 'pact': m.pU = u; break;
+      case 'sunder': m.shU = u; break;
+      default: return;
+    }
+    this.sfx('buff', h.x, h.z, h.team, { c: ab.col, id: h.id, n: ab.n });
   }
   // ---------- support kit ----------
   sfx(f, x, z, team, o) { this.emit(Object.assign({ k: 'sup', f, x: r1(x), z: r1(z) }, o), x, z, team); }
@@ -753,6 +827,7 @@ class Game {
     if (d > 0 && fx.voidt && e.sh && e.sh[0] > 0 && e.sh[1] > t) { d += e.sh[0] * fx.voidt; e.sh = [0, 0]; tags.push('voidt'); }                                       // Void Prism: VOID TOUCH
     const dealt = d > 0 ? this.dealDmg(h, e, d, ab.ty || 'm') : 0;
     if (dealt > 0) for (const tg of tags) this.emit({ k: 'ifx', f: tg, id: e.id, x: r1(e.x), z: r1(e.z) }, e.x, e.z);
+    if (dealt > 0 && ab.lsAll) { this.lsHeal(h, dealt * (hero0 ? 1 : .33)); this.sfx('siphon', e.x, e.z, h.team, { x2: r1(h.x), z2: r1(h.z) }); }   // Siphon Shot
     if (dealt > 0 && fx.sshield && hero0) { const cur = h.sh[1] > t ? h.sh[0] : 0; h.sh = [Math.min(250, cur + dealt * fx.sshield), t + 3]; this.emit({ k: 'ifx', f: 'sshield', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z); }   // Soulreaper Scythe: SOUL SHIELD
     if (dealt > 0 && fx.melt && !e.kind) { const was = e.melt && e.melt[1] > t; e.melt = [fx.melt, t + 4]; if (!was && hero0) this.emit({ k: 'ifx', f: 'melt', id: e.id, x: r1(e.x), z: r1(e.z) }, e.x, e.z); }   // Inferno Brand: MELT
     if (dealt > 0 && fx.chain && hero0 && t > (h.chT || 0)) {                                                                                                          // Tempest Core: CHAIN LIGHTNING
@@ -915,11 +990,14 @@ class Game {
     }
   }
   basicAttack(h, e) {
-    const c = CH[h.ch]; h.atkT = c.ai; h.rc = 0; const dmg = h.ad + h.ap * .1 + (h.haste[1] > this.t && h.ch === 2 ? h.ad * .25 : 0);
+    const c = CH[h.ch]; h.atkT = c.ai / this.asMul(h); h.rc = 0; let dmg = h.ad + h.ap * .1 + (h.haste[1] > this.t && h.ch === 2 ? h.ad * .25 : 0);
+    const mk = h.mk || {}; let crit = false; { const cc = this.critCh(h); if (cc > 0 && Math.random() < cc) { crit = true; dmg *= this.critMul(h); } }
     const d = hyp(e.x - h.x, e.z - h.z), delay = c.ps ? d / c.ps : .12;
     this.emit({ k: 'at', a: h.id, b: e.id, ps: c.ps, c: h.ch, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team);
     const bfx = h.fx || {}; let blade = 0; if (bfx.blade && h.blade > this.t && !e.kind) { blade = h.ap * bfx.blade; h.blade = 0; }
-    this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = this.dealDmg(h, e, dmg, 'p'); if (dd > 0 && h.fx && h.fx.lvamp) this.heal(h, dd * h.fx.lvamp);
+    this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = this.dealDmg(h, e, dmg, 'p'); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls * (e.cls === 'h' || e.kind ? 1 : .6)); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
+        if (mk.mU > this.t && !e.kind) { let n = 0; for (const f of this.foes(h.team)) { if (n >= 2) break; if (f === e || f.kind || f.hp <= 0 || f.dead || hyp(f.x - e.x, f.z - e.z) > 8) continue; n++; this.dealDmg(h, f, dmg * mk.mV, 'p', { noref: 1 }); this.sfx('multi', f.x, f.z, h.team, { x2: r1(e.x), z2: r1(e.z) }); } }                  // Barrage
+        if (mk.shU > this.t && !e.kind) { const sh = e.shred && e.shred.until > this.t ? e.shred.n : 0; e.shred = { n: Math.min(5, sh + 1), until: this.t + 4 }; } }                                          // Sunder
       if (dd > 0 && !e.kind && e.hp > 0) {
         if (h.role === 'support') { const was = e.sl && e.sl.until > this.t; e.sl = { until: this.t + 3 * (1 + ((h.fx && h.fx.slink) || 0)), by: h, team: h.team }; if (!was && e.cls === 'h') this.sfx('mark', e.x, e.z, h.team, { id: e.id }); }   // SOUL LINK passive
         if (blade > 0) { this.dealDmg(h, e, blade, 'm', { noref: 1 }); this.emit({ k: 'ifx', f: 'blade', id: e.id, x: r1(e.x), z: r1(e.z) }, e.x, e.z); }                      // Spellweaver Loom: SPELLBLADE
@@ -1097,7 +1175,7 @@ class Game {
     const zn = this.zn.length ? this.zn.map(z => [z.id, r1(z.x), r1(z.z), z.r, r1(z.t), z.team, SPELLS.indexOf(z.ab)]) : null;
     for (const p of this.players.values()) {
       const h = p.hero; if (!h) continue; const s = snaps[h.team];
-      const me = { hp: Math.round(h.hp), sh: h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0, mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
+      const me = { hp: Math.round(h.hp), sh: h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0, mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, as: Math.round((this.asMul(h) - 1) * 100), cr: Math.round(this.critCh(h) * 100), ls: Math.round(this.lsRate(h) * 100), hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
       const o = { t: 's', T: r1(this.t), ph: this.phase, pre: r1(this.pre), h: s.H, m: s.M, j: s.J, p: s.P, me, ev: this.msg[h.team].length ? this.msg[h.team] : undefined, bd: bl || undefined, zn: zn || undefined, tr: s.TR.length ? s.TR : undefined, bh: s.BH.length ? s.BH : undefined, dw: s.DW.length ? s.DW : undefined, dg: s.DG.length ? s.DG : undefined, dm: s.DM.length ? s.DM : undefined, kl: this.kills };
       this.to(p, o);
     }
