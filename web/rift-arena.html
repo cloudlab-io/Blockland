@@ -320,13 +320,17 @@ $('back').onclick=()=>{if(history.length>1&&document.referrer)history.back();els
 const CHN=[['Pyra','Pyromancer','#ff5a1a'],['Glacia','Cryomancer','#6ad8ff'],['Volt','Stormblade','#ffe14a'],['Terra','Earthshaker','#b8935a'],['Lumi','Lightweaver','#fff2b0']];
 CHN.forEach((c,i)=>{const d=document.createElement('div');d.className='champ'+(i?'':' sel');d.innerHTML=`<div class="orb" style="background:${c[2]};color:${c[2]}"></div><b>${c[0]}</b><i>${c[1]}</i>`;d.onclick=()=>{selCh=i;[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===i));showDesc()};$('champs').appendChild(d)});
 // ---- role picker (only Support and Mage are playable for now) ----
-const ROLES_C=[['support','Support','💚','Heal · Shield · Enchant · Warden',1],['late','Late Bloom','🏹','Marksman',0],['mage','Mage','🔮','Spell damage',1],['front','Front','⚔️','Fighter',0],['jungle','Jungle','🌲','Jungler',0]];
+const ROLES_C=[['support','Support','💚','Heal · Shield · Enchant · Warden',1],['late','Late Bloom','🏹','Attack speed · Crit · Lifesteal · Pierce',1],['mage','Mage','🔮','Spell damage',1],['front','Front','⚔️','Fighter',0],['jungle','Jungle','🌲','Jungler',0]];
 const SUPKIT=[['Healer','#5aff8a',['💚 Mending Light','🌿 Radiant Aura','🌱 Life Spring']],['Shielder','#4aa8ff',['🛡️ Aegis Shield','🔰 Bulwark','🔵 Refuge Dome']],['Enchanter','#c070ff',['🌳 Life Drainer','☠️ Weakening Curse','⏳ Time Warp']],['Warden','#ffd24a',['🔆 Binding Light','🪢 Rescue Pull','🌟 Divine Intervention']]];
-let selRole=(()=>{try{return localStorage.getItem('riftrole')==='support'?'support':'mage'}catch(e){return 'mage'}})();
+let selRole=(()=>{try{const v=localStorage.getItem('riftrole');return v==='support'||v==='late'?v:'mage'}catch(e){return 'mage'}})();
 function paintRoles(){[...$('roles').children].forEach(d=>d.classList.toggle('sel',d.dataset.id===selRole))}
 ROLES_C.forEach(r=>{const d=document.createElement('div');d.className='role'+(r[4]?'':' off');d.dataset.id=r[0];d.title=r[4]?r[3]:r[1]+' — coming soon';d.innerHTML=`<em>SOON</em><span class="ri">${r[2]}</span><b>${r[1]}</b><i>${r[3]}</i>`;
   d.onclick=()=>{if(!r[4]){$('mstat').textContent=r[1]+' is not available yet — pick Support or Mage.';return}$('mstat').textContent='';selRole=r[0];try{localStorage.setItem('riftrole',selRole)}catch(e){}paintRoles();showDesc()};$('roles').appendChild(d)});
 function showDesc(){const c=DEF?DEF.ch[selCh]:null;const head=(c?`<b>${c.n}</b> · ${c.role} · ${c.rng>6?'Ranged':'Melee'} · HP ${c.hp} · AD ${c.ad}<br>`:'');
+  if(selRole==='late'){const sp=DEF&&DEF.sp&&DEF.sp.length>=36?DEF.sp.slice(24):null,K=[['Rapid Fire','#ff9a3a','Attack speed / DPS'],['Deadeye','#ffe24a','Critical strikes'],['Bloodlust','#ff4a6a','Lifesteal / sustain'],['Piercing','#6ab4ff','Damage / armor shred']];
+    $('cdesc').innerHTML=head+'<span><b>Late Bloom</b> — marksman. 3 buttons + a ⇄ switch = 4 sets; almost every spell enhances your basic attacks.</span><br>'+
+      K.map((k,j)=>`<span class="set" style="color:${k[1]};border-color:${k[1]}"><b>${k[0]}</b> <small>${k[2]}</small> · ${sp?[0,1,2].map(q=>`<span title="${sp[j*3+q].d.replace(/"/g,'&quot;')}" style="margin:0">${sp[j*3+q].ic} ${sp[j*3+q].n}</span>`).join(' · '):''}</span>`).join('')+
+      '<br><span style="color:#ffb070">🌸 Late Bloom (passive)</span><span style="opacity:.85"> +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level. Fragile and slow early; the strongest carry late.</span><br><span style="opacity:.8">Shop: new Marksman items add attack speed, crit, lifesteal and armor penetration.</span>';return}
   if(selRole==='support'){const sp=DEF&&DEF.sp&&DEF.sp.length>=24?DEF.sp.slice(12):null;
     $('cdesc').innerHTML=head+'<span><b>Support</b> — 3 buttons + a ⇄ switch = 4 sets. Scales with level, AP, Heal Power and Cooldown Reduction.</span><br>'+
       SUPKIT.map((k,j)=>`<span class="set" style="color:${k[1]};border-color:${k[1]}"><b>${k[0]}</b> · ${k[2].map((n,q)=>sp?`<span title="${sp[j*3+q].d.replace(/"/g,'&quot;')}" style="margin:0">${n}</span>`:n).join(' · ')}</span>`).join('')+
@@ -355,7 +359,7 @@ function onNet(m){
     case 'defs':DEF=m;showDesc();break;
     case 'full':$('mstat').textContent='Server full.';break;
     case 'pg':pingMs=Math.round(performance.now()-m.c);break;
-    case 'hi':lastHi=performance.now();myId=m.id;myTeam=m.team;myCh=m.ch;myRole=m.rl||'mage';SB=myRole==='support'?12:0;MAP=m.map;buildWorld(m.blds);startGame();resumed=true;break;
+    case 'hi':lastHi=performance.now();myId=m.id;myTeam=m.team;myCh=m.ch;myRole=m.rl||'mage';SB=({support:12,late:24})[myRole]||0;MAP=m.map;buildWorld(m.blds);startGame();resumed=true;break;
     case 's':onSnap(m);break;
     case 'ro':ro=m;if($('score').style.display==='flex')renderScore();if(m.final)showOver(m);break;
     case 'ev':if(m.k==='gold'){floatTxt(m.x,m.z,'+'+m.v+'g','#ffd24a',16);tone(900,.08,'sine',.05,1300)}else if(m.k==='msg')hint(m.s);break;
@@ -817,6 +821,11 @@ function supFx(e){const c=e.c!=null?e.c:0xffffff,x=e.x,z=e.z;
     case 'drainend':puff(x,1.2,z,0x7aff9a,22,5,.8,.28);ringFx(x,z,3,0x7aff9a,.7);pillar(x,z,0x7aff9a,14,.8,.6);ringFx(e.x2,e.z2,4,c,.6);tone(620,.3,'sine',.07,980);break;
     case 'cancel':puff(x,1.4,z,c,14,4,.5,.22);floatTxt(x,z,'INTERRUPTED','#ff8a8a',15,3.6);tone(180,.25,'square',.06,90);break;
     case 'brk':floatTxt(x,z,'💨 +15% speed','#9ae8ff',13,3.8);puff(x,1.2,z,0x8be4ff,10,4,.4,.2);break;
+    case 'crit':floatTxt(x,z,'CRIT!','#ffe24a',17,3.6);puff(x,1.8,z,0xffe24a,10,3,.4,.2);ringFx(x,z,1.8,0xfff08a,.35);tone(900,.08,'square',.05,1300);break;
+    case 'multi':beam(x,1.6,z,e.x2,1.6,e.z2,0xff7a2a,.25,.1);puff(x,1.4,z,0xff7a2a,5,1.5,.3,.18);break;
+    case 'siphon':beam(x,1.6,z,e.x2,1.6,e.z2,0xff4a6a,.4,.14);puff(e.x2,1.4,e.z2,0xff4a6a,10,2,.6,.2);tone(420,.2,'sine',.05,700);break;
+    case 'volley':ringFx(x,z,e.r,c,.5);for(let k=0;k<12;k++){const a=Math.random()*6.283,r=e.r*Math.sqrt(Math.random());pillar(x+Math.cos(a)*r,z+Math.sin(a)*r,c,10,.25,.35)}puff(x,.6,z,c,14,e.r*.6,.5,.22,1);tone(200+(e.q||0)*80,.2,'square',.05,120);break;
+    case 'buff':ringFx(x,z,2.6,c,.6);puff(x,1.2,z,c,14,3,.6,.22,1);pillar(x,z,c,10,.6,.45);tone(560,.15,'triangle',.06,900);break;
     case 'mark':puff(x,2.8,z,0xc8a0ff,5,1.5,.5,.18,.4);ringFx(x,z,1.6,0xc8a0ff,.45,1.6);break;
   }}
 function burst3(x,z,c){puff(x,2,z,c,60,16,1.4,.5);ringFx(x,z,18,c,1.1);pillar(x,z,c,50,2,1.2);shake(1)}
@@ -881,7 +890,8 @@ function onSnap(m){
 let skEls=[],fanEls=[],page=0,aim=null,ptEls={};
 const NPG=4,SKEYS=['1','2','3','4','5','6','7','8','9','0','-','='];
 function sdef(i){return DEF.sp[i]}
-function setCol(j){return DEF&&DEF.sets&&DEF.sets[j]?DEF.sets[j].col:'#b8923a'}
+function roleSets(){return myRole==='late'?DEF.lsets:DEF.sets}
+function setCol(j){const S=DEF&&roleSets();return S&&S[j]?S[j].col:'#b8923a'}
 function buildHUD(){
   const sk=$('skills');sk.innerHTML='';skEls=[];
   for(let i=0;i<12;i++){const s=sdef(SB+i),d=document.createElement('div');d.className='sk';d.innerHTML=`<span class="k">${SKEYS[i]}</span><span class="ic">${s.ic}</span><span class="mc">${s.mp}</span><div class="cdv"></div><div class="cdt"></div><div class="lk"></div>`;d.title=s.n+' — '+s.d;if(SB){d.style.setProperty('--ac',setCol(i/3|0));d.style.borderColor=setCol(i/3|0);if(i%3===0&&i)d.style.marginLeft='12px'}
@@ -890,12 +900,12 @@ function buildHUD(){
   const atk=document.createElement('div');atk.className='fb';atk.id='fAtk';atk.innerHTML='<div class="k">⚔️<small>ATTACK</small></div>';fan.appendChild(atk);
   pos.forEach((p,k)=>{const d=document.createElement('div');d.className='fb';d.style.cssText=`width:70px;height:70px;right:${-p[0]+11}px;bottom:${-p[1]+11}px`;d.innerHTML='<div class="k"></div><div class="cdv"></div><div class="cdt"></div><div class="lk"></div>';fan.appendChild(d);fanEls.push(d);bindFan(d,k)});
   const sw=document.createElement('div');sw.className='fb';sw.id='sw';sw.style.cssText=`width:54px;height:54px;border-radius:14px;right:${14+14-3}px;bottom:${R+18+11+70+8}px`;sw.innerHTML='<div class="k">⇄<small id="pgi">1/4</small></div>';fan.appendChild(sw);
-  sw.addEventListener('touchstart',e=>{e.preventDefault();page=(page+1)%NPG;refreshFan();tone(600,.08);if(SB&&DEF.sets)hint(DEF.sets[page].n+' set')},{passive:false});
+  sw.addEventListener('touchstart',e=>{e.preventDefault();page=(page+1)%NPG;refreshFan();tone(600,.08);if(SB&&roleSets())hint(roleSets()[page].n+' set')},{passive:false});
   const rc=document.createElement('div');if(MOB)setTimeout(()=>rc.style.display='none',0);rc.className='fb small';rc.style.cssText=`width:50px;height:50px;right:${R+80}px;bottom:${96+8}px`;rc.innerHTML='<div class="k">🏠<small>RECALL</small></div>';fan.appendChild(rc);rc.addEventListener('touchstart',e=>{e.preventDefault();send({t:'rc'})},{passive:false});
   bindAtk(atk);refreshFan();
   $('brc').onclick=()=>send({t:'rc'});
 }
-function refreshFan(){fanEls.forEach((d,k)=>{const i=SB+page*3+k;d.dataset.i=i;const s=sdef(i);d.querySelector('.k').innerHTML=s.ic+'<small>'+s.n+'</small>';if(SB){d.style.setProperty('--ac',setCol(page));d.style.borderColor=setCol(page)}});const p=$('pgi');if(p)p.textContent=SB&&DEF.sets?DEF.sets[page].n.slice(0,5):(page+1)+'/'+NPG}
+function refreshFan(){fanEls.forEach((d,k)=>{const i=SB+page*3+k;d.dataset.i=i;const s=sdef(i);d.querySelector('.k').innerHTML=s.ic+'<small>'+s.n+'</small>';if(SB){d.style.setProperty('--ac',setCol(page));d.style.borderColor=setCol(page)}});const p=$('pgi');if(p)p.textContent=SB&&roleSets()?roleSets()[page].n.slice(0,5):(page+1)+'/'+NPG}
 function bindFan(d,k){d.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];startAim(SB+page*3+k,'touch',t.identifier,t.clientX,t.clientY)},{passive:false})}
 function updPortraits(){
   const al=[];for(const id in ent.h){const e=ent.h[id];if(e.team===myTeam)al.push([+id,e])}al.sort((a,b)=>a[0]-b[0]);const P=$('port');
@@ -904,13 +914,13 @@ function updPortraits(){
 }
 function updateHUD(){
   if(!me||!DEF)return;
-  const c=DEF.ch[myCh];$('pch').style.background='radial-gradient(#fff8,'+'#'+c.col.toString(16).padStart(6,'0')+')';$('plv').textContent=me.l;$('hnm').textContent=(nameLookup(myId)||'You')+' · '+c.n+(SB?' · Support':'');
+  const c=DEF.ch[myCh];$('pch').style.background='radial-gradient(#fff8,'+'#'+c.col.toString(16).padStart(6,'0')+')';$('plv').textContent=me.l;$('hnm').textContent=(nameLookup(myId)||'You')+' · '+c.n+(SB?' · '+(myRole==='late'?'Late Bloom':'Support'):'');
   const hb=$('hpb'),shv=me.sh|0,tot=Math.max(me.mhp,me.hp+shv)||1;hb.firstChild.style.width=(me.hp/tot*100)+'%';let sb=hb.querySelector('i.shb');if(!sb){sb=document.createElement('i');sb.className='shb';sb.style.background='linear-gradient(#bfe8ff,#3a8cff)';hb.insertBefore(sb,hb.lastChild)}sb.style.left=(me.hp/tot*100)+'%';sb.style.width=(shv/tot*100)+'%';hb.lastChild.textContent=me.hp+(shv?' +'+shv:'')+' / '+me.mhp;
   $('mpb').firstChild.style.width=(me.mp/me.mmp*100)+'%';$('xpb').firstChild.style.width=(me.xp/me.xn*100)+'%';
-  $('stt').innerHTML=`<span title="Ability power">🔮${me.ap}</span><span title="Armor">🛡${me.ar}</span><span title="Magic resist">🧿${me.mr}</span><span title="Move speed">👟${me.ms.toFixed(1)}</span>`+(me.cdr?`<span>⏱${me.cdr}%</span>`:'')+(me.hw?`<span title="Heal power">💗${me.hw}%</span>`:'')+(me.sw?`<span title="Shield power">🔰${me.sw}%</span>`:'');
+  $('stt').innerHTML=`<span title="Ability power">🔮${me.ap}</span><span title="Armor">🛡${me.ar}</span><span title="Magic resist">🧿${me.mr}</span><span title="Move speed">👟${me.ms.toFixed(1)}</span>`+(me.cdr?`<span>⏱${me.cdr}%</span>`:'')+(me.hw?`<span title="Heal power">💗${me.hw}%</span>`:'')+(me.sw?`<span title="Shield power">🔰${me.sw}%</span>`:'')+(myRole==='late'?`<span title="Attack speed bonus">⚡${me.as}%</span><span title="Crit chance">🎯${me.cr}%</span>`+(me.ls?`<span title="Lifesteal">🩸${me.ls}%</span>`:''):'');
   $('kda').textContent=`${me.k} / ${me.d} / ${me.a}   ·   🌾 ${me.cs}`;$('gd').textContent=me.g;
   const it=$('items'),ik=me.it.join(',');if(it.__k!==ik){it.__k=ik;it.innerHTML='';for(let i=0;i<6;i++){const d=document.createElement('div');const x=me.it[i];d.textContent=x!=null?DEF.items[x][1]:'';if(x!=null)d.title=DEF.items[x][0];it.appendChild(d)}}
-  $('buffs').innerHTML=me.bf.map(b=>`<b style="color:${b[0]==='blue'?'#6ac8ff':b[0]==='red'?'#ff8a6a':'#d0a0ff'}">${b[0]==='dv'?'Drovalt +100 dmg':b[0]==='blue'?'Blue':'Red'} ${b[1]}s</b>`).join('')+(me.dr?`<b style="color:#ffb070">🐉 ×${me.dr}</b>`:'')+(me.pot?'<b style="color:#8f8">Potion</b>':'')+(SB?'<b style="color:#d8b0ff" title="Soul Link: your basic attacks mark an enemy for 3s. Allies who hit it heal 5 + 2/level + 10% AP.">🔗 Soul Link</b>':'');
+  $('buffs').innerHTML=me.bf.map(b=>`<b style="color:${b[0]==='blue'?'#6ac8ff':b[0]==='red'?'#ff8a6a':'#d0a0ff'}">${b[0]==='dv'?'Drovalt +100 dmg':b[0]==='blue'?'Blue':'Red'} ${b[1]}s</b>`).join('')+(me.dr?`<b style="color:#ffb070">🐉 ×${me.dr}</b>`:'')+(me.pot?'<b style="color:#8f8">Potion</b>':'')+(myRole==='late'?'<b style="color:#ffb070" title="Late Bloom: +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level. Weak early, a monster late.">🌸 Late Bloom +'+(3*me.l+(me.l>10?5*(me.l-10):0))+' AD</b>':'')+(myRole==='support'?'<b style="color:#d8b0ff" title="Soul Link: your basic attacks mark an enemy for 3s. Allies who hit it heal 5 + 2/level + 10% AP.">🔗 Soul Link</b>':'');
   {let cb=$('chb');if(!cb){cb=document.createElement('div');cb.id='chb';cb.innerHTML='<div id="chn"></div><div class="bar"><i id="chi" style="width:0"></i></div>';$('hud').appendChild(cb)}
    if(me.cn&&sdef(me.cn[0])){cb.style.display='block';$('chn').textContent=sdef(me.cn[0]).n+'…';$('chi').style.width=Math.min(100,(1-me.cn[1]/Math.max(.1,me.cn[2]))*100)+'%'}else cb.style.display='none'}
   for(let i=0;i<12;i++)updCd(skEls[i],SB+i);fanEls.forEach(d=>updCd(d,+d.dataset.i));updPortraits();
@@ -943,7 +953,7 @@ function startAim(i,src,tid,cx,cy){
   if(me.cn){hint('Channeling…');return}
   if(me.cd[i]>0){hint('On cooldown');return}if(me.mp<s.mp){hint('Not enough mana');return}
   ac();
-  if(['shield','heal','buff','sheal','drain'].includes(s.k)){send({t:'sk',i,x:myPos()[0],z:myPos()[1]});return}
+  if(['shield','heal','buff','sheal','drain','lbuf'].includes(s.k)){send({t:'sk',i,x:myPos()[0],z:myPos()[1]});return}
   aim={i,src,tid,sx:cx,sy:cy,cx,cy,drag:0,def:s};
 }
 function aimTarget(){
@@ -970,7 +980,7 @@ function updAim(){
   if(s.k==='line'){const L=s.rng,w=Math.max(2.6,s.w*3.4)*(s.n3>1?2.4:1);A.line.visible=true;A.line.scale.set(L,w,1);A.line.position.x=L/2;A.arrow.visible=true;A.arrow.position.x=L+.9;}
   else if(s.k==='atarget'){A.rng.visible=true;A.rng.scale.set(s.rng,s.rng,1);A.rng.position.set(t.px,y,t.pz);const e=pickAlly(t.x,t.z,s);if(e){A.tgt.visible=true;A.tgt.position.set(e.x,y,e.z);A.tgt.material.color.setHex(0x30d060)}}
   else if(s.k==='dome'||s.k==='spring'||s.k==='aura'||s.k==='bulwark'||s.k==='warp'){const rr=s.k==='dome'?s.r+Math.min(6,(s.rap||0)*me.ap/50):s.k==='spring'?s.r+Math.min(4,(s.rap||0)*me.ap/50):s.r;A.rng.visible=true;A.rng.scale.set(s.rng,s.rng,1);A.rng.position.set(t.px,y,t.pz);A.disc.visible=true;A.disc.scale.set(rr,rr,1);A.disc.position.set(t.x,y,t.z)}
-  else if(s.k==='circle'||s.k==='trap'||s.k==='bh'){A.rng.visible=true;A.rng.scale.set(s.rng,s.rng,1);A.rng.position.set(t.px,y,t.pz);A.disc.visible=true;A.disc.scale.set(s.r,s.r,1);A.disc.position.set(t.x,y,t.z)}
+  else if(s.k==='circle'||s.k==='trap'||s.k==='bh'||s.k==='hail'){A.rng.visible=true;A.rng.scale.set(s.rng,s.rng,1);A.rng.position.set(t.px,y,t.pz);A.disc.visible=true;A.disc.scale.set(s.r,s.r,1);A.disc.position.set(t.x,y,t.z)}
   else if(s.k==='self'){A.disc.visible=true;A.disc.scale.set(s.r,s.r,1);A.disc.position.set(t.px,y,t.pz)}
   else if(s.k==='dash'||s.k==='flash'){A.line.visible=true;const L=s.dist,w=s.w?s.w*2:1.2;A.line.scale.set(L,w,1);A.line.position.x=L/2;A.arrow.visible=true;A.arrow.position.x=L+.9}
   else if(s.k==='target'||s.k==='curse'){A.rng.visible=true;A.rng.scale.set(s.rng,s.rng,1);A.rng.position.set(t.px,y,t.pz);const e=pickEnemyHero(t.x,t.z,s.rng);if(e){A.tgt.visible=true;A.tgt.position.set(e.x,y,e.z)}}
@@ -1030,8 +1040,8 @@ setInterval(()=>{if(atkTouch!==null&&inGame)send({t:'atk'})},350);
 
 // ---------- shop ----------
 let shopTab='all';
-const TABS=[['all','All'],['support','Support'],['magic','Magic'],['health','Health'],['defense','Defense'],['boots','Boots'],['effect','Effects'],['use','Potion']];
-function statTxt(s){const n={ap:'AP',ad:'AD',hp:'HP',ar:'Armor',mr:'MR',mp:'Mana',ms:'Speed',cdr:'CDR',hpr:'HP/s',mpen:'MPen',apPct:'AP%',hpw:'Heal Power',shpw:'Shield Power'};return Object.entries(s).filter(([k])=>n[k]).map(([k,v])=>`+${k==='cdr'||k==='mpen'||k==='apPct'||k==='hpw'||k==='shpw'?Math.round(v*100)+'%':v} ${n[k]||k}`).join(', ')||'—'}
+const TABS=[['all','All'],['support','Support'],['marksman','Marksman'],['magic','Magic'],['health','Health'],['defense','Defense'],['boots','Boots'],['effect','Effects'],['use','Potion']];
+function statTxt(s){const n={ap:'AP',ad:'AD',hp:'HP',ar:'Armor',mr:'MR',mp:'Mana',ms:'Speed',cdr:'CDR',hpr:'HP/s',mpen:'MPen',apPct:'AP%',hpw:'Heal Power',shpw:'Shield Power',as:'Atk Speed',crit:'Crit',critd:'Crit Dmg',apen:'Armor Pen',lvamp:'Lifesteal'};return Object.entries(s).filter(([k])=>n[k]).map(([k,v])=>`+${k==='cdr'||k==='mpen'||k==='apPct'||k==='hpw'||k==='shpw'||k==='as'||k==='crit'||k==='critd'||k==='apen'||k==='lvamp'?Math.round(v*100)+'%':v} ${n[k]||k}`).join(', ')||'—'}
 function openShop(){if(!me)return;$('shop').style.display='flex';renderShop()}function closeShop(){$('shop').style.display='none'}function toggleShop(){$('shop').style.display==='flex'?closeShop():openShop()}
 $('xs').onclick=closeShop;$('bshop').onclick=openShop;
 function renderShop(){
@@ -1250,7 +1260,7 @@ let GLT=null;function glowTex(){return GLT||(GLT=mkTex(64,64,(x,w,h)=>{const g=x
 const SPI=['🔥','🌈','💧','🪤','⚡','❄️','🌀','🛡️','💨','☄️','🌪️','🕳️'];
 const SPN=['Fireball','Prism Beam','Water Orb','Arcane Trap','Thunder','Frost Shards','Wind Blink','Aegis','Gust','Meteor','Tornado','Black Hole'];
 const SPD=['Fast orb · splash + burn','Charge 0.8s then a long piercing beam','Quick orb · slows','Hidden snare · roots','Lightning on marked ground','3 icy shards · slow','Dash (movement dir or aim)','Absorbs 45 damage','Knocks enemies back','Giant meteor · huge splash','Rolls through walls, towers & minions (hurts minions) · stops on the first enemy champion: lifts, stuns & twirls it for 2s','Gravity well · pulls everyone in · 50-80 dmg · unlocks after 3:00 · 4:00 cooldown'];
-const SPC=[0xff6a1a,0xff4de1,0x3aa0ff,0xb45cff,0xffe94a,0x9ff4ff,0xc8ffd8,0xffd24a,0xd6f7ff,0xff3a1a,0xcfe8ff,0x9a5cff,/* support */0x66ff8a,0x38d86a,0xfff5b0,0x3a8cff,0x5ab4ff,0x7a9cff,0xa04cff,0x8a2fd0,0xe0a0ff,0xffd84a,0xffb347,0xfff0c0];
+const SPC=[0xff6a1a,0xff4de1,0x3aa0ff,0xb45cff,0xffe94a,0x9ff4ff,0xc8ffd8,0xffd24a,0xd6f7ff,0xff3a1a,0xcfe8ff,0x9a5cff,/* support */0x66ff8a,0x38d86a,0xfff5b0,0x3a8cff,0x5ab4ff,0x7a9cff,0xa04cff,0x8a2fd0,0xe0a0ff,0xffd84a,0xffb347,0xfff0c0,/* late bloom */0xffa13a,0xff7a2a,0xffc06a,0xffe24a,0xfff08a,0xffd000,0xff4a6a,0xd02050,0xa00030,0x6ab4ff,0x9ac8ff,0x3a86e0];
 const SPV=[34,0,30,0,0,44,0,0,40,0,0,0],SPAUTO=[1,0,1,0,0,1,0,0,1,0,0,0],SPR=[0,0,0,30,60,0,0,0,0,70,0,55],SPRAD=[0,0,0,3.2,4.5,0,0,0,0,8,0,11];
 let spInfo=SPN.map(()=>[10,1]),cdEnd=[],mySel=0,lockId=0,myId=0,castHeld=false,castT=0,deadT=0,invT=0,glowT=0,killer='',fxDt=.016,shkv=0,magicBuilt=false,warnIds='';
 const me={hp:100,mn:100,sh:0,sl:0,rt:0,bn:0,bl:1,bm:1,k:0,d:0,st:0,dead:0};
@@ -1708,7 +1718,7 @@ return {S,castFx:castFx2,projGroup,trail,hit,zoneNew,zoneUpd,zoneEnd,trapNew,tra
 
 BL.S.userData.fxw=1;fxG.add(BL.S);
 {const __cf0=castFx;castFx=function(e){if(e.i>=12){const sk=DEF.sp[e.i];if(!sk)return;tone(300+(e.i-12)*40,.18,'sine',.06,600+(e.i-12)*40);
-  if(sk.k==='line'){puff(e.x+e.dx*1.5,1.6,e.z+e.dz*1.5,sk.col,8,4,.3,.25);ringFx(e.x,e.z,1.8,sk.col,.3)}else if(sk.k==='dome'){ringFx(e.ax,e.az,e.r,sk.col,.9);pillar(e.ax,e.az,sk.col,18,Math.max(1,e.r*.3),.7);shake(.2)}else ringFx(e.x,e.z,1.6,sk.col,.35);return}__cf0(e)}}
+  if(sk.k==='line'){puff(e.x+e.dx*1.5,1.6,e.z+e.dz*1.5,sk.col,8,4,.3,.25);ringFx(e.x,e.z,1.8,sk.col,.3)}else if(sk.k==='hail'){ringFx(e.ax,e.az,sk.r,sk.col,1.3);ringFx(e.ax,e.az,sk.r*.5,sk.col,.9);puff(e.x+e.dx*1.5,1.6,e.z+e.dz*1.5,sk.col,8,4,.3,.25)}else if(sk.k==='dome'){ringFx(e.ax,e.az,e.r,sk.col,.9);pillar(e.ax,e.az,sk.col,18,Math.max(1,e.r*.3),.7);shake(.2)}else ringFx(e.x,e.z,1.6,sk.col,.35);return}__cf0(e)}}
 castFx=function(e){const sk=DEF.sp[e.i];if(!sk)return;BL.castFx(sk.spd>=100?Object.assign({},e,{len:sk.rng,d:sk.chg||.8,w:sk.w*1.9}):e)};
 (function(){const I=['🌈','🪐','✨'],N=['Normal','Dark Cosmic','Cosmic'];let k=0;try{k=Math.max(0,Math.min(2,+localStorage.getItem('bl_sk')||0))}catch(e){}BL.skinSet(k);
  const b=document.createElement('div');b.className='tbtn';b.id='bskin';b.textContent=I[k];b.title='Prism Beam skin';$('ico').appendChild(b);
@@ -2230,7 +2240,7 @@ const __bw4=buildWorld;buildWorld=function(b){__bw4(b);try{landscape()}catch(e){
       const col=sk.col||0xffffff;
       const x=Number.isFinite(e.ax)?e.ax:e.x, z=Number.isFinite(e.az)?e.az:e.z;
       if(!Number.isFinite(x)||!Number.isFinite(z))return;
-      if(sk.k==='circle'||sk.k==='trap'||sk.k==='bh'||sk.k==='target'){
+      if(sk.k==='circle'||sk.k==='trap'||sk.k==='bh'||sk.k==='hail'||sk.k==='target'){
         ringFx(x,z,Math.max(2,sk.r||sk.rng||4),col,.9);
         pillar(x,z,col,Math.max(7,(sk.r||4)*2),.55,.45);
         puff(x,.8,z,col,18,5,.7,.24);
@@ -2278,7 +2288,7 @@ function aimHot(t){const s=aim.def,[px,pz]=myPos(),list=[];
   for(const k of['h','m','j'])for(const id in ent[k]){const e=ent[k][id];if(!e||e.x==null||e.x===null||e.hidden||e.dead)continue;if(k!=='j'&&e.team===myTeam)continue;list.push([e,k==='j'?(MSZ[e.type]||1)+.6:.9])}
   if(s.k==='target')return !!pickEnemyHero(t.x,t.z,s.rng);
   if(s.k==='line'||s.k==='dash'){const L=s.rng||s.dist||8,w=(s.w||1)*(s.n3>1?2.4:1)+.5;for(const[e,r]of list){const rx=e.x-px,rz=e.z-pz,al=rx*t.dx+rz*t.dz;if(al<-r||al>L+r)continue;if(Math.abs(rx*t.dz-rz*t.dx)<w+r)return true}return false}
-  if(s.k==='circle'||s.k==='trap'||s.k==='bh'){for(const[e,r]of list)if(hyp(e.x-t.x,e.z-t.z)<s.r+r)return true;return false}
+  if(s.k==='circle'||s.k==='trap'||s.k==='bh'||s.k==='hail'){for(const[e,r]of list)if(hyp(e.x-t.x,e.z-t.z)<s.r+r)return true;return false}
   if(s.k==='self'){for(const[e,r]of list)if(hyp(e.x-px,e.z-pz)<s.r+r)return true;return false}
   return false}
 const __ua=updAim;let AO=null;
@@ -6323,7 +6333,7 @@ updAim=function(){pi=0;
       const k=s.k,rng=s.rng||s.dist||8;
       if(k==='line'){const w=Math.max(2.6,s.w*3.4)*(s.n3>1?2.4:1);draw(rect(t.px,t.pz,t.dx,t.dz,s.rng,w),.4,col);draw([[t.px,t.pz],[t.px+t.dx*s.rng,t.pz+t.dz*s.rng]],.14,col,.45);draw(chev(t.px,t.pz,t.dx,t.dz,s.rng,w),.5,col);
         if(s.sr){const ex=t.px+t.dx*s.rng,ez=t.pz+t.dz*s.rng;draw(circ(ex,ez,s.sr),.28,col,.6)}}
-      else if(k==='circle'||k==='trap'||k==='bh'||k==='aura'||k==='bulwark'||k==='warp'||k==='spring'||k==='dome'){const rr=k==='dome'?s.r+Math.min(6,(s.rap||0)*me.ap/50):k==='spring'?s.r+Math.min(4,(s.rap||0)*me.ap/50):s.r;draw(circ(t.px,t.pz,s.rng),.26,0xffffff,.6);draw(circ(t.x,t.z,rr),.5,col);draw(circ(t.x,t.z,rr*.5),.2,col,.5);draw([[t.px,t.pz],[t.x,t.z]],.14,col,.45);if(s.ec)draw(circ(t.x,t.z,s.r*1.3),.2,col,.4)}
+      else if(k==='circle'||k==='trap'||k==='bh'||k==='hail'||k==='aura'||k==='bulwark'||k==='warp'||k==='spring'||k==='dome'){const rr=k==='dome'?s.r+Math.min(6,(s.rap||0)*me.ap/50):k==='spring'?s.r+Math.min(4,(s.rap||0)*me.ap/50):s.r;draw(circ(t.px,t.pz,s.rng),.26,0xffffff,.6);draw(circ(t.x,t.z,rr),.5,col);draw(circ(t.x,t.z,rr*.5),.2,col,.5);draw([[t.px,t.pz],[t.x,t.z]],.14,col,.45);if(s.ec)draw(circ(t.x,t.z,s.r*1.3),.2,col,.4)}
       else if(k==='self'){draw(circ(t.px,t.pz,s.r),.5,col)}
       else if(k==='dash'||k==='flash'){const w=s.w?s.w*2:1.4;draw(rect(t.px,t.pz,t.dx,t.dz,s.dist,w),.36,col);draw(chev(t.px,t.pz,t.dx,t.dz,s.dist,w),.5,col);if(s.sr)draw(circ(t.px+t.dx*s.dist,t.pz+t.dz*s.dist,s.sr),.26,col,.6)}
       else if(k==='target'){draw(circ(t.px,t.pz,s.rng),.26,0xffffff,.6);const e=pickEnemyHero(t.x,t.z,s.rng);if(e)draw(circ(e.x,e.z,1.8),.5,0xff3a3a)}
