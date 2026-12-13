@@ -54,8 +54,38 @@ const SPELLS = [
   { n: 'Tornado', ic: '🌪️', k: 'line', torn: 1, aoe: 4.5, cd: 14, mp: 70, rng: 22, w: 1.7, spd: 12, dmg: [40, 8], ap: .4, ty: 'm', col: 0xcfe8ef, d: 'Rolls through walls, towers and minions (damaging minions). Stops on the first enemy champion: lifts, stuns and twirls it for 2s (no damage). Unlocks at level 2.', lv: 2 },
   { n: 'Black Hole', ic: '🕳️', k: 'bh', cd: 120, mp: 150, rng: 36, r: 11, core: 2.8, life: 5, dEdge: [26, 2.2], dCore: [46, 3.4], ap: .35, pctE: .012, pctC: .028, col: 0x9a5aff, d: 'Flat gravity well. Drags foes in: Nothing escapes except by dashing or blinking out. Heavy damage, worst in the core (plus a % of max HP). Unlocks at level 6.', lv: 6 },
 ];
+// ---- SUPPORT spell book: 4 sets x 3 buttons (indices 12..23). Mage keeps 0..11. Switching sets = the existing page switch. ----
+// Formulas use the caster's LEVEL (lvl) + AP + Heal Power (hpw) / Shield Power (shpw) from items + CDR. All cooldowns are cut by CDR (cap 40%).
+const SUP = 12;
+const SUP_SETS = [{ n: 'Healer', col: '#5aff8a' }, { n: 'Shielder', col: '#4aa8ff' }, { n: 'Enchanter', col: '#c070ff' }, { n: 'Warden', col: '#ffd24a' }];
+SPELLS.push(
+  // ---- SET 1: HEALER (green) ----
+  { n: 'Mending Light', ic: '💚', k: 'atarget', eff: 'heal', cd: 6, mp: 50, rng: 22, heal: [60, 12], ap: .7, low: .5, lowBonus: .3, col: 0x66ff8a, d: 'Heal one ally: 60 + 12/level + 70% AP. Allies under 50% HP are healed 30% more. Aim at an ally (no ally aimed = yourself).', lv: 1 },
+  { n: 'Radiant Aura', ic: '🌿', k: 'aura', cd: 16, mp: 80, r: 12, dur: 5, hps: [10, 3], ap: .15, col: 0x38d86a, d: 'For 5s every ally near you regenerates 10 + 3/level + 15% AP HP per second.', lv: 1 },
+  { n: 'Revival', ic: '✨', k: 'revive', cd: 120, mp: 200, rng: 16, chan: 2, revHp: .30, revLv: .005, col: 0xfff5b0, d: 'ULTIMATE. Channel 2s (you cannot move) to revive a fallen ally on the spot with 30% + 0.5%/level HP. Stun or knockback = it fails. Unlocks at level 6.', lv: 6 },
+  // ---- SET 2: SHIELDER (blue) ----
+  { n: 'Aegis Shield', ic: '🛡️', k: 'atarget', eff: 'shield', cd: 9, mp: 60, rng: 22, sh: [70, 14], ap: .8, dur: 4, brk: { ms: 15, dur: 2 }, col: 0x3a8cff, d: 'Shield one ally for 4s: 70 + 14/level + 80% AP. If the shield breaks early they gain +15% move speed for 2s.', lv: 1 },
+  { n: 'Bulwark', ic: '🔰', k: 'bulwark', cd: 18, mp: 90, r: 12, sh: [35, 7], ap: .4, dur: 3, col: 0x5ab4ff, d: 'A smaller shield on ALL allies near you for 3s: 35 + 7/level + 40% AP each. Unlocks at level 2.', lv: 2 },
+  { n: 'Refuge Dome', ic: '🔵', k: 'dome', cd: 80, mp: 140, rng: 18, r: 5, rAp: .5, dur: 5, durLv: .05, red: .65, col: 0x7a9cff, d: 'Plant a dome (5m + 0.5m per 50 AP) for 5s + 0.05s/level. Enemy damage from OUTSIDE onto allies INSIDE is cut by 35%. Enemies standing inside deal full damage. Unlocks at level 4.', lv: 4 },
+  // ---- SET 3: ENCHANTER (purple) ----
+  { n: 'Life Drainer', ic: '🌳', k: 'drain', cd: 14, mp: 40, grove: 3, chan: 2, miss: .10, heal: [0, 8], ap: .6, ally: .3, link: 18, treeCd: 20, col: 0xa04cff, d: 'Stand within 3m of a tree or bush and channel 2s (cannot move) to heal yourself: 10% of your missing HP + 8/level + 60% AP. Press again while channeling and aim at an ally to send the heal to them (+30%). Same tree: 20s cooldown. Stun cancels it.', lv: 1 },
+  { n: 'Weakening Curse', ic: '☠️', k: 'curse', cd: 14, mp: 60, rng: 22, dur: 4, dd: [.25, .003], slow: [20, 4], col: 0x8a2fd0, d: 'Curse one enemy champion for 4s: they deal 25% (+0.3%/level) less damage and are slowed 20%. Unlocks at level 2.', lv: 2 },
+  { n: 'Time Warp', ic: '⏳', k: 'warp', cd: 60, mp: 120, r: 12, cdr: 2, slow: [30, 2], col: 0xe0a0ff, d: 'Allies near you instantly get all cooldowns reduced by 2s. Enemies near you are slowed 30% for 2s. Unlocks at level 4.', lv: 4 },
+  // ---- SET 4: WARDEN (yellow) ----
+  { n: 'Binding Light', ic: '🔆', k: 'line', cd: 11, mp: 55, rng: 26, w: 1.3, spd: 36, dmg: [40, 8], byLvl: 1, ap: .5, ty: 'm', rootS: [1.2, .02], col: 0xffd84a, d: 'Fire a light bolt. The first enemy hit takes 40 + 8/level + 50% AP (low on purpose) and is ROOTED for 1.2s + 0.02s/level.', lv: 1 },
+  { n: 'Rescue Pull', ic: '🪢', k: 'atarget', eff: 'pull', wcd: 1, cd: 16, mp: 70, rng: 40, col: 0xffb347, d: 'Instantly pull one ally to you and cleanse them (removes stun, root, slow, knockback). Unlocks at level 2.', lv: 2 },
+  { n: 'Divine Intervention', ic: '🌟', k: 'atarget', eff: 'invuln', wcd: 1, cd: 100, mp: 150, rng: 22, dur: 2, col: 0xfff0c0, d: 'ULTIMATE. One ally is INVINCIBLE for 2s (fixed, never scales). They cannot attack or cast while it lasts. Aim at yourself or nothing to protect yourself. Unlocks at level 6.', lv: 6 },
+);
+const ROLES = [
+  { id: 'support', n: 'Support', ic: '💚', ok: 1, sub: 'Heal · Shield · Enchant · Warden', d: 'Keeps the team alive. 3 buttons + a set switch = 4 sets (Healer, Shielder, Enchanter, Warden) and the Soul Link passive. Scales with level, AP, Heal Power and Cooldown Reduction.' },
+  { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 0, sub: 'Marksman', d: 'Marksman. Coming soon.' },
+  { id: 'mage', n: 'Mage', ic: '🔮', ok: 1, sub: 'Spell damage', d: 'Burst and control with the 12 magic spells.' },
+  { id: 'front', n: 'Front', ic: '⚔️', ok: 0, sub: 'Fighter', d: 'Fighter. Coming soon.' },
+  { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 0, sub: 'Jungler', d: 'Jungler. Coming soon.' },
+];
+const ROLE_OK = { support: 1, mage: 1 };
 for (const c of CH) c.sk = SPELLS;
-const FXK = ['burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade'];
+const FXK = ['burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain'];
 const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Vital Draught', '🧪', 50, {}, 'use', 'Drink: heal 120 over 6s.'],
   ['Spark Tome', '📘', 435, { ap: 20 }, 'magic', ''],
@@ -104,6 +134,16 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   ["Reaper's Edge", '🗡️', 2600, { ad: 60, hp: 200, razor: .05 }, 'effect', 'RAZOR: basic attacks deal bonus magic damage equal to 5% of the target\'s current HP (min 15, max 120 vs non-champions).'],
   ['Executioner Sigil', '💀', 2700, { ap: 85, cdr: .08, cull: .06 }, 'effect', 'CULL: spells deal bonus damage equal to 6% of a champion\'s max HP (once per 4s per target).'],
   ['Spellweaver Loom', '🕸️', 2600, { ap: 70, mp: 250, blade: 1 }, 'effect', 'SPELLBLADE: after casting a spell, your next basic attack within 4s deals bonus magic damage equal to 100% of your AP.'],
+  // ---- SUPPORT items (category 'support') ----
+  ["Mender's Locket", '💗', 900, { ap: 25, mp: 200, hpw: .10 }, 'support', 'HEAL POWER: +10% to all your heals and shields.'],
+  ['Lifespring Chalice', '🏺', 1700, { ap: 55, mp: 300, hpr: 4, hpw: .15 }, 'support', 'HEAL POWER: +15% to all your heals and shields.'],
+  ['Soulbinder Charm', '🔗', 1400, { ap: 40, hp: 150, slink: .5 }, 'support', 'SOUL LINK+: the Soul Link passive heals 50% more and marks last 1.5s longer.'],
+  ['Bastion Sigil', '🔰', 1800, { ap: 50, hp: 250, ar: 25, shpw: .20 }, 'support', 'SHIELD POWER: +20% to all your shields (Aegis, Bulwark).'],
+  ['Sanctum Stone', '🗿', 2000, { ap: 50, hp: 200, mp: 150, dome: 1 }, 'support', 'SANCTUM: Refuge Dome gets +1.5m radius and lasts 1.5s longer.'],
+  ['Verdant Idol', '🌱', 1500, { ap: 45, hp: 100, mp: 200, drain: 1 }, 'support', 'ROOTED: Life Drainer heals 30% more and trees recover in half the time.'],
+  ["Timeweaver's Sash", '⏳', 1600, { ap: 40, mp: 300, cdr: .15 }, 'support', 'Cooldown reduction for ability cycling (total CDR is capped at 40%).'],
+  ['Phoenix Ember', '🪶', 2300, { ap: 60, mp: 250, cdr: .08, phoenix: 1 }, 'support', 'REBIRTH: Revival channels 0.7s faster and revives allies with +15% more HP.'],
+  ["Warden's Lantern", '🏮', 2100, { ap: 55, hp: 200, cdr: .06, warden: 1 }, 'support', 'WARDEN: Binding Light roots 0.4s longer; Rescue Pull and Divine Intervention recharge 15% faster.'],
 ];
 // major = a costly magic or effect item. Each one adds +10 max HP (see calc) and says so in the shop.
 function MAJOR_ITEM(d) { return !!d && (d[4] === 'magic' || d[4] === 'effect') && d[2] >= 1000; }
@@ -329,7 +369,7 @@ const need = l => 200 + 90 * l;
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
 const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
-const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0 })), items: ITEMS });
+const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '' })), sup: SUP, sets: SUP_SETS, roles: ROLES, items: ITEMS });
 
 class Game {
   constructor(id) {
@@ -339,7 +379,7 @@ class Game {
     this.t = 0; this.clk = this.clk || 0; this.phase = 'lobby'; this.pre = PRE; this.nid = 1; this.winner = -1; this.endT = 0; this.tk = 0;
     this.minions = []; this.mons = []; this.blds = []; this.pj = []; this.zn = []; this.q = []; this.traps = []; this.bhs = []; this.camps = []; this.spawnQ = [];
     this.wave = 0; this.nextWave = 20; this.kills = [0, 0]; this.drag = [0, 0]; this.dvBuff = [0, 0]; this.dvs = []; this.dws = []; this.firstBlood = false; this.msg = [[], []];
-    this.vs = [[], []]; this.goldT = 0; this.heroes = [];
+    this.vs = [[], []]; this.goldT = 0; this.heroes = []; this.auras = []; this.domes = []; this.grCd = [];
     for (const team of [0, 1]) for (const [k, ln, tier, x, z] of BLD_BLUE) {
       const p = team ? neg([x, z]) : [x, z];
       const b = { id: this.nid++, kind: k, team, lane: ln, tier, x: p[0], z: p[1], alive: true, atkT: 0, tg: 0, stk: 0, ar: 45, mr: 45, respT: 0 };
@@ -362,7 +402,7 @@ class Game {
   }
   resetHero(h) {
     Object.assign(h, { lvl: +process.env.START_LVL || 1, xp: 0, gold: 500 + Math.min(2500, Math.floor(this.t * 2)), items: [], k: 0, d: 0, a: 0, cs: 0, dead: false, respT: 0, x: 0, z: 0, f: 0, path: [], chase: 0, dir: null, dirT: 0, atkT: 0,
-      cd: new Array(12).fill(0), stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mk: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
+      cd: new Array(SPELLS.length).fill(0), chan: null, revBy: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mk: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
     this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp;
     const f = FOUNT[h.team], a = h.slot * 1.26; h.x = f[0] + Math.cos(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12); h.z = f[1] + Math.sin(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12);
     h.f = h.team ? Math.PI * .75 : -Math.PI * .25;
@@ -382,16 +422,16 @@ class Game {
     h.cdr = Math.min(.4, s.cdr + (B.blue > this.t ? .1 : 0)); h.mpen = s.mpen; h.dmgMul = dm * (B.red > this.t ? 1.1 : 1);
     if (h.hp > h.maxhp) h.hp = h.maxhp; h.dirty = false;
   }
-  addHuman(p, name, ch) {
+  addHuman(p, name, ch, role) {
     const cnt = [0, 0]; for (const h of this.heroes) if (h.p) cnt[h.team]++;
     const team = cnt[0] <= cnt[1] ? 0 : 1;
     let h = this.heroes.filter(q => q.team === team && q.bot).sort((a, b) => a.slot - b.slot)[0];
     if (!h) { team === 0 ? 1 : 0; h = this.heroes.filter(q => q.bot).sort((a, b) => a.slot - b.slot)[0]; }
     if (!h) return null;
-    h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = 'mid'; h.items = []; h.buffs = {}; h.dirty = true; this.calc(h);
+    h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.role = ROLE_OK[role] ? role : 'mage'; h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = 'mid'; h.items = []; h.buffs = {}; h.dirty = true; this.calc(h);
     h.hp = h.maxhp; h.mp = h.maxmp; return h;
   }
-  dropHuman(p) { const h = p.hero; if (!h) return; h.p = null; h.bot = true; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
+  dropHuman(p) { const h = p.hero; if (!h) return; h.p = null; h.bot = true; h.role = 'mage'; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
   // ---------- vision ----------
   prepVision() {
     for (const t of [0, 1]) this.vs[t].length = 0;
@@ -426,6 +466,7 @@ class Game {
   // ---------- damage / death ----------
   dealDmg(src, tgt, amt, ty, o = {}) {
     if (tgt.dead || tgt.alive === false || tgt.hp <= 0) return 0;
+    if (tgt.inv > this.t) return 0;                                                                   // Divine Intervention: INVINCIBLE
     if (tgt.kind && !this.targetable(tgt)) return 0;
     if (src && src.cls === 'h' && tgt.cls) this.reveal(tgt, src.team);                       // the target is shown to the attacker
     if (src && src.cls === 'h' && tgt.team != null) this.reveal(src, tgt.team);              // the attacker is shown to whoever it hit
@@ -435,12 +476,19 @@ class Game {
     if (ty === 'm' && tgt.melt && tgt.melt[1] > this.t) res *= 1 - tgt.melt[0];      // Inferno Brand: MELT
     if (tgt.kind === 'n' && this.blds.some(q => q.team === tgt.team && q.kind === 'i' && q.alive)) amt *= .65;   // nexus aegis: any standing inhibitor shields the nexus
     amt *= 100 / (100 + Math.max(0, res)); if (src && src.dmgMul) amt *= src.dmgMul;
+    if (src && src.curse && src.curse.until > this.t) amt *= 1 - src.curse.v;                       // Weakening Curse: cursed units deal less damage
+    if (tgt.cls === 'h' && this.domes.length && src && src.team != null && src.team !== tgt.team && src.x != null && (ty === 'p' || ty === 'm'))
+      for (const d of this.domes) if (d.team === tgt.team && d.until > this.t && hyp(tgt.x - d.x, tgt.z - d.z) < d.r && hyp(src.x - d.x, src.z - d.z) >= d.r) { amt *= d.red; break; }   // Refuge Dome: outside damage onto allies inside is reduced
     if (tgt.cls === 'h' && tgt.fx && tgt.fx.bast && src && src.cls === 'h') amt *= 1 - tgt.fx.bast;   // Sunforged Aegis: BASTION
     if (tgt.cls === 'h') {
-      if (tgt.sh[0] > 0 && tgt.sh[1] > this.t) { const a = Math.min(tgt.sh[0], amt); tgt.sh[0] -= a; amt -= a; }
+      if (tgt.sh[0] > 0 && tgt.sh[1] > this.t) { const a = Math.min(tgt.sh[0], amt), sb = tgt.shBrk; tgt.sh[0] -= a; amt -= a;
+        if (tgt.sh[0] <= .01 && sb && sb.sh === tgt.sh) { tgt.shBrk = null; if (!(tgt.haste[1] > this.t && tgt.haste[0] >= sb.ms)) tgt.haste = [sb.ms, this.t + sb.dur]; this.sfx('brk', tgt.x, tgt.z, tgt.team, { id: tgt.id }); } }   // Aegis Shield: broken early = speed boost
       tgt.rc = 0; tgt.lastDmg = this.t; if (src && src.cls === 'h') tgt.hitBy.set(src.id, this.t);
     }
     amt = Math.max(0, amt); if (amt <= 0) return 0;
+    if (src && src.cls === 'h' && tgt.sl && tgt.sl.until > this.t && tgt.sl.team === src.team && ty !== 't' && this.t - (src.slT || 0) > .35) {      // SOUL LINK: allies who hit a marked enemy heal
+      src.slT = this.t; const by = tgt.sl.by, bf = by.fx || {}; this.heal(src, (5 + by.lvl * 2 + .10 * by.ap) * (1 + (bf.hpw || 0)) * (1 + (bf.slink || 0)));
+    }
     tgt.hp -= amt;
     if (tgt.cls === 'j' && src && src.cls === 'h') { tgt.hit = this.t; if (!tgt.back) { tgt.tg = src.id; for (const o of tgt.camp.mons) if (!o.tg) o.tg = src.id; } }   // FIX: aggro on being hit
     if (tgt.cls === 'h' && tgt.hp > 0 && tgt.fx && tgt.fx.ward && tgt.hp < tgt.maxhp * .3 && this.t > (tgt.wardT || 0)) { tgt.wardT = this.t + 45; tgt.sh = [120 + tgt.ap * .5, this.t + 3]; this.emit({ k: 'ifx', f: 'ward', id: tgt.id, x: r1(tgt.x), z: r1(tgt.z) }, tgt.x, tgt.z); }
@@ -497,7 +545,7 @@ class Game {
     }
   }
   killHero(v, src) {
-    v.dead = true; v.hp = 0; v.respT = clamp(5 + v.lvl * 2.4 + this.t / 60 * .5, 6, 50); v.d++; v.rc = 0; v.dash = null; v.path = []; v.chase = 0; v.dir = null;
+    if (v.chan && v.chan.tgt) v.chan.tgt.revBy = 0; v.chan = null; v.revBy = 0; v.inv = 0; v.dead = true; v.hp = 0; v.respT = clamp(5 + v.lvl * 2.4 + this.t / 60 * .5, 6, 50); v.d++; v.rc = 0; v.dash = null; v.path = []; v.chase = 0; v.dir = null;
     const killer = src && src.cls === 'h' ? src : null, st = src ? src.team : 1 - v.team;
     const assists = this.heroes.filter(h => h.team === st && h !== killer && v.hitBy.has(h.id) && this.t - v.hitBy.get(h.id) < 10);
     let first = false, extra = '', shut = v.streak >= 3;
@@ -520,22 +568,45 @@ class Game {
   // ---------- spells ----------
   cast(h, i, ax, az, tid) {
     if (h.dead || h.stun > this.t || i < 0 || i >= SPELLS.length || this.phase !== 'play') return;
-    const ab = SPELLS[i]; if (h.cd[i] > this.t || h.mp < ab.mp) return;
+    const base = h.role === 'support' ? SUP : 0; if (i < base || i >= base + 12) return;   // every role only owns its own spell book
+    const ab = SPELLS[i];
+    if (h.chan) { if (h.chan.k === 'drain' && h.chan.i === i) this.redirectDrain(h, ax, az); return; }   // channeling: only the Life Drainer redirect press is allowed
+    if (h.cd[i] > this.t || h.mp < ab.mp) return;
+    if (h.noAtk > this.t) { this.tell(h, 'Divine Intervention: you cannot cast while invincible.'); return; }
     if (h.lvl < (ab.lv || 1)) { if (h.p) this.to(h.p, { t: 'ev', k: 'msg', s: ab.n + ' unlocks at level ' + ab.lv }); return; }
     let dx = ax - h.x, dz = az - h.z, dl = hyp(dx, dz); if (dl < .01) { dx = Math.cos(h.f); dz = Math.sin(h.f); dl = 1; }
     dx /= dl; dz /= dl; const L = h.lvl - 1, fxs = h.fx || {};
-    const dmg = ab.dmg ? ab.dmg[0] + ab.dmg[1] * L + (ab.ap || 0) * h.ap : 0;
+    let tgt = null;   // support spells that need a target are validated BEFORE any mana / cooldown is spent
+    if (ab.k === 'atarget' || ab.k === 'revive' || ab.k === 'curse' || ab.k === 'drain') { tgt = this.supTarget(h, ab, ax, az); if (!tgt) return; }
+    const dmg = ab.dmg ? ab.dmg[0] + ab.dmg[1] * (ab.byLvl ? h.lvl : L) + (ab.ap || 0) * h.ap : 0;   // support spells scale with the full level
     h.mp -= ab.mp; if (fxs.mref) h.mp = Math.min(h.maxmp, h.mp + ab.mp * fxs.mref);
-    h.cd[i] = this.t + ab.cd * (1 - h.cdr); h.rc = 0; h.f = Math.atan2(dz, dx);
+    h.cd[i] = this.t + ab.cd * (1 - h.cdr) * (ab.wcd && fxs.warden ? .85 : 1); h.rc = 0; h.f = Math.atan2(dz, dx);
     if (fxs.trim) for (let j = 0; j < h.cd.length; j++) if (j !== i && h.cd[j] > this.t) h.cd[j] = Math.max(this.t, h.cd[j] - fxs.trim);   // Sage Hourglass: ECHOING SANDS
     if (fxs.blade) h.blade = this.t + 4;                                                                                                  // Spellweaver Loom: SPELLBLADE
     if (fxs.surge) { h.haste = [Math.max(h.haste[1] > this.t ? h.haste[0] : 0, 25), this.t + 1.5]; this.emit({ k: 'ifx', f: 'surge', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z); }
     const fx = { k: 'cast', sk: h.skin | 0, id: h.id, i, c: h.ch, x: r1(h.x), z: r1(h.z), dx: r1(dx), dz: r1(dz) };
+    const abx = ab.rootS ? Object.assign({}, ab, { root: ab.rootS[0] + ab.rootS[1] * h.lvl + (fxs.warden ? .4 : 0) }) : ab;   // Binding Light: root time scales with level
     switch (ab.k) {
+      case 'atarget': this.supAlly(h, ab, tgt); break;
+      case 'aura': { const v = (ab.hps[0] + ab.hps[1] * h.lvl + ab.ap * h.ap) * this.sMul(h); this.auras.push({ o: h, team: h.team, until: this.t + ab.dur, r: ab.r, v, acc: 0, col: ab.col }); fx.r = ab.r; this.sfx('aura', h.x, h.z, h.team, { r: ab.r, c: ab.col }); break; }
+      case 'bulwark': { const v = (ab.sh[0] + ab.sh[1] * h.lvl + ab.ap * h.ap) * this.shMul(h);
+        for (const a of this.heroes) if (a.team === h.team && !a.dead && hyp(a.x - h.x, a.z - h.z) <= ab.r) { this.giveShield(a, v, ab.dur); this.sfx('shield', a.x, a.z, h.team, { c: ab.col, x2: r1(a.x), z2: r1(a.z) }); }
+        this.sfx('ring', h.x, h.z, h.team, { r: ab.r, c: ab.col }); break; }
+      case 'dome': { const R = Math.min(dl, ab.rng), x = h.x + dx * R, z = h.z + dz * R, r = ab.r + Math.min(5, ab.rAp * h.ap / 50) + (fxs.dome ? 1.5 : 0), dur = ab.dur + ab.durLv * h.lvl + (fxs.dome ? 1.5 : 0);
+        this.domes.push({ id: this.nid++, team: h.team, x, z, r, until: this.t + dur, red: ab.red, o: h }); fx.ax = r1(x); fx.az = r1(z); fx.r = r1(r); break; }
+      case 'revive': { h.chan = { k: 'revive', i, ab, tgt, until: this.t + ab.chan - (fxs.phoenix ? .7 : 0), t0: this.t, pt: 0 }; h.path = []; h.chase = 0; h.dir = null; h.rc = 0; tgt.revBy = h.id;
+        this.sfx('revstart', tgt.x, tgt.z, h.team, { x2: r1(h.x), z2: r1(h.z), c: ab.col }); break; }
+      case 'drain': { const g = BUSHES[tgt.grove]; this.grCd[tgt.grove] = this.t + ab.treeCd * (fxs.drain ? .5 : 1);
+        h.chan = { k: 'drain', i, ab, grove: tgt.grove, gx: g[0], gz: g[1], until: this.t + ab.chan, t0: this.t, ally: 0, pt: 0 }; h.path = []; h.chase = 0; h.dir = null; h.rc = 0; break; }
+      case 'curse': { const e = tgt; e.curse = { until: this.t + ab.dur, v: Math.min(.5, ab.dd[0] + ab.dd[1] * h.lvl) }; if (!(e.slow[1] > this.t && e.slow[0] >= ab.slow[0])) e.slow = [ab.slow[0], this.t + ab.slow[1]]; this.reveal(e, h.team);
+        this.sfx('curse', e.x, e.z, h.team, { c: ab.col, id: e.id, x2: r1(h.x), z2: r1(h.z) }); break; }
+      case 'warp': { for (const a of this.heroes) if (a.team === h.team && !a.dead && hyp(a.x - h.x, a.z - h.z) <= ab.r) for (let j = 0; j < a.cd.length; j++) if (a.cd[j] > this.t && !(a === h && j === i)) a.cd[j] = Math.max(this.t, a.cd[j] - ab.cdr);
+        for (const e of this.heroes) if (e.team !== h.team && !e.dead && hyp(e.x - h.x, e.z - h.z) <= ab.r) { if (!(e.slow[1] > this.t && e.slow[0] >= ab.slow[0])) e.slow = [ab.slow[0], this.t + ab.slow[1]]; this.reveal(e, h.team); }
+        this.sfx('warp', h.x, h.z, h.team, { r: ab.r, c: ab.col }); break; }
       case 'line': {
         const n = ab.cnt || 1, sp = ab.spread || 0;
         for (let q = 0; q < n; q++) { const a = Math.atan2(dz, dx) + (q - (n - 1) / 2) * sp, ddx = Math.cos(a), ddz = Math.sin(a);
-          this.pj.push({ id: this.nid++, team: h.team, o: h, x: h.x + ddx * 1.5, z: h.z + ddz * 1.5, dx: ddx, dz: ddz, spd: ab.spd, left: ab.rng, w: ab.w, dmg, ty: ab.ty || 'm', ab, col: ab.col, hit: new Set(), c: h.ch, i, ox: h.x, oz: h.z, wait: ab.chg || 0 }); }
+          this.pj.push({ id: this.nid++, team: h.team, o: h, x: h.x + ddx * 1.5, z: h.z + ddz * 1.5, dx: ddx, dz: ddz, spd: ab.spd, left: ab.rng, w: ab.w, dmg, ty: ab.ty || 'm', ab: abx, col: ab.col, hit: new Set(), c: h.ch, i, ox: h.x, oz: h.z, wait: ab.chg || 0 }); }
         break;
       }
       case 'circle': {
@@ -560,6 +631,98 @@ class Game {
         if (ab.share) { for (const a of this.heroes) if (a !== h && a.team === h.team && !a.dead && hyp(a.x - h.x, a.z - h.z) < ab.share && !(a.sh[1] > this.t && a.sh[0] >= sv * .55)) { a.sh = [sv * .55, this.t + ab.dur]; a.dirty = true; } this.emit({ k: 'trg', x: r1(h.x), z: r1(h.z), r: ab.share, c: ab.col }, h.x, h.z); } break; }
     }
     this.emit(fx, h.x, h.z, h.team);
+  }
+  // ---------- support kit ----------
+  sfx(f, x, z, team, o) { this.emit(Object.assign({ k: 'sup', f, x: r1(x), z: r1(z) }, o), x, z, team); }
+  sMul(h) { return 1 + ((h.fx && h.fx.hpw) || 0); }                                                   // heal power
+  shMul(h) { return 1 + ((h.fx && h.fx.hpw) || 0) + ((h.fx && h.fx.shpw) || 0); }                     // shield power
+  tell(h, s) { if (h.p) this.to(h.p, { t: 'ev', k: 'msg', s }); }
+  giveShield(a, v, dur, brk) {
+    const t = this.t, cur = a.sh[1] > t ? a.sh[0] : 0;
+    if (v >= cur) { a.sh = [v, t + dur]; a.shBrk = brk ? { sh: a.sh, ms: brk.ms, dur: brk.dur } : null; } else a.sh[1] = Math.max(a.sh[1], t + dur);
+  }
+  // returns the target (hero / grove) or null (after telling the caster why)
+  supTarget(h, ab, ax, az) {
+    const t = this.t, rng = ab.rng || 20;
+    if (ab.k === 'drain') {
+      let best = -1, bd = 1e9, wait = 0;
+      BUSHES.forEach((b, j) => { const d = hyp(h.x - b[0], h.z - b[1]) - b[2]; if (d > ab.grove) return; if ((this.grCd[j] || 0) > t) { wait = Math.max(wait, this.grCd[j] - t); return; } if (d < bd) { bd = d; best = j; } });
+      if (best < 0) { this.tell(h, wait > 0 ? 'That tree was drained recently (' + Math.ceil(wait) + 's).' : 'Stand within 3m of a tree or bush.'); return null; }
+      return { grove: best };
+    }
+    const pick = (list, maxAim) => { let b = null, bd = maxAim; for (const a of list) { const d = hyp(a.x - ax, a.z - az); if (d < bd) { bd = d; b = a; } } return b; };
+    if (ab.k === 'curse') {
+      const e = pick(this.heroes.filter(q => q.team !== h.team && !q.dead && hyp(q.x - h.x, q.z - h.z) <= rng + 1 && this.seen(h.team, q.x, q.z, q)), 9);
+      if (!e) this.tell(h, 'Aim at an enemy champion in range.'); return e;
+    }
+    if (ab.k === 'revive') {
+      const e = pick(this.heroes.filter(q => q.team === h.team && q.dead && hyp(q.x - h.x, q.z - h.z) <= rng + .5 && !q.revBy), 60);
+      if (!e) this.tell(h, 'No fallen ally within ' + rng + 'm.'); return e;
+    }
+    const pull = ab.eff === 'pull', pool = this.heroes.filter(q => q.team === h.team && !q.dead && !(pull && q === h) && hyp(q.x - h.x, q.z - h.z) <= rng + .5);
+    let a = pick(pool, 9);
+    if (!a && !pull) a = h;                          // nothing aimed: heal / shield / protect yourself
+    if (!a) this.tell(h, 'Aim at an ally.'); return a;
+  }
+  supAlly(h, ab, a) {
+    const t = this.t, fxs = h.fx || {};
+    if (ab.eff === 'heal') {
+      let v = ab.heal[0] + ab.heal[1] * h.lvl + ab.ap * h.ap; if (a.hp < a.maxhp * ab.low) v *= 1 + ab.lowBonus;
+      this.heal(a, v * this.sMul(h)); this.sfx('heal', h.x, h.z, h.team, { x2: r1(a.x), z2: r1(a.z), c: ab.col, low: a.hp < a.maxhp * .5 ? 1 : 0 });
+    } else if (ab.eff === 'shield') {
+      this.giveShield(a, (ab.sh[0] + ab.sh[1] * h.lvl + ab.ap * h.ap) * this.shMul(h), ab.dur, ab.brk);
+      this.sfx('shield', h.x, h.z, h.team, { x2: r1(a.x), z2: r1(a.z), c: ab.col });
+    } else if (ab.eff === 'pull') {
+      this.sfx('pull', a.x, a.z, h.team, { x2: r1(h.x), z2: r1(h.z), c: ab.col });
+      if (a.chan) this.breakChan(a);
+      let ang = Math.atan2(a.z - h.z, a.x - h.x), px = h.x + Math.cos(ang) * 2.4, pz = h.z + Math.sin(ang) * 2.4;
+      if (blockedAt(px, pz)) { ang += Math.PI; px = h.x + Math.cos(ang) * 2.4; pz = h.z + Math.sin(ang) * 2.4; if (blockedAt(px, pz)) { px = h.x; pz = h.z; } }
+      a.x = px; a.z = pz; a.path = []; a.chase = 0; a.dir = null; a.dash = null; a.kb = null; a.rc = 0; a.stun = 0; a.root = 0; a.air = 0; a.slow = [0, 0];       // pulled + CLEANSED
+      this.sfx('pull', a.x, a.z, h.team, { x2: r1(h.x), z2: r1(h.z), c: ab.col, done: 1 });
+    } else if (ab.eff === 'invuln') {
+      a.inv = t + ab.dur; a.noAtk = t + ab.dur; a.chase = 0; if (a.chan) this.breakChan(a);
+      this.sfx('inv', a.x, a.z, h.team, { c: ab.col, id: a.id, x2: r1(h.x), z2: r1(h.z) });
+    }
+  }
+  redirectDrain(h, ax, az) {
+    const c = h.chan, ab = c.ab; let best = null, bd = 9;
+    for (const a of this.heroes) if (a.team === h.team && a !== h && !a.dead && hyp(a.x - h.x, a.z - h.z) <= ab.link) { const d = hyp(a.x - ax, a.z - az); if (d < bd) { bd = d; best = a; } }
+    if (!best) { this.tell(h, 'Aim at an ally within ' + ab.link + 'm to channel to them.'); return; }
+    c.ally = best.id; this.tell(h, 'Channeling to ' + best.name);
+  }
+  breakChan(h) {
+    const c = h.chan; if (!c) return; h.chan = null;
+    if (c.k === 'revive') { h.cd[c.i] = Math.min(h.cd[c.i], this.t + 40); if (c.tgt) c.tgt.revBy = 0; }   // interrupted Revival only recharges for 40s
+    this.sfx('cancel', h.x, h.z, h.team, { c: 0xff6a6a }); this.tell(h, c.ab.n + ' interrupted!');
+  }
+  tickChan(h, dt) {
+    const c = h.chan, t = this.t, ab = c.ab; c.pt -= dt;
+    if (c.k === 'revive') {
+      const a = c.tgt; if (!a.dead) { h.chan = null; a.revBy = 0; h.cd[c.i] = t + 1; this.tell(h, 'Your ally already respawned.'); return; }
+      if (c.pt <= 0) { c.pt = .35; this.sfx('revpulse', a.x, a.z, h.team, { c: ab.col, x2: r1(h.x), z2: r1(h.z) }); }
+      if (t >= c.until) {
+        h.chan = null; a.revBy = 0; a.dead = false; a.respT = 0; this.calc(a);
+        const pct = ab.revHp + ab.revLv * h.lvl + ((h.fx && h.fx.phoenix) ? .15 : 0);
+        a.hp = Math.max(1, a.maxhp * Math.min(1, pct)); a.mp = a.maxmp * .3; a.stun = 0; a.root = 0; a.air = 0; a.bn = null; a.kb = null; a.dash = null; a.slow = [0, 0]; a.sh = [0, 0]; a.path = []; a.chase = 0; a.dir = null; a.rc = 0; a.hitBy.clear();
+        this.emit({ k: 'resp', id: a.id, x: r1(a.x), z: r1(a.z) }, a.x, a.z, a.team); this.sfx('revive', a.x, a.z, h.team, { c: ab.col, id: a.id });
+      }
+    } else if (c.k === 'drain') {
+      let tg = h; if (c.ally) { const a = this.byId(c.ally); if (a && !a.dead && hyp(a.x - h.x, a.z - h.z) <= ab.link + 4) tg = a; else c.ally = 0; }
+      if (c.pt <= 0) { c.pt = .45; this.sfx('drain', c.gx, c.gz, h.team, { x2: r1(tg.x), z2: r1(tg.z), c: ab.col, who: tg === h ? 0 : 1 }); }
+      if (t >= c.until) {
+        h.chan = null; const fxs = h.fx || {};
+        let v = (ab.miss * (h.maxhp - h.hp) + ab.heal[1] * h.lvl + ab.ap * h.ap) * this.sMul(h) * (fxs.drain ? 1.3 : 1); if (tg !== h) v *= 1 + ab.ally;
+        this.heal(tg, v); this.sfx('drainend', tg.x, tg.z, h.team, { c: ab.col, x2: r1(c.gx), z2: r1(c.gz) });
+      }
+    }
+  }
+  tickSup(dt) {
+    const t = this.t;
+    for (let i = this.auras.length - 1; i >= 0; i--) {
+      const a = this.auras[i]; if (t >= a.until || a.o.dead) { this.auras.splice(i, 1); continue; }
+      a.acc += dt; if (a.acc >= 1) { a.acc -= 1; for (const e of this.heroes) if (e.team === a.team && !e.dead && hyp(e.x - a.o.x, e.z - a.o.z) <= a.r) this.heal(e, a.v); this.sfx('aura', a.o.x, a.o.z, a.team, { r: a.r, c: a.col }); }
+    }
+    for (let i = this.domes.length - 1; i >= 0; i--) if (t >= this.domes[i].until) this.domes.splice(i, 1);
   }
   knock(e, ox, oz, dist) { let dx = e.x - ox, dz = e.z - oz; const l = hyp(dx, dz) || 1; dx /= l; dz /= l; if (e.kind) return; e.kb = { dx, dz, left: dist }; if (e.cls === 'h') { e.path = []; e.dash = null; } }
   stepKb(u, dt) { const k = u.kb, st = Math.min(k.left, 32 * dt); const ok = stepMove(u, k.dx, k.dz, st); k.left -= st; if (k.left <= .01 || !ok) u.kb = null; }
@@ -636,7 +799,7 @@ class Game {
     for (const m of this.minions.slice()) this.tickMinion(m, dt);
     for (const m of this.mons.slice()) this.tickMon(m, dt);
     for (const b of this.blds) if (b.kind === 't' && b.alive) this.tickTurret(b, dt);
-    this.tickProj(dt); this.tickTraps(dt); this.tickDrovalt(dt);
+    this.tickProj(dt); this.tickTraps(dt); this.tickDrovalt(dt); this.tickSup(dt);
     for (let i = this.zn.length - 1; i >= 0; i--) { const z = this.zn[i]; z.t -= dt; if (z.t <= 0) { this.zn.splice(i, 1); this.applyArea(z.o, z.x, z.z, z.ab, z.dmg);
         if (z.isEcho) this.emit({ k: 'trg', x: r1(z.x), z: r1(z.z), r: z.r, c: z.ab.col }, z.x, z.z);
         else if (z.ab.echo) this.zn.push({ id: this.nid++, team: z.team, o: z.o, x: z.x, z: z.z, r: z.r * 1.3, t: .9, dmg: z.dmg * z.ab.echo, ty: z.ty, ab: Object.assign({}, z.ab, { stun: 0, kb: 0, slow: null, echo: 0 }), isEcho: true }); } }
@@ -708,6 +871,7 @@ class Game {
     if (h.rc > 0) { h.rc -= dt; if (h.rc <= 0) { h.rc = 0; const f = FOUNT[h.team]; this.emit({ k: 'tp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); h.x = f[0] + rnd(-3, 3); h.z = f[1] + rnd(-3, 3); h.path = []; h.chase = 0; this.emit({ k: 'tp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } }
     if (h.bot) this.botAI(h, dt);
     h.atkT = Math.max(0, h.atkT - dt);
+    if (h.chan) { if (h.stun > t || h.kb || h.air > t) this.breakChan(h); else { this.tickChan(h, dt); return; } }   // channels hold you still; stun / knockback breaks them
     if (h.kb) { this.stepKb(h, dt); return; }
     if (h.stun > t || h.root > t) { return; }
     const hf = h.fx || {}, ms = (h.ms0 + (hf.outms && t - h.lastDmg > 5 ? hf.outms : 0) + (h.haste[1] > t ? h.ms0 * h.haste[0] / 100 : 0)) * (h.slow[1] > t ? 1 - h.slow[0] / 100 * (1 - (hf.slowres || 0)) : 1) * 1;   // Phase Boots: SPRINT, Windrunner Greaves: STEADY
@@ -723,7 +887,7 @@ class Game {
       const e = this.byId(h.chase); if (!e || e.dead || e.alive === false || e.hp <= 0 || (e.kind && !this.targetable(e)) || (e.team === h.team && e.team != null) || (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e))) { h.chase = 0; }
       else {
         const rng = CH[h.ch].rng + (e.kind ? e.r : (e.rad || .8)), d = hyp(e.x - h.x, e.z - h.z); h.f = Math.atan2(e.z - h.z, e.x - h.x);
-        if (d <= rng) { h.path = []; if (h.atkT <= 0) this.basicAttack(h, e); }
+        if (d <= rng) { h.path = []; if (h.atkT <= 0 && !(h.noAtk > t)) this.basicAttack(h, e); }
         else { h.rc = 0; if (!h.path.length || t - (h.pathT || 0) > .4) { h.path = findPath(h.x, h.z, e.x, e.z); h.pathT = t; } this.follow(h, ms, dt); }
         return;
       }
@@ -743,6 +907,7 @@ class Game {
     const bfx = h.fx || {}; let blade = 0; if (bfx.blade && h.blade > this.t && !e.kind) { blade = h.ap * bfx.blade; h.blade = 0; }
     this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = this.dealDmg(h, e, dmg, 'p'); if (dd > 0 && h.fx && h.fx.lvamp) this.heal(h, dd * h.fx.lvamp);
       if (dd > 0 && !e.kind && e.hp > 0) {
+        if (h.role === 'support') { const was = e.sl && e.sl.until > this.t; e.sl = { until: this.t + 3 * (1 + ((h.fx && h.fx.slink) || 0)), by: h, team: h.team }; if (!was && e.cls === 'h') this.sfx('mark', e.x, e.z, h.team, { id: e.id }); }   // SOUL LINK passive
         if (blade > 0) { this.dealDmg(h, e, blade, 'm', { noref: 1 }); this.emit({ k: 'ifx', f: 'blade', id: e.id, x: r1(e.x), z: r1(e.z) }, e.x, e.z); }                      // Spellweaver Loom: SPELLBLADE
         if (bfx.razor && e.hp > 0) { let rz = Math.max(15, e.hp * bfx.razor); if (e.cls !== 'h') rz = Math.min(120, rz); this.dealDmg(h, e, rz, 'm', { noref: 1 }); }          // Reaper's Edge: RAZOR
       } } } });
@@ -878,6 +1043,7 @@ class Game {
   // ---------- inbound ----------
   onMsg(p, m) {
     const h = p.hero; if (!h || this.phase === 'end') return; const now = this.t;
+    if (h.chan && (m.t === 'mv' || m.t === 'dir' || m.t === 'atk' || m.t === 'rc')) return;   // channeling: no moving, attacking or recalling
     switch (m.t) {
       case 'mv': if (this.clk - (h.mvT || 0) < .04) break; h.mvT = this.clk; if (!h.dead && h.stun <= now && !h.dash) { h.chase = 0; h.dir = null; h.rc = 0; h.path = findPath(h.x, h.z, clamp(+m.x || 0, -145, 145), clamp(+m.z || 0, -145, 145)); } break;
       case 'dir': { const dx = clamp(Number.isFinite(+m.x) ? +m.x : 0, -1, 1), dz = clamp(Number.isFinite(+m.z) ? +m.z : 0, -1, 1); h.dirT = this.clk; if (hyp(dx, dz) < .06) h.dir = null; else { h.dir = [dx, dz]; h.path = []; h.chase = 0; h.rc = 0; } break; }
@@ -893,7 +1059,7 @@ class Game {
     }
   }
   // ---------- outbound ----------
-  hv(h) { return [h.id, h.team, h.ch, r1(h.x), r1(h.z), Math.round(h.hp), h.maxhp, h.lvl, (h.dead ? 1 : 0) | (h.rc > 0 ? 2 : 0) | (h.stun > this.t ? 4 : 0) | (h.slow[1] > this.t ? 8 : 0) | (h.hz ? 16 : 0) | (h.sh[1] > this.t && h.sh[0] > 0 ? 32 : 0) | (h.haste[1] > this.t ? 64 : 0) | (h.dash ? 128 : 0) | (h.air > this.t ? 256 : 0) | (h.root > this.t ? 512 : 0), r1(h.f), h.mp ? Math.round(h.mp) : 0, h.maxmp]; }
+  hv(h) { return [h.id, h.team, h.ch, r1(h.x), r1(h.z), Math.round(h.hp), h.maxhp, h.lvl, (h.dead ? 1 : 0) | (h.rc > 0 ? 2 : 0) | (h.stun > this.t ? 4 : 0) | (h.slow[1] > this.t ? 8 : 0) | (h.hz ? 16 : 0) | (h.sh[1] > this.t && h.sh[0] > 0 ? 32 : 0) | (h.haste[1] > this.t ? 64 : 0) | (h.dash ? 128 : 0) | (h.air > this.t ? 256 : 0) | (h.root > this.t ? 512 : 0) | (h.inv > this.t ? 1024 : 0) | (h.chan ? 2048 : 0) | (h.curse && h.curse.until > this.t ? 4096 : 0), r1(h.f), h.mp ? Math.round(h.mp) : 0, h.maxmp]; }
   snapshot() {
     if (this.phase !== 'play') this.prepVision(); const out = [];
     for (const team of [0, 1]) {
@@ -906,7 +1072,8 @@ class Game {
       const BH = this.bhs.filter(x => x.team === team || this.seen(team, x.x, x.z)).map(x => [x.id, r1(x.x), r1(x.z), x.r, x.core, r1(Math.max(0, x.t0 + x.life - this.t)), x.team, r1(this.t - x.t0)]);
       const DW = this.dws.filter(w => !(w.delay > 0)).map(w => [w.kind, w.team, r1(w.x), r1(w.z), r1(w.r)]);
       const DG = this.dvs.filter(d => d.team === team || this.seen(team, d.x, d.z)).map(d => [d.id, d.team, r1(d.x), r1(d.z), d.n, r1(this.t - d.t0)]);
-      out.push({ H, M, J, P, TR, BH, DW, DG });
+      const DM = this.domes.filter(d => d.team === team || this.seen(team, d.x, d.z)).map(d => [d.id, r1(d.x), r1(d.z), r1(d.r), r1(Math.max(0, d.until - this.t)), d.team]);
+      out.push({ H, M, J, P, TR, BH, DW, DG, DM });
     }
     return out;
   }
@@ -916,8 +1083,8 @@ class Game {
     const zn = this.zn.length ? this.zn.map(z => [z.id, r1(z.x), r1(z.z), z.r, r1(z.t), z.team, SPELLS.indexOf(z.ab)]) : null;
     for (const p of this.players.values()) {
       const h = p.hero; if (!h) continue; const s = snaps[h.team];
-      const me = { hp: Math.round(h.hp), mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h) };
-      const o = { t: 's', T: r1(this.t), ph: this.phase, pre: r1(this.pre), h: s.H, m: s.M, j: s.J, p: s.P, me, ev: this.msg[h.team].length ? this.msg[h.team] : undefined, bd: bl || undefined, zn: zn || undefined, tr: s.TR.length ? s.TR : undefined, bh: s.BH.length ? s.BH : undefined, dw: s.DW.length ? s.DW : undefined, dg: s.DG.length ? s.DG : undefined, kl: this.kills };
+      const me = { hp: Math.round(h.hp), mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
+      const o = { t: 's', T: r1(this.t), ph: this.phase, pre: r1(this.pre), h: s.H, m: s.M, j: s.J, p: s.P, me, ev: this.msg[h.team].length ? this.msg[h.team] : undefined, bd: bl || undefined, zn: zn || undefined, tr: s.TR.length ? s.TR : undefined, bh: s.BH.length ? s.BH : undefined, dw: s.DW.length ? s.DW : undefined, dg: s.DG.length ? s.DG : undefined, dm: s.DM.length ? s.DM : undefined, kl: this.kills };
       this.to(p, o);
     }
     this.msg[0] = []; this.msg[1] = [];
@@ -943,7 +1110,7 @@ wss.on('connection', (ws, req) => {
   ws.isAlive = true; ws.tok = 120; ws.lt = Date.now(); ws.on('pong', () => { ws.isAlive = true; });
   let game, p;
   const ex = findSid(sid);
-  const hello = (resumed) => ws.send(JSON.stringify({ t: 'hi', id: p.hero.id, team: p.hero.team, ch: p.hero.ch, room: game.id, resumed, map: MAP_MSG, blds: game.blds.map(b => [b.id, b.kind, b.team, b.lane, b.tier, b.x, b.z, b.maxhp, b.r]), T: r1(game.t), ph: game.phase }));
+  const hello = (resumed) => ws.send(JSON.stringify({ t: 'hi', id: p.hero.id, team: p.hero.team, ch: p.hero.ch, rl: p.hero.role || 'mage', room: game.id, resumed, map: MAP_MSG, blds: game.blds.map(b => [b.id, b.kind, b.team, b.lane, b.tier, b.x, b.z, b.maxhp, b.r]), T: r1(game.t), ph: game.phase }));
   ws.send(DEFS_MSG.replace('{', '{"t":"defs",'));
   if (ex) { game = ex.g; p = ex.p; clearTimeout(p.leaveT); const old = p.ws; p.ws = ws; if (old && old !== ws) { old.replaced = true; try { old.terminate(); } catch {} } hello(true); }
   ws.on('message', d => {
@@ -954,7 +1121,7 @@ wss.on('connection', (ws, req) => {
     if (p && p.ws !== ws) return;
     if (m.t === 'j' && !p) {
       game = assign(); p = { id: pid++, sid, ws, hero: null }; const name = String(m.n || 'Player').replace(/[<>&]/g, '').slice(0, 16) || 'Player';
-      const h = game.addHuman(p, name, clamp(m.c | 0, 0, CH.length - 1)); if (!h) { ws.send(JSON.stringify({ t: 'full' })); p = null; return; }
+      const h = game.addHuman(p, name, clamp(m.c | 0, 0, CH.length - 1), String(m.r || 'mage')); if (!h) { ws.send(JSON.stringify({ t: 'full' })); p = null; return; }
       p.lastIn = Date.now(); game.players.set(p.id, p); hello(false); game.sendScore(false); return;
     }
     if (p && p.hero) try { game.onMsg(p, m); } catch (e) { console.error('msg', e); }
