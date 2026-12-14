@@ -716,9 +716,9 @@ function mkHur(col,R){const g=new THREE.Group(),geos=[],mats=[];
   const lm=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}),lanes=[];
   [.38,.68].forEach(f=>{const lg=new THREE.RingGeometry(R*f-.12,R*f,64),l=new THREE.Mesh(lg,lm);l.rotation.x=-Math.PI/2;l.position.y=.13;g.add(l);geos.push(lg)});mats.push(lm);
   const pm=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}),wm=new THREE.MeshBasicMaterial({color:0xfff0d0,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending}),pg=new THREE.SphereGeometry(.26,6,5),P=[],N=typeof MOB!=='undefined'&&MOB?70:120;
-  geos.push(pg);mats.push(pm,wm);
+  geos.push(pg);mats.push(pm,wm);const um=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}),ug=new THREE.RingGeometry(.94,1,64),pulse=new THREE.Mesh(ug,um);pulse.rotation.x=-Math.PI/2;pulse.position.y=.16;g.add(pulse);geos.push(ug);mats.push(um);
   for(let k=0;k<N;k++){const m=new THREE.Mesh(pg,k%3?pm:wm);g.add(m);const rr=R*(.1+.9*Math.sqrt(Math.random()));P.push({m,rr,a:Math.random()*6.283,w:.45+.75*(1-rr/R)+Math.random()*.25,y:.4+Math.random()*2.6,s:.7+Math.random()*1.1,ph:Math.random()*6.283})}
-  g.userData.tick=T=>{dm.opacity=.12+.03*Math.sin(T*2);P.forEach(q=>{const ang=q.a+T*q.w;q.m.position.set(Math.cos(ang)*q.rr,q.y+Math.sin(T*2+q.ph)*.3,Math.sin(ang)*q.rr);q.m.scale.setScalar(q.s*(.85+.15*Math.sin(T*5+q.ph)))})};
+  g.userData.tick=T=>{dm.opacity=.12+.03*Math.sin(T*2);const ph=(T*.5)%1,ps=R*(.12+.88*ph);pulse.scale.set(ps,ps,1);um.opacity=.5*(1-ph);P.forEach(q=>{const ang=q.a+T*q.w;q.m.position.set(Math.cos(ang)*q.rr,q.y+Math.sin(T*2+q.ph)*.3,Math.sin(ang)*q.rr);q.m.scale.setScalar(q.s*(.85+.15*Math.sin(T*5+q.ph)))})};
   g.userData.dispose=()=>{geos.forEach(x=>x.dispose());mats.forEach(x=>x.dispose())};return g}
 function cylFx(id,r,dur,col){const g=new THREE.Group(),h=5.5,mat=new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}),bg=new THREE.CylinderGeometry(r,r,h,48,1,true),body=new THREE.Mesh(bg,mat);g.add(body);
   const em=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.8,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}),rg=new THREE.RingGeometry(r-.25,r,56),bot=new THREE.Mesh(rg,em);bot.rotation.x=-Math.PI/2;bot.position.y=.1;const top=new THREE.Mesh(rg,em);top.rotation.x=-Math.PI/2;g.add(bot,top);
@@ -6811,6 +6811,146 @@ function drape(o){const m=o.material;if(Array.isArray(m)||m.userData.dr)return;m
   m.customProgramCacheKey=()=>'drape1';m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-2;m.needsUpdate=true;o.frustumCulled=false}
 const _lh=lfHook;
 lfHook=function(w){try{if(build()){w.traverse(o=>{if(o.isMesh&&!o.userData.dp){o.userData.dp=1;if(flat(o))drape(o)}})}}catch(e){}return _lh(w)};
+})();
+
+/* ====================================================================================================
+   FRONT FX PACK: terrain wave for Shockwave + enhanced animation / effects for all 12 Front spells
+   (purely visual; reads the existing cast / sfx events, changes no gameplay)
+   ==================================================================================================== */
+(function(){
+const rnd=(a,b)=>a+Math.random()*(b-a),Qf=()=>Math.max(.4,window.QF||1);
+const rockA=new THREE.MeshBasicMaterial({color:0x4a3a2a}),rockB=new THREE.MeshBasicMaterial({color:0x7a6650});rockA.userData.shared=rockB.userData.shared=true;
+const ADD=THREE.AdditiveBlending;
+function gMat(col,op,extra){return new THREE.MeshBasicMaterial(Object.assign({color:col,transparent:true,opacity:op,depthWrite:false,blending:ADD,side:THREE.DoubleSide},extra||{}))}
+function disp(g){g.traverse(o=>{if(o.material&&!o.material.userData.shared)o.material.dispose()})}
+function later(sec,fn){const g=new THREE.Group();fxG.add(g);fx.push({m:g,t:0,life:Math.max(.01,sec),upd:()=>{},done:fn})}
+function groundY(x,z){try{return GY(x,z)}catch(e){return 0}}
+
+// rocks thrown into the air, falling back with gravity
+function debris(x,z,r,n,col,k=1){n=Math.max(3,Math.round(n*Qf()));
+  for(let i=0;i<n;i++){const a=Math.random()*6.283,d=Math.random()*r*.8,sz=rnd(.35,1.05),mt=(col&&Math.random()<.3)?gMat(col,.95,{blending:THREE.NormalBlending}):(Math.random()<.5?rockA:rockB);
+    const m=mesh(Math.random()<.5?G.dod:G.box,mt,sz,sz*rnd(.6,1.2),sz,x+Math.cos(a)*d,.3,z+Math.sin(a)*d);fxG.add(m);
+    const sp=rnd(3,10)*k*(.4+d/r),vy=rnd(9,19)*k,vx=Math.cos(a)*sp,vz=Math.sin(a)*sp,rx=rnd(-6,6),rz=rnd(-6,6),life=rnd(.9,1.4),bx=x+Math.cos(a)*d,bz=z+Math.sin(a)*d;
+    fx.push({m,t:0,life,upd:p=>{const t=p*life;m.position.set(bx+vx*t,Math.max(.1,.3+vy*t-17*t*t),bz+vz*t);m.rotation.x=rx*t;m.rotation.z=rz*t;const f=p>.75?1-(p-.75)/.25:1;m.scale.setScalar(Math.max(.01,sz*f))},
+      done:()=>{if(mt.userData.shared!==true)mt.dispose()}})}}
+function dust(x,z,r,n,life){puff(x,.3,z,0x8a7a62,Math.round(n),r*1.1,life||.9,.55,.35);puff(x,.5,z,0xb8a88a,Math.round(n*.5),r*.8,(life||.9)*.8,.4,.6)}
+function stagger(x,z,r,col,n,gap){for(let k=0;k<n;k++){const rr=r*(1-k*.18),lf=.45+k*.12;later(k*gap,()=>{ringFx(x,z,rr,k%2?0xffffff:col,lf)})}}
+
+// ---------------------------------------------------------------- SHOCKWAVE: the TERRAIN itself rolls as a wave
+function earthWave(x,z,dx,dz,L,spd,hw,col){
+  const NX=Math.max(34,Math.round(L*2.4)),NZ=16,W=hw*1.35+1.4,n=(NX+1)*(NZ+1),pos=new Float32Array(n*3),cl=new Float32Array(n*3),bh=new Float32Array(n),uu=new Float32Array(n),vv=new Float32Array(n),ix=[];
+  const nx=-dz,nz=dx,g0=groundY(x,z),cr=((col>>16)&255)/255,cg=((col>>8)&255)/255,cb=(col&255)/255;
+  for(let i=0;i<=NX;i++)for(let j=0;j<=NZ;j++){const k=i*(NZ+1)+j,u=-3+i/NX*(L+10),v=(j/NZ*2-1)*W,wx=x+dx*u+nx*v,wz=z+dz*u+nz*v;uu[k]=u;vv[k]=v;bh[k]=groundY(wx,wz)-g0;pos[k*3]=dx*u+nx*v;pos[k*3+1]=bh[k]-.9;pos[k*3+2]=dz*u+nz*v;cl[k*3]=.35;cl[k*3+1]=.27;cl[k*3+2]=.18}
+  for(let i=0;i<NX;i++)for(let j=0;j<NZ;j++){const a=i*(NZ+1)+j,b=a+1,c=a+NZ+1,d=c+1;ix.push(a,c,b,b,c,d)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(cl,3));geo.setIndex(ix);
+  const sm=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),strip=new THREE.Mesh(geo,sm);strip.frustumCulled=false;
+  const g=new THREE.Group();g.position.set(x,0,z);g.add(strip);
+  // glowing crest line (perpendicular to travel) + fissure trail behind it (along travel)
+  const crestG=new THREE.Group(),cm=gMat(col,.85),crest=mesh(G.box,cm,2*W,.22,.7);crestG.add(crest);crestG.rotation.y=-Math.atan2(nz,nx);g.add(crestG);
+  const fisG=new THREE.Group(),fm=gMat(col,.6),fis=mesh(G.plane,fm,1,1.5,1);fis.rotation.x=-Math.PI/2;fisG.add(fis);fisG.rotation.y=-Math.atan2(dz,dx);g.add(fisG);
+  // rocks that burst out as the crest passes
+  const R=[];const nr=Math.round((14+L*.5)*Qf());for(let i=0;i<nr;i++){const sz=rnd(.4,1.1),m=mesh(Math.random()<.5?G.dod:G.box,Math.random()<.5?rockA:rockB,sz,sz*rnd(.7,1.2),sz);m.visible=false;g.add(m);R.push({m,u:rnd(0,L+2),v:rnd(-W,W)*.85,vy:rnd(8,16),va:rnd(2,9)*(Math.random()<.5?1:-1),vs:rnd(-4,4),rx:rnd(-7,7),rz:rnd(-7,7),sz,T0:0})}
+  const A=3.6,life=(L+9)/spd+.9;let dustT=0;
+  const rock0=R.map(q=>q.u);
+  shake(.45);tone(60,.7,'sawtooth',.1,28);tone(120,.35,'square',.05,50);
+  puff(x+dx*1.5,.3,z+dz*1.5,0x8a7a62,16,5,.7,.5,.5);
+  fx.push({m:g,t:0,life,upd:p=>{
+    const T=p*life,c=spd*T-1.5,fade=T<life-.55?1:Math.max(0,(life-T)/.55);
+    for(let i=0;i<=NX;i++)for(let j=0;j<=NZ;j++){const k=i*(NZ+1)+j,d=uu[k]-c,v=vv[k],env=Math.pow(Math.max(0,1-(v/W)*(v/W)),.6);
+      let f=d>0?Math.exp(-(d/1.7)*(d/1.7)):Math.exp(-(d/6.5)*(d/6.5))*(.55+.45*Math.cos(-d*1.15));
+      f*=1+.22*Math.sin(uu[k]*2.7+v*2.1);const a=Math.max(0,A*f*env*fade);
+      pos[k*3+1]=bh[k]+a-.9*(1-Math.min(1,a*2.2));
+      const q=Math.min(1,a/A),hi=q*q;cl[k*3]=.34+.5*q+.55*hi*cr;cl[k*3+1]=.26+.36*q+.4*hi*cg;cl[k*3+2]=.17+.2*q+.3*hi*cb}
+    geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
+    crestG.position.set(dx*c,A*.75*fade,dz*c);cm.opacity=.85*fade*(c>-1&&c<L+6?1:.3);crest.visible=c>-1&&c<L+7;
+    const fl=Math.max(.01,Math.min(c,L+6));fisG.scale.set(1,1,1);fis.scale.set(fl,1.6,1);fis.position.set(fl/2,.25,0);fm.opacity=.55*fade*Math.max(0,1-Math.max(0,T-(L+8)/spd)/.9);
+    for(let i=0;i<R.length;i++){const q=R[i];if(c<q.u){continue}if(!q.T0)q.T0=T;const t=T-q.T0;q.m.visible=true;const bu=q.u+q.vs*t,bv=q.v+q.va*t*.5,y=bh[0]+Math.max(.2,.4+q.vy*t-17*t*t);q.m.position.set(dx*bu+nx*bv,y,dz*bu+nz*bv);q.m.rotation.x=q.rx*t;q.m.rotation.z=q.rz*t;q.m.scale.setScalar(Math.max(.01,q.sz*(t>1.1?Math.max(0,1-(t-1.1)/.4):1)))}
+    if(c>-1&&c<L+6){dustT+=.016;if(dustT>.045){dustT=0;const v=rnd(-W,W)*.8;puff(x+dx*c+nx*v,.5,z+dz*c+nz*v,Math.random()<.5?0x9a8668:0xb8a88a,Math.max(1,Math.round(2*Qf())),3.5,.7,.55,1.3)}}
+  },done:()=>{geo.dispose();sm.dispose();cm.dispose();fm.dispose()}})}
+
+// ---------------------------------------------------------------- GRAVITY WELL: pulsing core, inward rings, light column
+function vortExtra(x,z,r,dur,col){const g=new THREE.Group();g.position.set(x,0,z);
+  const core=mesh(G.sph,gMat(0xffffff,.9),1,1,1,0,1.3,0),halo=mesh(G.sph,gMat(col,.35),2.2,2.2,2.2,0,1.3,0),col2=mesh(G.cyl,gMat(col,.16),1.5,16,1.5,0,8,0);g.add(core,halo,col2);
+  const rs=[0,1,2].map(i=>{const m=mesh(G.ring,gMat(col,.6),r,r,1);m.rotation.x=-Math.PI/2;m.position.y=.28;g.add(m);return m});
+  const tot=dur+.6;fxG.add(g);
+  fx.push({m:g,t:0,life:tot,upd:p=>{const T=p*tot,f=T<.4?T/.4:T>dur?Math.max(0,1-(T-dur)/.6):1;const pu=1+.28*Math.sin(T*9);core.scale.setScalar(.9*pu*f+.01);halo.scale.setScalar(2.1*(1+.22*Math.sin(T*6+1))*f+.01);core.material.opacity=.9*f;halo.material.opacity=.35*f;col2.material.opacity=.16*f*(.8+.2*Math.sin(T*5));col2.scale.x=col2.scale.z=1.5*(.8+.2*Math.sin(T*3));
+    rs.forEach((m,i)=>{const ph=((T*.85)+i/3)%1,s=Math.max(.1,r*(1-ph));m.scale.set(s,s,1);m.material.opacity=.6*f*Math.sin(ph*Math.PI)})},done:()=>disp(g)});
+  later(0,()=>{});debris(x,z,r*.9,8,col,.55);ringFx(x,z,r*1.25,col,.5);tone(90,.9,'sawtooth',.06,160)}
+
+// ---------------------------------------------------------------- BULWARK CYLINDER: rising rings of force + glowing floor
+function cylExtra(id,r,dur,col){const g=new THREE.Group(),h=5.5,he=ent.h[id];
+  const floor=mesh(G.disc,gMat(col,.22),r,r,1);floor.rotation.x=-Math.PI/2;floor.position.y=.2;g.add(floor);
+  const rs=[0,1,2,3].map(()=>{const m=mesh(G.ring,gMat(0xffffff,.55),r,r,1);m.rotation.x=-Math.PI/2;g.add(m);return m});
+  if(he&&he.x!==null)g.position.set(he.x,0,he.z);fxG.add(g);
+  puff(he?he.x:0,1,he?he.z:0,col,26,r*.9,.8,.3,1.6);ringFx(he?he.x:0,he?he.z:0,r*1.15,0xffffff,.45);
+  fx.push({m:g,t:0,life:dur,upd:p=>{const h2=ent.h[id];if(h2&&h2.x!==null)g.position.set(h2.x,0,h2.z);const T=p*dur,f=T<.3?T/.3:(T>dur-.6?Math.max(0,(dur-T)/.6):1);floor.material.opacity=(.22+.06*Math.sin(T*6))*f;
+    rs.forEach((m,i)=>{const ph=((T*.7)+i/4)%1;m.position.y=.2+h*ph;m.material.opacity=.55*f*Math.sin(ph*Math.PI)})
+    ;if(Math.random()<.35*Qf()){const a=Math.random()*6.283;puff(g.position.x+Math.cos(a)*r*.95,.4,g.position.z+Math.sin(a)*r*.95,0xdff4ff,1,.6,.7,.2,2.2)}},done:()=>disp(g)})}
+
+// ---------------------------------------------------------------- STATIC SHOCK: forked lightning + ground arcs
+function zapExtra(x,z,x2,z2,col){
+  for(let k=0;k<3;k++)boltFx(x+rnd(-.4,.4),2.4,z+rnd(-.4,.4),x2+rnd(-1.2,1.2),1.5,z2+rnd(-1.2,1.2),k?0xffffff:col,.22+k*.05);
+  const n=Math.round(7*Qf());for(let k=0;k<n;k++){const a=k/n*6.283+Math.random()*.4,l=rnd(2,5);boltFx(x2,.5,z2,x2+Math.cos(a)*l,.5,z2+Math.sin(a)*l,k%2?0xffffff:col,.2)}
+  ringFx(x2,z2,5.5,col,.45);ringFx(x2,z2,3,0xffffff,.3);puff(x2,1.2,z2,0xffffff,12,5,.5,.18,2);ringFx(x,z,2.4,col,.35);tone(1400,.1,'square',.04,300)}
+
+// ---------------------------------------------------------------- ROAR: shock rings, radial streaks, debris
+function roarExtra(x,z,r,col){stagger(x,z,r*1.1,col,4,.08);dust(x,z,r,18,.8);debris(x,z,r*.8,10,col,.8);
+  const n=Math.round(14*Qf());for(let k=0;k<n;k++){const a=k/n*6.283+rnd(-.1,.1);beam(x+Math.cos(a)*2,.7,z+Math.sin(a)*2,x+Math.cos(a)*r*.95,.7,z+Math.sin(a)*r*.95,k%2?0xffffff:col,.35,.2)}
+  floatTxt(x,z,'ROAR!','#ffd24a',22,4.8);shake(.5)}
+
+// ---------------------------------------------------------------- IRON WILL / COLOSSUS: golden dome, rising motes, stomp
+function fbufExtra(x,z,big,col,id){const R=big?7.5:3.6,g=new THREE.Group();g.position.set(x,0,z);
+  const dome=mesh(G.sph,gMat(col,.4),R*.3,R*.3,R*.3,0,1.6,0);g.add(dome);const rg=mesh(G.ring,gMat(0xffffff,.8),R,R,1);rg.rotation.x=-Math.PI/2;rg.position.y=.3;g.add(rg);fxG.add(g);
+  const life=big?1.1:.8;fx.push({m:g,t:0,life,upd:p=>{const s=R*(.3+.9*Math.sin(p*Math.PI/2));dome.scale.set(s,s*.85,s);dome.material.opacity=.4*(1-p);rg.scale.set(R*(.2+.8*p),R*(.2+.8*p),1);rg.material.opacity=.8*(1-p)},done:()=>disp(g)});
+  puff(x,.4,z,col,big?42:20,R*.9,1,.28,big?3.4:2.6);
+  if(big){stagger(x,z,R*1.5,col,3,.1);debris(x,z,R,12,col,.9);dust(x,z,R,22,1);
+    const n=Math.round(8*Qf());for(let k=0;k<n;k++){const a=k/n*6.283;pillar(x+Math.cos(a)*R*.8,z+Math.sin(a)*R*.8,col,14,.7,.7)}floatTxt(x,z,'COLOSSUS','#f0c860',22,5.6);shake(.45)}
+  else{ringFx(x,z,R*1.3,0xffffff,.5);pillar(x,z,col,12,1.8,.6)}}
+
+// ---------------------------------------------------------------- CHAIN HOOK: flying hook head, sparks along the chain, impact + yank streaks
+function hookExtra(x,z,x2,z2,col){const L=hyp(x2-x,z2-z)||1,dx=(x2-x)/L,dz=(z2-z)/L;
+  const head=mesh(G.oct,gMat(0xffffff,.95,{blending:THREE.NormalBlending}),.8,1.5,.8);head.rotation.z=Math.PI/2;const hg=new THREE.Group();hg.add(head);fxG.add(hg);
+  fx.push({m:hg,t:0,life:.2,upd:p=>{const q=1-Math.pow(1-p,2);hg.position.set(x+(x2-x)*q,1.6,z+(z2-z)*q);hg.rotation.y=-Math.atan2(dz,dx);if(Math.random()<.8)puff(hg.position.x,1.6,hg.position.z,col,1,.8,.35,.22,0)},done:()=>disp(hg)});
+  const n=Math.min(10,Math.ceil(L/2.4));for(let k=1;k<=n;k++){const t=k/(n+1);later(.2*t,()=>puff(x+(x2-x)*t,1.5,z+(z2-z)*t,0xffe0a0,3,1.8,.35,.18,.5))}
+  later(.2,()=>{ringFx(x2,z2,4.2,col,.4);ringFx(x2,z2,2.2,0xffffff,.3);puff(x2,1.4,z2,col,16,5,.5,.22,1);beam(x2,1.4,z2,x,1.4,z,0xffffff,.3,.16);beam(x2,1.8,z2,x,1.8,z,col,.35,.3);shake(.3);tone(160,.2,'square',.07,60)})}
+
+// ---------------------------------------------------------------- ORB FORM: swirl on enter, shatter on exit
+function orbExtra(x,z,on,col){if(on){stagger(x,z,7,col,3,.07);const n=Math.round(16*Qf());for(let k=0;k<n;k++){const a=k/n*6.283;beam(x+Math.cos(a)*6,.5,z+Math.sin(a)*6,x,1.8,z,col,.3,.12)}}
+  else{stagger(x,z,6,0xa0a8ff,2,.08);puff(x,1.8,z,0xffffff,18,7,.6,.25,.6)}}
+
+// ---------------------------------------------------------------- SLAM / LEAP ground impact (the 'crack' sfx)
+function crackExtra(x,z,r,col){const big=r>=13;debris(x,z,r,big?26:14,col,big?1.15:.9);dust(x,z,r,big?36:22,big?1.3:1);stagger(x,z,r*1.15,col,big?4:3,.09);
+  const n=Math.round((big?16:10)*Qf());for(let k=0;k<n;k++){const a=k/n*6.283+rnd(-.12,.12),l=r*rnd(.55,1.0);beam(x,.25,z,x+Math.cos(a)*l,.25,z+Math.sin(a)*l,k%3?col:0xffffff,.55,.3)}
+  if(big){pillar(x,z,col,26,2.4,.7);floatTxt(x,z,'SEISMIC SLAM','#ff6a4a',24,5.5);shake(.6)}}
+
+// ---------------------------------------------------------------- SEISMIC SLAM telegraph: rings collapsing onto the target
+function slamWarn(ax,az,r,col,delay){const g=new THREE.Group();g.position.set(ax,0,az);const disc=mesh(G.disc,gMat(col,.1),r,r,1);disc.rotation.x=-Math.PI/2;disc.position.y=.22;g.add(disc);
+  const rs=[0,1,2].map(()=>{const m=mesh(G.ring,gMat(col,.7),r,r,1);m.rotation.x=-Math.PI/2;m.position.y=.3;g.add(m);return m});fxG.add(g);
+  fx.push({m:g,t:0,life:delay+.05,upd:p=>{disc.material.opacity=.1+.28*p*p;rs.forEach((m,i)=>{const s=r*(1+(1-p)*(.9+i*.45));m.scale.set(s,s,1);m.material.opacity=.7*Math.min(1,p*3)*(.5+.5*p)})},done:()=>disp(g)});
+  tone(80,delay,'sawtooth',.05,160)}
+
+// ---------------------------------------------------------------- wiring
+const FRONT0=36,FRONT1=48;
+const __cf=castFx;castFx=function(e){__cf(e);try{
+  const sk=DEF&&DEF.sp&&DEF.sp[e.i];if(!sk||e.i<FRONT0||e.i>=FRONT1)return;const col=sk.col;
+  if(sk.n==='Shockwave'&&Number.isFinite(e.dx)){earthWave(e.x+e.dx*1.5,e.z+e.dz*1.5,e.dx,e.dz,sk.rng,sk.spd||40,sk.w||5,col)}
+  else if(sk.n==='Titan Leap'&&Number.isFinite(e.fx)){dust(e.fx,e.fz,5,16,.8);stagger(e.fx,e.fz,6,col,2,.07);beam(e.fx,1.4,e.fz,e.ax,1.4,e.az,col,.35,.9);beam(e.fx,1.4,e.fz,e.ax,1.4,e.az,0xffffff,.25,.3);shake(.25)}
+  else if(sk.n==='Seismic Slam'&&Number.isFinite(e.ax)){slamWarn(e.ax,e.az,sk.r,col,e.delay||.9)}
+  else if(sk.n==='Gravity Well'&&Number.isFinite(e.ax)){stagger(e.ax,e.az,sk.r,col,2,.1)}
+}catch(err){}};
+const __sf=supFx;supFx=function(e){__sf(e);try{const c=e.c!=null?e.c:0xffffff,x=e.x,z=e.z;
+  switch(e.f){
+    case 'vort':vortExtra(x,z,e.r,e.dur,c);break;
+    case 'cyl':cylExtra(e.id,e.r,e.dur,c);break;
+    case 'zap':zapExtra(x,z,e.x2,e.z2,c);break;
+    case 'roar':roarExtra(x,z,e.r,c);break;
+    case 'fbuf':fbufExtra(x,z,e.big,c,e.id);break;
+    case 'hook':hookExtra(x,z,e.x2,e.z2,c);break;
+    case 'orb':orbExtra(x,z,e.on,c);break;
+    case 'crack':crackExtra(x,z,e.r,c);break;
+    case 'hurstart':stagger(x,z,e.r,c,3,.1);dust(x,z,e.r*.6,22,1.1);debris(x,z,e.r*.5,6,c,.6);break;
+    case 'hurend':puff(x,1,z,0xffd9a0,24,e.r||8,.8,.3,1);break;
+  }}catch(err){}};
 })();
 
 </script></body></html>
