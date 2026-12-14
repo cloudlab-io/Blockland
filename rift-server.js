@@ -105,8 +105,8 @@ SPELLS.push(
 SPELLS.push(
   // ---- SET 1: CATACLYSM (orange) - crowd control and area ----
   { n: 'Titan Leap', ic: '🦘', k: 'flash', leapy: 1, cd: 14, mp: 60, dist: 16, land: { r: 11, dmg: [40, 12], ad: .45, ap: .45, split: 1, air: 1.2, vamp: .15, crack: 1 }, col: 0xff7a28, d: 'Jump toward the aimed spot (up to 16m). The landing cracks the ground: 40 + 12/level + 45% AD + 45% AP (half physical, half magic) in a wide area and everyone hit is thrown airborne for 1.2s. Heals 15% of damage dealt.' },
-  { n: 'Gravity Well', ic: '🌀', k: 'vortex', cd: 22, mp: 90, rng: 32, r: 12, dur: 5, dmg: [24, 5], ad: .2, ap: .2, split: 1, vamp: .20, col: 0xd0602a, d: 'Aim a circle. For 5s enemies inside are slowly sucked toward the middle while taking continuous damage (24 + 5/level + 20% AD + 20% AP per second, up to double in the core). Heals 20% of damage dealt. Unlocks at level 2.', lv: 2 },
-  { n: 'Hurricane', ic: '🌪️', k: 'hurr', cd: 8, mp: 25, drain: 12, r: 14, dmg: [20, 4], ad: .18, ap: .18, split: 1, vamp: .35, col: 0xffb060, d: 'TOGGLE (on / off). A huge, wide storm of orbiting particles surrounds you and moves with you, like a giant Gravity Well that does NOT pull anyone in: 20 + 4/level + 18% AD + 18% AP damage per second to everything inside, and you heal for 35% of the damage dealt. Costs 12 mana per second. Press again to switch it off. Unlocks at level 3.', lv: 3 },
+  { n: 'Gravity Well', ic: '🌀', k: 'vortex', cd: 22, mp: 90, rng: 32, r: 10, dur: 5, dmg: [24, 5], ad: .2, ap: .2, split: 1, vamp: .20, col: 0xd0602a, d: 'Aim a circle. For 5s enemies inside are slowly sucked toward the middle while taking continuous damage (24 + 5/level + 20% AD + 20% AP per second: half at the edge, full in the core). Heals 20% of damage dealt. Unlocks at level 2.', lv: 2 },
+  { n: 'Hurricane', ic: '🌪️', k: 'hurr', cd: 8, mp: 25, drain: 18, r: 14, dmg: [12, 2.4], ad: .11, ap: .11, split: 1, vamp: .20, col: 0xffb060, d: 'TOGGLE (on / off). A huge, wide storm of orbiting particles surrounds you and moves with you, like a giant Gravity Well that does NOT pull anyone in: 12 + 2.4/level + 11% AD + 11% AP damage per second to everything inside, and you heal for 20% of the damage dealt. Costs 18 mana per second. Press again to switch it off. Unlocks at level 3.', lv: 3 },
   // ---- SET 2: STORM (blue) - defense and mobility ----
   { n: 'Bulwark Cylinder', ic: '🛢️', k: 'cyl', cd: 18, mp: 70, r: 12, dur: 5, sh: [90, 18], ad: .5, ap: .5, dr: .25, col: 0x4ab0ff, d: 'A wide cylinder of force rises around you. For 5s you gain a shield (90 + 18/level + 50% AD + 50% AP) and take 25% less damage. Allies inside get half of both.' },
   { n: 'Static Shock', ic: '⚡', k: 'zap', cd: 12, mp: 60, rng: 16, r: 5, dmg: [40, 10], ad: .4, ap: .4, split: 1, stun: 1, vamp: .20, ms: 30, dur: 3, dps: [15, 4], dpa: .15, col: 0x8ae8ff, d: 'Electrocute the enemy at the aimed spot: 40 + 10/level + 40% AD + 40% AP, stuns for 1s and keeps shocking for 3s (15 + 4/level per second). You gain +30% movement speed for 3s and heal 20% of damage dealt. Unlocks at level 2.', lv: 2 },
@@ -1161,7 +1161,7 @@ class Game {
       const base = this.fdmg(v.o, v.ab);
       for (const e of this.foes(v.team)) { if (e.kind || e.dead || e.hp <= 0) continue; const d = hyp(e.x - v.x, e.z - v.z); if (d > v.r + (e.rad || .8) * .5) continue;
         if (!e.dash && d > .8) stepMove(e, (v.x - e.x) / d, (v.z - e.z) / d, Math.min(d, 4.6 * (.7 + .6 * (1 - d / v.r)) * dt));
-        if (tick) this.splitHit(v.o, e, base * (.5 + 1.0 * (1 - Math.min(1, d / v.r))) * .2, v.ab); }
+        if (tick) this.splitHit(v.o, e, base * (.5 + .5 * (1 - Math.min(1, d / v.r))) * .2, v.ab); }
     }
     for (let i = this.dots.length - 1; i >= 0; i--) {   // STATIC SHOCK: damage over time
       const d = this.dots[i]; if (t > d.until || d.e.dead || d.e.hp <= 0 || d.o.dead) { this.dots.splice(i, 1); continue; } d.acc += dt;
