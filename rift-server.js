@@ -62,11 +62,11 @@ SPELLS.push(
   // ---- SET 1: HEALER (green) ----
   { n: 'Mending Light', ic: '💚', k: 'atarget', eff: 'heal', cd: 6, mp: 50, rng: 36, heal: [60, 12], ap: .7, low: .5, lowBonus: .3, col: 0x66ff8a, d: 'Heal one ally from long range (36m): 60 + 12/level + 70% AP. Allies under 50% HP are healed 30% more. Aim at an ally (no ally aimed = yourself).', lv: 1 },
   { n: 'Radiant Aura', ic: '🌿', k: 'aura', aim: 1, cd: 16, mp: 80, rng: 32, r: 14, dur: 6, hps: [10, 3], ap: .15, col: 0x38d86a, d: 'AIM a healing field (range 32m, 14m wide) anywhere. For 6s every ally inside regenerates 10 + 3/level + 15% AP HP per second.', lv: 1 },
-  { n: 'Life Spring', ic: '🌱', k: 'spring', aim: 1, cd: 90, mp: 180, rng: 46, r: 12, rAp: .4, orb: 30, dur: 6, burst: [110, 20], bap: .7, hps: [20, 4], hap: .15, purify: 1, col: 0x4dff7a, d: 'ULTIMATE. AIM a green orb up to 46m away. It flies there and bursts open into a huge 12m life circle on the ground: allies inside are healed 110 + 20/level + 70% AP instantly, then regenerate 20 + 4/level + 15% AP HP per second for 6s. PURIFY: cleanses debuffs and crowd control and blocks new ones for 3s. Unlocks at level 6.', lv: 6 },
+  { n: 'Life Spring', ic: '🌱', k: 'spring', aim: 1, cd: 90, mp: 180, rng: 46, r: 12, rAp: .4, orb: 30, dur: 6, burst: [110, 20], bap: .7, hps: [20, 4], hap: .15, purify: 1, col: 0x4dff7a, d: 'ULTIMATE. AIM a green orb up to 46m away. It flies there and bursts open into a huge 12m life circle on the ground: allies inside are healed 110 + 20/level + 70% AP instantly, then regenerate 20 + 4/level + 15% AP HP per second for 6s. PURIFY: cleanses debuffs, crowd control, Heal Cut and Shield Cut, and blocks new ones for 3s. Unlocks at level 6.', lv: 6 },
   // ---- SET 2: SHIELDER (blue) ----
   { n: 'Aegis Shield', ic: '🛡️', k: 'atarget', eff: 'shield', cd: 9, mp: 60, rng: 36, sh: [70, 14], ap: .8, dur: 4, brk: { ms: 15, dur: 2 }, col: 0x3a8cff, d: 'Shield one ally from long range (36m) for 4s: 70 + 14/level + 80% AP. If the shield breaks early they gain +15% move speed for 2s.', lv: 1 },
   { n: 'Bulwark', ic: '🔰', k: 'bulwark', aim: 1, cd: 18, mp: 90, rng: 32, r: 14, sh: [35, 7], ap: .4, dur: 3.5, col: 0x5ab4ff, d: 'AIM a shield burst (range 32m, 14m wide): ALL allies inside get a shield for 3.5s: 35 + 7/level + 40% AP each. Unlocks at level 2.', lv: 2 },
-  { n: 'Refuge Dome', ic: '🔵', k: 'dome', aim: 1, cd: 80, mp: 140, rng: 34, r: 11, rAp: .5, dur: 7, durLv: .05, red: .6, purify: 1, col: 0x7a9cff, d: 'AIM a huge dome (range 34m, 11m wide + 0.5m per 50 AP) for 7s + 0.05s/level. Enemy damage from OUTSIDE onto allies INSIDE is cut by 40%. PURIFY: allies that are inside (or step in) are cleansed of debuffs and crowd control and immune to new ones for 3s. Enemies standing inside deal full damage. Unlocks at level 4.', lv: 4 },
+  { n: 'Refuge Dome', ic: '🔵', k: 'dome', aim: 1, cd: 80, mp: 140, rng: 34, r: 11, rAp: .5, dur: 7, durLv: .05, red: .6, purify: 1, col: 0x7a9cff, d: 'AIM a huge dome (range 34m, 11m wide + 0.5m per 50 AP) for 7s + 0.05s/level. Enemy damage from OUTSIDE onto allies INSIDE is cut by 40%. PURIFY: allies that are inside (or step in) are cleansed of debuffs, crowd control, Heal Cut and Shield Cut and immune to new ones for 3s. Enemies standing inside deal full damage. Unlocks at level 4.', lv: 4 },
   // ---- SET 3: ENCHANTER (purple) ----
   { n: 'Life Drainer', ic: '🌳', k: 'drain', cd: 14, mp: 40, grove: 3, chan: 2, miss: .10, heal: [0, 8], ap: .6, ally: .3, link: 30, treeCd: 20, col: 0xa04cff, d: 'Stand within 3m of a tree or bush and channel 2s (cannot move) to heal yourself: 10% of your missing HP + 8/level + 60% AP. Press again while channeling and aim at an ally up to 30m away to send the heal to them (+30%). Same tree: 20s cooldown. Stun cancels it.', lv: 1 },
   { n: 'Weakening Curse', ic: '☠️', k: 'curse', cd: 14, mp: 60, rng: 34, dur: 4, dd: [.25, .003], slow: [20, 4], col: 0x8a2fd0, d: 'Curse one enemy champion (range 34m) for 4s: they deal 25% (+0.3%/level) less damage and are slowed 20%. Unlocks at level 2.', lv: 2 },
@@ -129,7 +129,8 @@ const ROLES = [
 ];
 const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1 };
 for (const c of CH) c.sk = SPELLS;
-const FXK = ['gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead'];
+const WOUND_CAP = .4, WOUND_DUR = 3, PURIFY_DUR = 3;   // counter items: max 40% cut, lasts 3s (set WOUND_DUR = 2 for a shorter wound); Purify blocks new wounds for PURIFY_DUR
+const FXK = ['hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead'];
 const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Vital Draught', '🧪', 50, {}, 'use', 'Drink: heal 120 over 6s.'],
   ['Spark Tome', '📘', 435, { ap: 20 }, 'magic', ''],
@@ -191,11 +192,11 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Windstring Bow', '🏹', 900, { as: .30 }, 'marksman', 'ATTACK SPEED: +30% attack speed.'],
   ['Hawkeye Lens', '🔭', 1100, { ad: 15, crit: .20 }, 'marksman', 'CRIT: +20% critical strike chance (crits deal 175% damage).'],
   ["Hunter's Quiver", '🎒', 1000, { ad: 40 }, 'marksman', 'DAMAGE: +40 attack damage.'],
-  ['Bloodletter Fang', '🩸', 1300, { ad: 30, lvamp: .10 }, 'marksman', 'LIFESTEAL: basic attacks heal for 10% of damage dealt.'],
+  ['Bloodletter Fang', '🩸', 1300, { ad: 30, lvamp: .18 }, 'marksman', 'LIFESTEAL: basic attacks heal for 18% of damage dealt.'],
   ['Phantom Bowstring', '🎻', 1900, { as: .30, crit: .20, ms: .3 }, 'marksman', 'GHOST: +30% attack speed, +20% crit, and a little move speed.'],
   ["Executioner's Sight", '🎯', 2300, { ad: 55, crit: .15, critd: .25 }, 'marksman', 'EXECUTE: crits deal +25% extra damage (200% total).'],
   ['Sunder Tips', '🗡️', 1800, { ad: 35, apen: .25 }, 'marksman', 'PENETRATION: your basic attacks and spells ignore 25% of enemy armor.'],
-  ['Crimson Fletching', '🧵', 2000, { ad: 35, as: .20, lvamp: .08 }, 'marksman', 'BLOODSTRING: balanced damage, attack speed and 8% lifesteal.'],
+  ['Crimson Fletching', '🧵', 2000, { ad: 35, as: .20, lvamp: .14 }, 'marksman', 'BLOODSTRING: balanced damage, attack speed and 14% lifesteal.'],
   ['Skyfall Longbow', '🌠', 2600, { ad: 65, as: .15, bloom: 1 }, 'marksman', 'LATE BLOOM+: +2 bonus attack damage per level (at level 15 that is +30 AD).'],
   ["Deadeye's Monocle", '🧐', 2800, { ad: 50, crit: .20, cdr: .10, dead: 1 }, 'marksman', 'DEADEYE: every critical strike reduces all your spell cooldowns by 0.5s.'],
   ["Warden's Lantern", '🏮', 2100, { ap: 55, hp: 200, cdr: .06, warden: 1 }, 'support', 'WARDEN: Binding Light roots 0.4s longer; Rescue Pull and Divine Intervention recharge 15% faster.'],
@@ -203,7 +204,7 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Training Sword', '🗡️', 350, { ad: 15, as: .08 }, 'marksman', 'STARTER: cheap damage and a little attack speed for the early lane.'],
   ["Hunter's Dagger", '🔪', 300, { as: .22 }, 'marksman', 'STARTER: fast, light and cheap. +22% attack speed.'],
   ["Scout's Lens", '🔍', 400, { ad: 6, crit: .12 }, 'marksman', 'STARTER: a first taste of critical strikes (+12% chance).'],
-  ['Bloodied Shiv', '🩹', 400, { ad: 8, lvamp: .06 }, 'marksman', 'STARTER: 6% lifesteal to survive the early trades.'],
+  ['Bloodied Shiv', '🩹', 400, { ad: 8, lvamp: .10 }, 'marksman', 'STARTER: 10% lifesteal to survive the early trades.'],
   ["Healer's Charm", '💚', 300, { hp: 70, hpw: .05 }, 'support', 'STARTER: a bit of health and +5% to your heals and shields.'],
   ['Sprig Wand', '🌿', 350, { ap: 15, mp: 100 }, 'support', 'STARTER: cheap ability power and mana for your first spells.'],
   ["Watcher's Buckler", '🛡️', 350, { ar: 15, hp: 90 }, 'support', 'STARTER: sturdy early armor so you can stand in front.'],
@@ -211,10 +212,10 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   // ---- COUNTER items (category 'counter'): wound the enemy champion's healing / shields. Minor = cheap early item, Major = upgrade (pay the difference) ----
   ['Rotten Thorn', '🥀', 450, { ad: 10, ap: 15, gw: .20 }, 'counter', 'STARTER · MINOR WOUND: your hits reduce the healing, lifesteal and regeneration an enemy champion receives by 20% for 3s. Upgrades to Bloodthorn Spike (AD) or Withering Scepter (AP).'],
   ['Cracked Prism', '💔', 450, { ad: 10, ap: 15, sbk: .20 }, 'counter', 'STARTER · MINOR SHIELD BREAK: your hits reduce the shields an enemy champion receives by 20% for 3s. Upgrades to Shatterblade (AD) or Prismbreaker (AP).'],
-  ['Bloodthorn Spike', '🦂', 2300, { ad: 50, hp: 150, gw: .50 }, 'counter', 'MAJOR WOUND: your hits reduce healing, lifesteal and regeneration received by 50% for 3s. Upgrade from Rotten Thorn: only pay the difference.'],
-  ['Withering Scepter', '🪦', 2300, { ap: 75, mp: 250, gw: .50 }, 'counter', 'MAJOR WOUND: your hits reduce healing, lifesteal and regeneration received by 50% for 3s. Upgrade from Rotten Thorn: only pay the difference.'],
-  ['Shatterblade', '🔨', 2300, { ad: 50, hp: 150, sbk: .50 }, 'counter', 'MAJOR SHIELD BREAK: your hits reduce shields received by 50% for 3s. Upgrade from Cracked Prism: only pay the difference.'],
-  ['Prismbreaker', '💥', 2300, { ap: 75, mp: 250, sbk: .50 }, 'counter', 'MAJOR SHIELD BREAK: your hits reduce shields received by 50% for 3s. Upgrade from Cracked Prism: only pay the difference.'],
+  ['Bloodthorn Spike', '🦂', 2300, { ad: 50, hp: 150, gw: .40 }, 'counter', 'MAJOR WOUND: your hits reduce healing, lifesteal and regeneration received by 40% for 3s. Upgrade from Rotten Thorn: only pay the difference.'],
+  ['Withering Scepter', '🪦', 2300, { ap: 75, mp: 250, gw: .40 }, 'counter', 'MAJOR WOUND: your hits reduce healing, lifesteal and regeneration received by 40% for 3s. Upgrade from Rotten Thorn: only pay the difference.'],
+  ['Shatterblade', '🔨', 2300, { ad: 50, hp: 150, sbk: .40 }, 'counter', 'MAJOR SHIELD BREAK: your hits reduce shields received by 40% for 3s. Upgrade from Cracked Prism: only pay the difference.'],
+  ['Prismbreaker', '💥', 2300, { ap: 75, mp: 250, sbk: .40 }, 'counter', 'MAJOR SHIELD BREAK: your hits reduce shields received by 40% for 3s. Upgrade from Cracked Prism: only pay the difference.'],
   // ---- FRONT (fighter) items: hybrid AD + AP, health and vamp ----
   ['Bruiser Gauntlet', '🥊', 350, { hp: 90, ad: 8, ap: 8 }, 'fighter', 'STARTER: a little health plus hybrid damage for early trades.'],
   ['Iron Hide Vest', '🦺', 350, { ar: 12, mr: 12, hp: 60 }, 'fighter', 'STARTER: cheap armor and magic resist to stand in the lane.'],
@@ -223,6 +224,10 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   ["Warlord's Hybrid Blade", '⚔️', 2400, { ad: 45, ap: 45, cdr: .10 }, 'fighter', 'Hybrid damage and 10% cooldown reduction for fighters that cast a lot.'],
   ['Earthshaker Gem', '💎', 2200, { ad: 35, ap: 35, hp: 250, mp: 200, cdr: .15 }, 'fighter', 'Hybrid damage, health, mana and 15% cooldown reduction.'],
   ['Colossus Heart', '❤️', 2800, { hp: 700, hpr: 3, ar: 25, mr: 25 }, 'fighter', 'A mountain of health with regeneration and resistances.'],
+  // ---- NEW: heal-to-shield, lifeline and last-stand items ----
+  ['Aegisbloom Censer', '🌸', 2200, { ap: 55, mp: 250, hp: 150, cdr: .05, hpw: .15, hshield: .25 }, 'support', 'BLOOM SHIELD: when you heal an ally (or yourself) they also gain a shield worth 25% of the heal for 4s (max 100). Counts the FULL heal, so Heal Cut does not stop it. +15% heal and shield power.'],
+  ['Lifeline Reliquary', '🪬', 2300, { ap: 50, hp: 250, mp: 200, hpw: .10, aid: 1 }, 'support', 'LIFELINE: when you or an ally within 35m drops below 35% HP, that champion gains a +200 shield for 30s. 60s cooldown after use. +10% heal and shield power.'],
+  ['Lastlight Longbow', '🛡️', 2500, { ad: 55, as: .15, last: 1 }, 'marksman', 'LAST STAND: when you drop below 35% HP you automatically gain +40 magic resist and a 150 (+100% AD) shield for 30s. 90s cooldown.'],
 ];
 const UPG = {};   // major item index -> the minor item it upgrades from (you only pay the price difference)
 { const ix = n => ITEMS.findIndex(d => d[0] === n); for (const [mj, mn] of [['Bloodthorn Spike', 'Rotten Thorn'], ['Withering Scepter', 'Rotten Thorn'], ['Shatterblade', 'Cracked Prism'], ['Prismbreaker', 'Cracked Prism']]) UPG[ix(mj)] = ix(mn); }
@@ -556,11 +561,11 @@ class Game {
     if (tgt.inv > this.t) return 0;                                                                   // Divine Intervention: INVINCIBLE
     if (tgt.kind && !this.targetable(tgt)) return 0;
     if (src && src.cls === 'h' && tgt.cls) this.reveal(tgt, src.team);                       // the target is shown to the attacker
-    if (src && src.cls === 'h' && src.fx && tgt.cls === 'h' && (src.fx.gw || src.fx.sbk)) {              // COUNTER items: wound healing / shields
-      for (const [key, nm] of [['gw', 'gw'], ['sbk', 'sb']]) { const v = Math.min(.5, src.fx[key] || 0); if (v > 0) { const was = tgt[nm] && tgt[nm].until > this.t && tgt[nm].v >= v; tgt[nm] = { until: this.t + 3, v }; if (!was) this.sfx('wound', tgt.x, tgt.z, src.team, { id: tgt.id, w: nm }); } } }
+    if (src && src.cls === 'h' && src.fx && tgt.cls === 'h' && (src.fx.gw || src.fx.sbk) && !(tgt.woundImm > this.t)) {   // PURIFY blocks new wounds / shield break              // COUNTER items: wound healing / shields
+      for (const [key, nm] of [['gw', 'gw'], ['sbk', 'sb']]) { const v = Math.min(WOUND_CAP, src.fx[key] || 0); if (v > 0) { const was = tgt[nm] && tgt[nm].until > this.t && tgt[nm].v >= v; tgt[nm] = { until: this.t + WOUND_DUR, v }; if (!was) this.sfx('wound', tgt.x, tgt.z, src.team, { id: tgt.id, w: nm }); } } }
     if (src && src.cls === 'h' && tgt.team != null) this.reveal(src, tgt.team);              // the attacker is shown to whoever it hit
     if (tgt.kind === 'i' || tgt.kind === 't' || tgt.kind === 'n') { tgt.lastHit = this.t; }
-    let res = ty === 'm' ? (tgt.mr || 0) : ty === 'p' ? (tgt.ar || 0) : 0;
+    let res = ty === 'm' ? (tgt.mr || 0) + (tgt.mrBuf && tgt.mrBuf.until > this.t ? tgt.mrBuf.v : 0) : ty === 'p' ? (tgt.ar || 0) : 0;   // Lastlight Longbow: bonus MR
     if (ty === 'm' && src && src.mpen) res *= 1 - src.mpen;
     if (ty === 'p' && tgt.shred && tgt.shred.until > this.t) res *= 1 - Math.min(.4, tgt.shred.n * .08);   // Sunder: stacking armor shred
     if (ty === 'p' && src && src.fx && src.fx.apen) res *= 1 - Math.min(.6, src.fx.apen);                 // Sunder Tips: armor penetration
@@ -582,6 +587,7 @@ class Game {
       src.slT = this.t; const by = tgt.sl.by, bf = by.fx || {}; this.heal(src, (5 + by.lvl * 2 + .10 * by.ap) * (1 + (bf.hpw || 0)) * (1 + (bf.slink || 0)));
     }
     tgt.hp -= amt;
+    if (tgt.cls === 'h' && tgt.hp > 0 && tgt.hp < tgt.maxhp * .35) this.lowHp(tgt);   // 35% HP triggers: Lifeline Reliquary / Lastlight Longbow
     if (tgt.cls === 'j' && src && src.cls === 'h') { tgt.hit = this.t; if (!tgt.back) { tgt.tg = src.id; for (const o of tgt.camp.mons) if (!o.tg) o.tg = src.id; } }   // FIX: aggro on being hit
     if (tgt.cls === 'h' && tgt.hp > 0 && tgt.fx && tgt.fx.ward && tgt.hp < tgt.maxhp * .3 && this.t > (tgt.wardT || 0)) { tgt.wardT = this.t + 45; tgt.sh = [(120 + tgt.ap * .5) * this.shRed(tgt), this.t + 3]; this.emit({ k: 'ifx', f: 'ward', id: tgt.id, x: r1(tgt.x), z: r1(tgt.z) }, tgt.x, tgt.z); }
     if (tgt.cls === 'h' && tgt.hp > 0 && tgt.fx && tgt.fx.wind && tgt.hp < tgt.maxhp * .3 && this.t > (tgt.windT || 0)) { tgt.windT = this.t + 90; this.heal(tgt, tgt.maxhp * tgt.fx.wind); this.emit({ k: 'ifx', f: 'wind', id: tgt.id, x: r1(tgt.x), z: r1(tgt.z) }, tgt.x, tgt.z); }   // Titan Heart: SECOND WIND
@@ -786,7 +792,8 @@ class Game {
         for (const e of this.foes(h.team)) { if (e.kind || e.dead || e.hp <= 0 || e.alive === false) continue; if (hyp(e.x - h.x, e.z - h.z) > ab.r + (e.rad || .8)) continue; this.splitHit(h, e, amt, ab); } }
     }
   }
-  lsRate(h) { const m = h.mk || {}, t = this.t; return ((h.fx && h.fx.lvamp) || 0) + (m.lU > t ? m.lV : 0) + (m.pU > t ? .20 : 0) + (h.fb && h.fb.until > t ? h.fb.ls : 0); }
+  lsRate(h) { const m = h.mk || {}, t = this.t, lo = h.role === 'late' && h.hp < h.maxhp * .5 ? 1.5 : 1; return ((h.fx && h.fx.lvamp) || 0) * lo +   // marksmen: lifesteal from items is +50% stronger below 50% HP
+      (m.lU > t ? m.lV : 0) + (m.pU > t ? .20 : 0) + (h.fb && h.fb.until > t ? h.fb.ls : 0); }
   lsHeal(h, v) {   // lifesteal heal; Crimson Pact turns overheal into a shield
     if (v <= 0) return; const m = h.mk || {};
     if (m.pU > this.t) { const over = v - (h.maxhp - h.hp); if (over > 0) { const cap = h.maxhp * .25, cur = h.sh[1] > this.t ? h.sh[0] : 0; h.sh = [Math.min(cap, cur + over * this.shRed(h)), this.t + 3]; } }
@@ -844,7 +851,7 @@ class Game {
     const t = this.t, fxs = h.fx || {};
     if (ab.eff === 'heal') {
       let v = ab.heal[0] + ab.heal[1] * h.lvl + ab.ap * h.ap; if (a.hp < a.maxhp * ab.low) v *= 1 + ab.lowBonus;
-      this.heal(a, v * this.sMul(h)); if (ab.purify) this.purify(a); this.sfx('heal', h.x, h.z, h.team, { x2: r1(a.x), z2: r1(a.z), c: ab.col, low: a.hp < a.maxhp * .5 ? 1 : 0 });
+      if (ab.purify) this.purify(a); this.heal(a, v * this.sMul(h), h); this.sfx('heal', h.x, h.z, h.team, { x2: r1(a.x), z2: r1(a.z), c: ab.col, low: a.hp < a.maxhp * .5 ? 1 : 0 });
     } else if (ab.eff === 'shield') {
       this.giveShield(a, (ab.sh[0] + ab.sh[1] * h.lvl + ab.ap * h.ap) * this.shMul(h), ab.dur, ab.brk);
       this.sfx('shield', h.x, h.z, h.team, { x2: r1(a.x), z2: r1(a.z), c: ab.col });
@@ -860,12 +867,30 @@ class Game {
       this.sfx('inv', a.x, a.z, h.team, { c: ab.col, id: a.id, x2: r1(h.x), z2: r1(h.z) });
     }
   }
-  // PURIFY: strip every debuff / crowd control and block new ones for 3s
+  // 35% HP triggers. Lifeline Reliquary: the low champion (self or ally within 35m of the wearer) gets +200 shield for 30s, 60s cooldown per item.
+  // Lastlight Longbow: the wearer gets +40 MR and a shield for 30s, 90s cooldown.
+  lowHp(a) {
+    const t = this.t;
+    for (const w of this.heroes) {
+      if (w.dead || w.team !== a.team || !w.fx) continue;
+      if (w.fx.aid && t >= (w.aidT || 0) && (w === a || hyp(w.x - a.x, w.z - a.z) <= 35)) {
+        w.aidT = t + 60; const cur = a.sh[1] > t ? a.sh[0] : 0; a.sh = [cur + 200 * this.shRed(a), t + 30]; a.shBrk = null;
+        this.emit({ k: 'ifx', f: 'aid', id: a.id, x: r1(a.x), z: r1(a.z) }, a.x, a.z);
+      }
+    }
+    const f = a.fx;
+    if (f && f.last && t >= (a.lastT || 0)) {
+      a.lastT = t + 90; a.mrBuf = { v: 40, until: t + 30 }; const cur = a.sh[1] > t ? a.sh[0] : 0; a.sh = [cur + (150 + a.ad * 1.0) * this.shRed(a), t + 30]; a.shBrk = null;
+      this.emit({ k: 'ifx', f: 'last', id: a.id, x: r1(a.x), z: r1(a.z) }, a.x, a.z);
+    }
+  }
+  // PURIFY: strip every debuff / crowd control / wound and block new ones for 3s
   purify(a) {
     if (!a || a.dead) return; const t = this.t;
     if (a.chan && (a.stun > t || a.kb || a.air > t)) this.breakChan(a);
-    a.stun = 0; a.root = 0; a.air = 0; a.kb = null; a.slow = [0, 0]; a.bn = null; a.curse = null; a.melt = null; a.ccImm = t + 3;
-    this.sfx('purify', a.x, a.z, a.team, { id: a.id, c: 0xffffff });
+    a.stun = 0; a.root = 0; a.air = 0; a.kb = null; a.slow = [0, 0]; a.bn = null; a.curse = null; a.melt = null; a.ccImm = t + PURIFY_DUR;
+    const hadW = (a.gw && a.gw.until > t) || (a.sb && a.sb.until > t); a.gw = null; a.sb = null; a.woundImm = t + PURIFY_DUR;   // PURIFY: cleanse Heal Cut + Shield Cut and block them
+    this.sfx('purify', a.x, a.z, a.team, { id: a.id, c: 0xffffff, w: hadW ? 1 : 0 });
   }
   redirectDrain(h, ax, az) {
     const c = h.chan, ab = c.ab; let best = null, bd = 9;
@@ -885,7 +910,7 @@ class Game {
       if (t >= c.until) {
         h.chan = null; const fxs = h.fx || {};
         let v = (ab.miss * (h.maxhp - h.hp) + ab.heal[1] * h.lvl + ab.ap * h.ap) * this.sMul(h) * (fxs.drain ? 1.3 : 1); if (tg !== h) v *= 1 + ab.ally;
-        this.heal(tg, v); if (ab.purify) this.purify(tg); this.sfx('drainend', tg.x, tg.z, h.team, { c: ab.col, x2: r1(c.gx), z2: r1(c.gz) });
+        if (ab.purify) this.purify(tg); this.heal(tg, v, h); this.sfx('drainend', tg.x, tg.z, h.team, { c: ab.col, x2: r1(c.gx), z2: r1(c.gz) });
       }
     }
   }
@@ -893,7 +918,7 @@ class Game {
     const t = this.t;
     for (let i = this.auras.length - 1; i >= 0; i--) {
       const a = this.auras[i]; if (t >= a.until) { this.auras.splice(i, 1); continue; }
-      a.acc += dt; if (a.acc >= 1) { a.acc -= 1; for (const e of this.heroes) if (e.team === a.team && !e.dead && hyp(e.x - a.x, e.z - a.z) <= a.r) this.heal(e, a.v); this.sfx('aura', a.x, a.z, a.team, { r: a.r, c: a.col }); }
+      a.acc += dt; if (a.acc >= 1) { a.acc -= 1; for (const e of this.heroes) if (e.team === a.team && !e.dead && hyp(e.x - a.x, e.z - a.z) <= a.r) this.heal(e, a.v, a.o); this.sfx('aura', a.x, a.z, a.team, { r: a.r, c: a.col }); }
     }
     for (let i = this.domes.length - 1; i >= 0; i--) {
       const d = this.domes[i]; if (t >= d.until) { this.domes.splice(i, 1); continue; }
@@ -904,16 +929,21 @@ class Game {
       if (!sp.landed) {
         if (t < sp.land) continue;
         sp.landed = true; this.sfx('springland', sp.x, sp.z, sp.team, { r: sp.r, dur: r1(sp.until - sp.land), c: sp.col });
-        for (const e of this.heroes) if (e.team === sp.team && !e.dead && hyp(e.x - sp.x, e.z - sp.z) <= sp.r) { this.heal(e, sp.burst); this.purify(e); }
+        for (const e of this.heroes) if (e.team === sp.team && !e.dead && hyp(e.x - sp.x, e.z - sp.z) <= sp.r) { this.purify(e); this.heal(e, sp.burst, sp.o); }
         continue;
       }
       if (t >= sp.until) { this.springs.splice(i, 1); continue; }
-      sp.acc += dt; if (sp.acc >= .5) { sp.acc -= .5; for (const e of this.heroes) if (e.team === sp.team && !e.dead && hyp(e.x - sp.x, e.z - sp.z) <= sp.r) this.heal(e, sp.tick); }
+      sp.acc += dt; if (sp.acc >= .5) { sp.acc -= .5; for (const e of this.heroes) if (e.team === sp.team && !e.dead && hyp(e.x - sp.x, e.z - sp.z) <= sp.r) this.heal(e, sp.tick, sp.o); }
     }
   }
   knock(e, ox, oz, dist) { let dx = e.x - ox, dz = e.z - oz; const l = hyp(dx, dz) || 1; dx /= l; dz /= l; if (e.kind) return; e.kb = { dx, dz, left: dist }; if (e.cls === 'h') { e.path = []; e.dash = null; } }
   stepKb(u, dt) { const k = u.kb, st = Math.min(k.left, 32 * dt); const ok = stepMove(u, k.dx, k.dz, st); k.left -= st; if (k.left <= .01 || !ok) u.kb = null; }
-  heal(a, v) { if (a.gw && a.gw.until > this.t) v *= 1 - a.gw.v; v = Math.min(v, a.maxhp - a.hp); if (v <= 0) return; a.hp += v; this.emit({ k: 'hl', id: a.id, v: Math.round(v), x: r1(a.x), z: r1(a.z) }, a.x, a.z, a.team); }
+  heal(a, v, by) {
+    const raw = v; if (a.gw && a.gw.until > this.t) v *= 1 - a.gw.v;
+    if (by && by.fx && by.fx.hshield && a.cls === 'h' && by.team === a.team && raw > 0) {   // Aegisbloom Censer: BLOOM SHIELD - healed allies gain a shield from the FULL heal (ignores Heal Cut)
+      const cur = a.sh[1] > this.t ? a.sh[0] : 0; a.sh = [Math.min(by.fx.hshield * 400, cur + raw * by.fx.hshield * this.shRed(a)), this.t + 4];
+    }
+    v = Math.min(v, a.maxhp - a.hp); if (v <= 0) return; a.hp += v; this.emit({ k: 'hl', id: a.id, v: Math.round(v), x: r1(a.x), z: r1(a.z) }, a.x, a.z, a.team); }
   applyArea(h, x, z, ab, dmg) {
     if (!ab.dmg) return;
     for (const e of this.foes(h.team)) if (e.kind ? hyp(e.x - x, e.z - z) < ab.r + e.r : hyp(e.x - x, e.z - z) < ab.r + (e.rad || .8)) this.hitEffects(h, e, ab, dmg, { ox: x, oz: z });
@@ -1103,7 +1133,7 @@ class Game {
     const lb = h.role === 'late', ps = lb ? Math.max(c.ps || 0, 70) : c.ps, d = hyp(e.x - h.x, e.z - h.z), delay = ps ? d / ps : .12;
     this.emit({ k: 'at', a: h.id, b: e.id, ps, c: h.ch, x: r1(h.x), z: r1(h.z), ar: lb ? 1 : 0, cr: crit ? 1 : 0 }, h.x, h.z, h.team);
     const bfx = h.fx || {}; let blade = 0; if (bfx.blade && h.blade > this.t && !e.kind) { blade = h.ap * bfx.blade; h.blade = 0; }
-    this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = this.dealDmg(h, e, dmg, 'p'); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls * (e.cls === 'h' || e.kind ? 1 : .6)); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
+    this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = this.dealDmg(h, e, dmg, 'p'); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls * (e.cls === 'h' || e.kind ? 1 : .8)); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
         if (mk.mU > this.t && !e.kind) { let n = 0; for (const f of this.foes(h.team)) { if (n >= 2) break; if (f === e || f.kind || f.hp <= 0 || f.dead || hyp(f.x - e.x, f.z - e.z) > 8) continue; n++; this.dealDmg(h, f, dmg * mk.mV, 'p', { noref: 1 }); this.sfx('multi', f.x, f.z, h.team, { x2: r1(e.x), z2: r1(e.z) }); } }                  // Barrage
         if (mk.shU > this.t && !e.kind) { const sh = e.shred && e.shred.until > this.t ? e.shred.n : 0; e.shred = { n: Math.min(5, sh + 1), until: this.t + 4 }; } }                                          // Sunder
       if (dd > 0 && !e.kind && e.hp > 0) {
