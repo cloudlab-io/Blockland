@@ -79,7 +79,9 @@ SPELLS.push(
 // ---- LATE BLOOM (marksman) spell book: 4 sets x 3 buttons (indices 24..35). Almost everything enhances the basic attack.
 // Passive LATE BLOOM: +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level, so you are weak early and carry late.
 const LB = 24, LATE_RANGE = 8;
-const ROLE_BASE = { mage: 0, support: SUP, late: LB };
+const FT = 36;   // Front (fighter) spell book: indices 36..47
+const ROLE_BASE = { mage: 0, support: SUP, late: LB, front: FT };
+const FRONT_SETS = [{ n: 'Cataclysm', col: '#ff8a3a' }, { n: 'Storm', col: '#4ab0ff' }, { n: 'Bastion', col: '#ffd24a' }, { n: 'Warbringer', col: '#ff4a4a' }];
 const LATE_SETS = [{ n: 'Rapid Fire', col: '#ff9a3a' }, { n: 'Deadeye', col: '#ffe24a' }, { n: 'Bloodlust', col: '#ff4a6a' }, { n: 'Piercing', col: '#6ab4ff' }];
 SPELLS.push(
   // ---- SET 1: RAPID FIRE (attack speed / DPS, orange) ----
@@ -99,14 +101,33 @@ SPELLS.push(
   { n: 'Sunder', ic: '🔨', k: 'lbuf', late: 'sunder', cd: 14, mp: 50, dur: 6, col: 0x9ac8ff, d: 'For 6s your basic attacks shred 8% armor per hit (stacks 5x, 4s). Unlocks at level 2.', lv: 2 },
   { n: 'Hail of Arrows', ic: '🌧️', k: 'hail', late: 'hail', cd: 75, mp: 120, rng: 42, r: 8, dmg: [25, 8], byLvl: 1, ad: .6, ty: 'p', vol: 3, gap: .6, slow: [35, 1.2], col: 0x3a86e0, d: 'ULTIMATE. Rain of arrows: 3 volleys (25 + 8/level + 60% AD each) over ~2s in a big circle, slowing 35%. Unlocks at level 6.', lv: 6 },
 );
+// ============================================================ FRONT (fighter / tank): 12 spells, 4 sets. Every spell deals HALF physical (AD) and HALF magic (AP) damage; most heal you (vamp).
+SPELLS.push(
+  // ---- SET 1: CATACLYSM (orange) - crowd control and area ----
+  { n: 'Titan Leap', ic: '🦘', k: 'flash', leapy: 1, cd: 14, mp: 60, dist: 16, land: { r: 7, dmg: [40, 12], ad: .45, ap: .45, split: 1, air: 1.2, vamp: .15, crack: 1 }, col: 0xff7a28, d: 'Jump toward the aimed spot (up to 16m). The landing cracks the ground: 40 + 12/level + 45% AD + 45% AP (half physical, half magic) in a wide area and everyone hit is thrown airborne for 1.2s. Heals 15% of damage dealt.' },
+  { n: 'Gravity Well', ic: '🌀', k: 'vortex', cd: 22, mp: 90, rng: 30, r: 8, dur: 5, dmg: [24, 5], ad: .2, ap: .2, split: 1, vamp: .20, col: 0xd0602a, d: 'Aim a circle. For 5s enemies inside are slowly sucked toward the middle while taking continuous damage (24 + 5/level + 20% AD + 20% AP per second, up to double in the core). Heals 20% of damage dealt. Unlocks at level 2.', lv: 2 },
+  { n: 'Hurricane', ic: '🌪️', k: 'hurr', cd: 8, mp: 25, drain: 12, r: 6.5, dmg: [20, 4], ad: .18, ap: .18, split: 1, vamp: .35, col: 0xffb060, d: 'TOGGLE. A hurricane surrounds you and moves with you: 20 + 4/level + 18% AD + 18% AP damage per second to everything around you, and you heal for 35% of it. Costs 12 mana per second. Press again to stop. Unlocks at level 3.', lv: 3 },
+  // ---- SET 2: STORM (blue) - defense and mobility ----
+  { n: 'Bulwark Cylinder', ic: '🛢️', k: 'cyl', cd: 18, mp: 70, r: 8, dur: 5, sh: [90, 18], ad: .5, ap: .5, dr: .25, col: 0x4ab0ff, d: 'A wide cylinder of force rises around you. For 5s you gain a shield (90 + 18/level + 50% AD + 50% AP) and take 25% less damage. Allies inside get half of both.' },
+  { n: 'Static Shock', ic: '⚡', k: 'zap', cd: 12, mp: 60, rng: 14, r: 3, dmg: [40, 10], ad: .4, ap: .4, split: 1, stun: 1, vamp: .20, ms: 30, dur: 3, dps: [15, 4], dpa: .15, col: 0x8ae8ff, d: 'Electrocute the enemy at the aimed spot: 40 + 10/level + 40% AD + 40% AP, stuns for 1s and keeps shocking for 3s (15 + 4/level per second). You gain +30% movement speed for 3s and heal 20% of damage dealt. Unlocks at level 2.', lv: 2 },
+  { n: 'Orb Form', ic: '🔮', k: 'orb', cd: 45, mp: 80, dur: 3.5, ms: 60, col: 0xa0a8ff, d: 'ULTIMATE. Morph into an orb for 3.5s: invincible and untargetable, +60% movement speed, and you glide through walls and terrain. You cannot attack or cast (press again to end early). Unlocks at level 6.', lv: 6 },
+  // ---- SET 3: BASTION (gold) - tanking and sustain ----
+  { n: "Challenger's Roar", ic: '🦁', k: 'burst', cd: 14, mp: 50, r: 8, dmg: [35, 9], ad: .35, ap: .35, split: 1, slow: [30, 2], cur: [.20, 3], vamp: .25, col: 0xffd24a, d: 'A roar around you: 35 + 9/level + 35% AD + 35% AP, slows 30% for 2s and enemies deal 20% less damage for 3s. Heals 25% of damage dealt.' },
+  { n: 'Iron Will', ic: '🛡️', k: 'fbuf', cd: 20, mp: 60, dur: 3, dr: .40, cc: 1.5, hot: .12, col: 0xe0b030, d: 'For 3s take 40% less damage and regenerate 12% of your max HP. Clears crowd control and makes you immune to it for 1.5s. Unlocks at level 2.', lv: 2 },
+  { n: 'Colossus', ic: '🗿', k: 'fbuf', cd: 100, mp: 120, dur: 8, dr: .25, sh: [200, 40], ad: .5, ap: .5, big: [.25, .25, .20], col: 0xf0c860, d: 'ULTIMATE. Grow into a giant for 8s: a big shield (200 + 40/level), 25% less damage taken, +25% AD and AP and +20% lifesteal on basic attacks. Unlocks at level 6.', lv: 6 },
+  // ---- SET 4: WARBRINGER (red) - continuous damage and engage ----
+  { n: 'Chain Hook', ic: '⛓️', k: 'line', cd: 12, mp: 60, rng: 26, w: 1.3, spd: 55, dmg: [30, 8], ad: .35, ap: .35, split: 1, pullTo: 1, slow: [30, 1.5], vamp: .20, col: 0xff4a4a, d: 'Throw a chain: the first enemy hit takes 30 + 8/level + 35% AD + 35% AP, is slowed 30% and is YANKED to you. Heals 20% of damage dealt.' },
+  { n: 'Shockwave', ic: '🌊', k: 'line', cd: 9, mp: 55, rng: 22, w: 3.2, spd: 40, pierce: 1, dmg: [45, 12], ad: .45, ap: .45, split: 1, slow: [35, 1.5], vamp: .25, col: 0xd03a3a, d: 'A wide wave that passes through every enemy: 45 + 12/level + 45% AD + 45% AP and a 35% slow. Heals 25% of damage dealt per target. Unlocks at level 2.', lv: 2 },
+  { n: 'Seismic Slam', ic: '💥', k: 'circle', cd: 80, mp: 130, rng: 24, r: 10, delay: .9, dmg: [150, 30], ad: .8, ap: .8, split: 1, air: 1.2, vamp: .35, crack: 1, col: 0xa02020, d: 'ULTIMATE. Smash the ground at the aimed spot after a short delay: 150 + 30/level + 80% AD + 80% AP in a huge area, throws enemies airborne for 1.2s and cracks the earth. Heals 35% of damage dealt. Unlocks at level 6.', lv: 6 },
+);
 const ROLES = [
   { id: 'support', n: 'Support', ic: '💚', ok: 1, sub: 'Heal · Shield · Enchant · Warden', d: 'Keeps the team alive. 3 buttons + a set switch = 4 sets (Healer, Shielder, Enchanter, Warden) and the Soul Link passive. Long range, tanky, and most spells are aimed on the ground. Scales with level, AP, Heal Power and Cooldown Reduction.' },
   { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 1, sub: 'Marksman', d: 'Marksman. Weak early, deadly late: 12 spells that supercharge your basic attacks (Rapid Fire, Deadeye, Bloodlust, Piercing).' },
   { id: 'mage', n: 'Mage', ic: '🔮', ok: 1, sub: 'Spell damage', d: 'Burst and control with the 12 magic spells.' },
-  { id: 'front', n: 'Front', ic: '⚔️', ok: 0, sub: 'Fighter', d: 'Fighter. Coming soon.' },
+  { id: 'front', n: 'Front', ic: '⚔️', ok: 1, sub: 'Fighter · Tank', d: 'Tanky bruiser. 12 spells in 4 sets (Cataclysm, Storm, Bastion, Warbringer): leaps, pulls, a hurricane, a shield cylinder and an orb form. All spell damage is half physical (AD) and half magic (AP), and most spells heal you.' },
   { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 0, sub: 'Jungler', d: 'Jungler. Coming soon.' },
 ];
-const ROLE_OK = { support: 1, mage: 1, late: 1 };
+const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1 };
 for (const c of CH) c.sk = SPELLS;
 const FXK = ['gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead'];
 const ITEMS = [   // [name, icon, cost, stats, category, description]
@@ -194,6 +215,14 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Withering Scepter', '🪦', 2300, { ap: 75, mp: 250, gw: .50 }, 'counter', 'MAJOR WOUND: your hits reduce healing, lifesteal and regeneration received by 50% for 3s. Upgrade from Rotten Thorn: only pay the difference.'],
   ['Shatterblade', '🔨', 2300, { ad: 50, hp: 150, sbk: .50 }, 'counter', 'MAJOR SHIELD BREAK: your hits reduce shields received by 50% for 3s. Upgrade from Cracked Prism: only pay the difference.'],
   ['Prismbreaker', '💥', 2300, { ap: 75, mp: 250, sbk: .50 }, 'counter', 'MAJOR SHIELD BREAK: your hits reduce shields received by 50% for 3s. Upgrade from Cracked Prism: only pay the difference.'],
+  // ---- FRONT (fighter) items: hybrid AD + AP, health and vamp ----
+  ['Bruiser Gauntlet', '🥊', 350, { hp: 90, ad: 8, ap: 8 }, 'fighter', 'STARTER: a little health plus hybrid damage for early trades.'],
+  ['Iron Hide Vest', '🦺', 350, { ar: 12, mr: 12, hp: 60 }, 'fighter', 'STARTER: cheap armor and magic resist to stand in the lane.'],
+  ['Bonecleaver Mail', '🦴', 1600, { hp: 300, ar: 25, ad: 25, ap: 25 }, 'fighter', 'Health, armor and hybrid damage: the standard first big item.'],
+  ['Vampiric Plate', '🧛', 2000, { hp: 350, ar: 30, vamp: .12, lvamp: .08 }, 'fighter', 'VAMP: spells heal for 12% of damage and basic attacks for 8%.'],
+  ["Warlord's Hybrid Blade", '⚔️', 2400, { ad: 45, ap: 45, cdr: .10 }, 'fighter', 'Hybrid damage and 10% cooldown reduction for fighters that cast a lot.'],
+  ['Earthshaker Gem', '💎', 2200, { ad: 35, ap: 35, hp: 250, mp: 200, cdr: .15 }, 'fighter', 'Hybrid damage, health, mana and 15% cooldown reduction.'],
+  ['Colossus Heart', '❤️', 2800, { hp: 700, hpr: 3, ar: 25, mr: 25 }, 'fighter', 'A mountain of health with regeneration and resistances.'],
 ];
 const UPG = {};   // major item index -> the minor item it upgrades from (you only pay the price difference)
 { const ix = n => ITEMS.findIndex(d => d[0] === n); for (const [mj, mn] of [['Bloodthorn Spike', 'Rotten Thorn'], ['Withering Scepter', 'Rotten Thorn'], ['Shatterblade', 'Cracked Prism'], ['Prismbreaker', 'Cracked Prism']]) UPG[ix(mj)] = ix(mn); }
@@ -391,6 +420,7 @@ function findPath(sx, sz, gx, gz) {
 }
 function stepMove(u, dx, dz, d) {
   const nx = u.x + dx * d, nz = u.z + dz * d;
+  if (u.gh) { u.x = Math.max(-147, Math.min(147, nx)); u.z = Math.max(-147, Math.min(147, nz)); return true; }   // ORB FORM: ignores walls
   if (!blockedAt(nx, nz)) { u.x = nx; u.z = nz; return true; }
   if (!blockedAt(nx, u.z)) { u.x = nx; return true; }
   if (!blockedAt(u.x, nz)) { u.z = nz; return true; }
@@ -421,7 +451,7 @@ const need = l => 200 + 90 * l;
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
 const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
-const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0 })), sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, roles: ROLES, items: ITEMS, upg: UPG });
+const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0 })), sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG });
 
 class Game {
   constructor(id) {
@@ -429,7 +459,7 @@ class Game {
   }
   reset() {
     this.t = 0; this.clk = this.clk || 0; this.phase = 'lobby'; this.pre = PRE; this.nid = 1; this.winner = -1; this.endT = 0; this.tk = 0;
-    this.minions = []; this.mons = []; this.blds = []; this.pj = []; this.zn = []; this.q = []; this.traps = []; this.bhs = []; this.camps = []; this.spawnQ = [];
+    this.minions = []; this.mons = []; this.blds = []; this.pj = []; this.zn = []; this.q = []; this.traps = []; this.bhs = []; this.vorts = []; this.dots = []; this.camps = []; this.spawnQ = [];
     this.wave = 0; this.nextWave = 20; this.kills = [0, 0]; this.drag = [0, 0]; this.dvBuff = [0, 0]; this.dvs = []; this.dws = []; this.firstBlood = false; this.msg = [[], []];
     this.vs = [[], []]; this.goldT = 0; this.heroes = []; this.auras = []; this.domes = []; this.springs = []; this.grCd = [];
     for (const team of [0, 1]) for (const [k, ln, tier, x, z] of BLD_BLUE) {
@@ -454,7 +484,7 @@ class Game {
   }
   resetHero(h) {
     Object.assign(h, { lvl: +process.env.START_LVL || 1, xp: 0, gold: 500 + Math.min(2500, Math.floor(this.t * 2)), items: [], k: 0, d: 0, a: 0, cs: 0, dead: false, respT: 0, x: 0, z: 0, f: 0, path: [], chase: 0, dir: null, dirT: 0, atkT: 0,
-      cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mk: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
+      cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mk: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
     this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp;
     const f = FOUNT[h.team], a = h.slot * 1.26; h.x = f[0] + Math.cos(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12); h.z = f[1] + Math.sin(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12);
     h.f = h.team ? Math.PI * .75 : -Math.PI * .25;
@@ -474,6 +504,8 @@ class Game {
     if (fx.m2ap) h.ap += Math.round(h.maxmp * fx.m2ap);   // Archmage Diadem: MANA FLOW
     h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = c.ms + s.ms; h.hpr = 1.2 + L * .35 + s.hpr; h.mpr = 2.2 + L * .22 + (B.blue > this.t ? 3 : 0);
     if (h.role === 'support') { h.maxhp = Math.round(h.maxhp * 1.3); h.ar += 14 + L * 1.6; h.mr += 14 + L * 1.6; h.hpr += 1.8; }   // supports are sturdier: +30% HP, extra armor / magic resist, faster regen
+    if (h.role === 'front') { h.maxhp = Math.round(h.maxhp * 1.25); h.ar += 8 + L * 1.4; h.mr += 8 + L * 1.4; h.hpr += 1.5; h.mpr += 1.2 + L * .2; }   // FRONT passive UNBREAKABLE: +25% HP, extra armor / MR, regen
+    if (h.fb && h.fb.until > this.t) { h.ad *= 1 + h.fb.adP; h.ap = Math.round(h.ap * (1 + h.fb.apP)); }   // Colossus
     h.cdr = Math.min(.4, s.cdr + (B.blue > this.t ? .1 : 0)); h.mpen = s.mpen; h.dmgMul = dm * (B.red > this.t ? 1.1 : 1);
     if (h.hp > h.maxhp) h.hp = h.maxhp; h.dirty = false;
   }
@@ -538,6 +570,7 @@ class Game {
     if (src && src.curse && src.curse.until > this.t) amt *= 1 - src.curse.v;                       // Weakening Curse: cursed units deal less damage
     if (tgt.cls === 'h' && this.domes.length && src && src.team != null && src.team !== tgt.team && src.x != null && (ty === 'p' || ty === 'm'))
       for (const d of this.domes) if (d.team === tgt.team && d.until > this.t && hyp(tgt.x - d.x, tgt.z - d.z) < d.r && hyp(src.x - d.x, src.z - d.z) >= d.r) { amt *= d.red; break; }   // Refuge Dome: outside damage onto allies inside is reduced
+    if (tgt.cls === 'h' && ty !== 't') { const dr = this.drOf(tgt); if (dr > 0) amt *= 1 - dr; }   // Front: Bulwark / Iron Will / Colossus / Grit
     if (tgt.cls === 'h' && tgt.fx && tgt.fx.bast && src && src.cls === 'h') amt *= 1 - tgt.fx.bast;   // Sunforged Aegis: BASTION
     if (tgt.cls === 'h') {
       if (tgt.sh[0] > 0 && tgt.sh[1] > this.t) { const a = Math.min(tgt.sh[0], amt), sb = tgt.shBrk; tgt.sh[0] -= a; amt -= a;
@@ -629,13 +662,17 @@ class Game {
     if (h.dead || h.stun > this.t || i < 0 || i >= SPELLS.length || this.phase !== 'play') return;
     const base = ROLE_BASE[h.role] || 0; if (i < base || i >= base + 12) return;   // every role only owns its own spell book
     const ab = SPELLS[i];
+    if (ab.k === 'hurr' && h.hur) { if (this.t - h.hur.t0 > .5) this.endHur(h); return; }   // toggle off
+    if (ab.k === 'orb' && h.orb) { if (this.t - h.orb.t0 > .4) this.endOrb(h); return; }
     if (h.chan) { if (h.chan.k === 'drain' && h.chan.i === i) this.redirectDrain(h, ax, az); return; }   // channeling: only the Life Drainer redirect press is allowed
     if (h.cd[i] > this.t || h.mp < ab.mp) return;
     if (h.noAtk > this.t) { this.tell(h, 'Divine Intervention: you cannot cast while invincible.'); return; }
     if (h.lvl < (ab.lv || 1)) { if (h.p) this.to(h.p, { t: 'ev', k: 'msg', s: ab.n + ' unlocks at level ' + ab.lv }); return; }
     let dx = ax - h.x, dz = az - h.z, dl = hyp(dx, dz); if (dl < .01) { dx = Math.cos(h.f); dz = Math.sin(h.f); dl = 1; }
     dx /= dl; dz /= dl; const L = h.lvl - 1, fxs = h.fx || {};
-    let tgt = null;   // support spells that need a target are validated BEFORE any mana / cooldown is spent
+    let tgt = null;
+    if (ab.k === 'zap') { tgt = this.zapTarget(h, ab, ax, az); if (!tgt) { this.tell(h, 'No enemy there.'); return; } }
+    // support spells that need a target are validated BEFORE any mana / cooldown is spent
     if (ab.k === 'atarget' || ab.k === 'curse' || ab.k === 'drain') { tgt = this.supTarget(h, ab, ax, az); if (!tgt) return; }
     let dmg = ab.dmg ? ab.dmg[0] + ab.dmg[1] * (ab.byLvl ? h.lvl : L) + (ab.ap || 0) * h.ap + (ab.ad || 0) * h.ad : 0;   // support spells scale with the full level
     h.mp -= ab.mp; if (fxs.mref) h.mp = Math.min(h.maxmp, h.mp + ab.mp * fxs.mref);
@@ -676,7 +713,8 @@ class Game {
       }
       case 'circle': {
         const R = Math.min(dl, ab.rng); const x = h.x + dx * R, z = h.z + dz * R; fx.ax = r1(x); fx.az = r1(z); fx.r = ab.r; fx.delay = ab.delay;
-        this.zn.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, t: ab.delay, dmg, ty: ab.ty, ab }); break;
+        this.zn.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, t: ab.delay, dmg, ty: ab.ty, ab });
+        if (ab.crack) this.q.push({ t: this.t + ab.delay, fn: () => this.sfx('crack', x, z, h.team, { r: ab.r, c: ab.col }) }); break;
       }
       case 'trap': {
         const R = Math.min(dl, ab.rng); const x = h.x + dx * R, z = h.z + dz * R; fx.ax = r1(x); fx.az = r1(z); fx.r = ab.r;
@@ -688,10 +726,30 @@ class Game {
         this.bhs.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, core: ab.core, t0: this.t, until: this.t + ab.life + 1.2, life: ab.life, eD: ab.dEdge[0] + ab.dEdge[1] * L + ab.ap * h.ap, cD: ab.dCore[0] + ab.dCore[1] * L + ab.ap * h.ap, pE: ab.pctE, pC: ab.pctC, acc: 0 }); break;
       }
       case 'flash': {
-        let d = 0, best = 0, maxd = ab.dist, leap = false; for (let q = .6; q <= maxd + 12; q += .6) { if (q > maxd && !leap) break; const gx = h.x + dx * q, gz = h.z + dz * q, c = grid[cellOf(gz) * GN + cellOf(gx)]; if (blockedAt(gx, gz) && c !== 2) break; if (c === 2) { leap = true; maxd = ab.dist + 11; } else if (q <= maxd) best = q; } d = best; fx.fx = r1(h.x); fx.fz = r1(h.z); h.x += dx * d; h.z += dz * d; h.path = []; h.chase = 0; fx.ax = r1(h.x); fx.az = r1(h.z);
-        if (ab.land) { const ln = ab.land; this.applyArea(h, h.x, h.z, { dmg: ln.dmg, r: ln.r, kb: ln.kb, slow: ln.slow, ty: 'm' }, ln.dmg[0] + ln.dmg[1] * L + (ln.ap || 0) * h.ap); this.emit({ k: 'trg', x: r1(h.x), z: r1(h.z), r: ln.r, c: ab.col }, h.x, h.z); }
+        let d = 0, best = 0, maxd = ab.leapy ? Math.min(ab.dist, Math.max(4, dl)) : ab.dist, leap = false; for (let q = .6; q <= maxd + 12; q += .6) { if (q > maxd && !leap) break; const gx = h.x + dx * q, gz = h.z + dz * q, c = grid[cellOf(gz) * GN + cellOf(gx)]; if (blockedAt(gx, gz) && c !== 2) break; if (c === 2) { leap = true; maxd = ab.dist + 11; } else if (q <= maxd) best = q; } d = best; fx.fx = r1(h.x); fx.fz = r1(h.z); h.x += dx * d; h.z += dz * d; h.path = []; h.chase = 0; fx.ax = r1(h.x); fx.az = r1(h.z);
+        if (ab.land) { const ln = ab.land; this.applyArea(h, h.x, h.z, Object.assign({ ty: 'm' }, ln), ln.dmg[0] + ln.dmg[1] * L + (ln.ap || 0) * h.ap + (ln.ad || 0) * h.ad); if (ln.crack) this.sfx('crack', h.x, h.z, h.team, { r: ln.r, c: ab.col }); this.emit({ k: 'trg', x: r1(h.x), z: r1(h.z), r: ln.r, c: ab.col }, h.x, h.z); }
         break;
       }
+      case 'vortex': { const R = Math.min(dl, ab.rng), x = h.x + dx * R, z = h.z + dz * R; fx.ax = r1(x); fx.az = r1(z); fx.r = ab.r;
+        this.vorts.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, until: this.t + ab.dur, acc: 0, ab }); this.sfx('vort', x, z, h.team, { r: ab.r, dur: ab.dur, c: ab.col }); break; }
+      case 'hurr': { h.hur = { i, ab, t0: this.t, acc: 0 }; h.cd[i] = this.t + .8; this.sfx('hurstart', h.x, h.z, h.team, { id: h.id, c: ab.col, r: ab.r }); break; }
+      case 'cyl': { const sv = ab.sh[0] + ab.sh[1] * h.lvl + (ab.ap || 0) * h.ap + (ab.ad || 0) * h.ad; fx.r = ab.r;
+        this.giveShield(h, sv, ab.dur); h.dr = { v: ab.dr, until: this.t + ab.dur };
+        for (const a of this.heroes) if (a !== h && a.team === h.team && !a.dead && hyp(a.x - h.x, a.z - h.z) <= ab.r) { this.giveShield(a, sv * .5, ab.dur); a.dr = { v: ab.dr * .5, until: this.t + ab.dur }; }
+        this.sfx('cyl', h.x, h.z, h.team, { id: h.id, r: ab.r, dur: ab.dur, c: ab.col }); break; }
+      case 'zap': { const e = tgt; this.hitEffects(h, e, ab, dmg); h.haste = [Math.max(h.haste[1] > this.t ? h.haste[0] : 0, ab.ms), this.t + ab.dur];
+        this.dots.push({ o: h, e, until: this.t + ab.dur, dps: ab.dps[0] + ab.dps[1] * L + ab.dpa * (h.ad + h.ap), acc: 0, ab });
+        this.sfx('zap', h.x, h.z, h.team, { x2: r1(e.x), z2: r1(e.z), c: ab.col, id: h.id }); break; }
+      case 'orb': { const u = this.t + ab.dur; h.orb = { until: u, t0: this.t }; h.inv = Math.max(h.inv, u); h.noAtk = Math.max(h.noAtk, u); h.haste = [ab.ms, u]; h.gh = true; h.path = []; h.chase = 0; h.dir = null;
+        this.sfx('orb', h.x, h.z, h.team, { id: h.id, c: ab.col, on: 1 }); break; }
+      case 'burst': { fx.r = ab.r; this.applyArea(h, h.x, h.z, ab, dmg); this.sfx('roar', h.x, h.z, h.team, { r: ab.r, c: ab.col }); break; }
+      case 'fbuf': { const t = this.t, dur = ab.dur;
+        if (ab.dr) h.dr = { v: ab.dr, until: t + dur };
+        if (ab.sh) this.giveShield(h, ab.sh[0] + ab.sh[1] * h.lvl + (ab.ap || 0) * h.ap + (ab.ad || 0) * h.ad, dur);
+        if (ab.cc) { h.stun = 0; h.root = 0; h.air = 0; h.kb = null; h.slow = [0, 0]; h.curse = null; h.ccImm = Math.max(h.ccImm, t + ab.cc); }
+        if (ab.hot) h.hot = { until: t + dur, rate: ab.hot * h.maxhp / dur, tk: 0 };
+        if (ab.big) { h.fb = { until: t + dur, adP: ab.big[0], apP: ab.big[1], ls: ab.big[2] }; h.dirty = true; }
+        this.sfx('fbuf', h.x, h.z, h.team, { id: h.id, c: ab.col, big: ab.big ? 1 : 0 }); break; }
       case 'lbuf': break;   // pure self buffs are applied by lateBuff() below
       case 'hail': { const R = Math.min(dl, ab.rng), x = h.x + dx * R, z = h.z + dz * R; fx.ax = r1(x); fx.az = r1(z); fx.r = ab.r; fx.delay = ab.gap;
         for (let q = 0; q < ab.vol; q++) { this.zn.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, t: ab.gap * (q + 1), dmg, ty: ab.ty, ab });
@@ -707,7 +765,28 @@ class Game {
   asMul(h) { const m = h.mk || {}, t = this.t; return Math.min(3, 1 + ((h.fx && h.fx.as) || 0) + (h.role === 'late' ? .015 * (h.lvl - 1) : 0) + (m.qU > t ? m.qV : 0) + (m.sU > t ? m.sV : 0)); }
   critCh(h) { const m = h.mk || {}, t = this.t; return Math.min(1, ((h.fx && h.fx.crit) || 0) + (m.fU > t ? m.fV : 0) + (m.dU > t ? .25 : 0)); }
   critMul(h) { const m = h.mk || {}; return 1.75 + ((h.fx && h.fx.critd) || 0) + (m.dU > this.t ? .5 : 0); }
-  lsRate(h) { const m = h.mk || {}, t = this.t; return ((h.fx && h.fx.lvamp) || 0) + (m.lU > t ? m.lV : 0) + (m.pU > t ? .20 : 0); }
+  drOf(a) { const t = this.t; return Math.min(.75, (a.dr && a.dr.until > t ? a.dr.v : 0) + (a.grit && a.grit.until > t ? .04 * a.grit.n : 0)); }   // damage reduction (Front)
+  splitHit(h, e, amt, ab) { const dealt = this.dealDmg(h, e, amt / 2, 'p') + this.dealDmg(h, e, amt / 2, 'm'); if (dealt > 0 && ab.vamp) this.heal(h, dealt * ab.vamp * (e.cls === 'h' ? 1 : .33)); return dealt; }
+  fdmg(h, ab) { const L = h.lvl - 1; return ab.dmg[0] + ab.dmg[1] * L + (ab.ap || 0) * h.ap + (ab.ad || 0) * h.ad; }
+  zapTarget(h, ab, ax, az) {
+    let best = null, bd = 1e9; for (const e of this.foes(h.team)) { if (e.kind || e.dead || e.hp <= 0 || e.alive === false) continue; if (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e)) continue;
+      if (hyp(e.x - h.x, e.z - h.z) > ab.rng + (e.rad || .8)) continue; const da = hyp(e.x - ax, e.z - az) - (e.cls === 'h' ? 3 : 0); if (da < bd && da < 9) { bd = da; best = e; } }
+    return best;
+  }
+  endHur(h) { if (!h.hur) return; const hu = h.hur; h.hur = null; h.cd[hu.i] = this.t + hu.ab.cd * (1 - h.cdr); this.sfx('hurend', h.x, h.z, h.team, { id: h.id }); }
+  endOrb(h) { if (!h.orb) return; const u = h.orb.until; h.orb = null; h.gh = false; if (Math.abs(h.inv - u) < .01) h.inv = 0; if (Math.abs(h.noAtk - u) < .01) h.noAtk = 0; h.haste = [0, 0]; this.sfx('orb', h.x, h.z, h.team, { id: h.id, on: 0 }); }
+  tickFront(h, dt) {
+    const t = this.t;
+    if (h.orb) { if (h.orb.until <= t) this.endOrb(h); else h.gh = true; }
+    if (h.fb && h.fb.until <= t) { h.fb = null; h.dirty = true; }
+    if (h.hot) { if (h.hot.until <= t) h.hot = null; else { h.hot.tk += dt; if (h.hot.tk >= .5) { this.heal(h, h.hot.rate * h.hot.tk); h.hot.tk = 0; } } }
+    if (h.hur) {
+      const ab = h.hur.ab; h.mp -= ab.drain * dt; if (h.mp <= 0) { h.mp = 0; this.endHur(h); return; }
+      h.hur.acc += dt; if (h.hur.acc >= .25) { const tk = h.hur.acc; h.hur.acc = 0; const amt = this.fdmg(h, ab) * tk;
+        for (const e of this.foes(h.team)) { if (e.kind || e.dead || e.hp <= 0 || e.alive === false) continue; if (hyp(e.x - h.x, e.z - h.z) > ab.r + (e.rad || .8)) continue; this.splitHit(h, e, amt, ab); } }
+    }
+  }
+  lsRate(h) { const m = h.mk || {}, t = this.t; return ((h.fx && h.fx.lvamp) || 0) + (m.lU > t ? m.lV : 0) + (m.pU > t ? .20 : 0) + (h.fb && h.fb.until > t ? h.fb.ls : 0); }
   lsHeal(h, v) {   // lifesteal heal; Crimson Pact turns overheal into a shield
     if (v <= 0) return; const m = h.mk || {};
     if (m.pU > this.t) { const over = v - (h.maxhp - h.hp); if (over > 0) { const cap = h.maxhp * .25, cur = h.sh[1] > this.t ? h.sh[0] : 0; h.sh = [Math.min(cap, cur + over * this.shRed(h)), this.t + 3]; } }
@@ -846,7 +925,9 @@ class Game {
     const hero0 = e.cls === 'h', tags = [];
     if (d > 0 && fx.cull && hero0 && e.maxhp && t > (e.cullT || 0)) { d += e.maxhp * fx.cull; e.cullT = t + 4; tags.push('cull'); }                                   // Executioner Sigil: CULL
     if (d > 0 && fx.voidt && e.sh && e.sh[0] > 0 && e.sh[1] > t) { d += e.sh[0] * fx.voidt; e.sh = [0, 0]; tags.push('voidt'); }                                       // Void Prism: VOID TOUCH
-    const dealt = d > 0 ? this.dealDmg(h, e, d, ab.ty || 'm') : 0;
+    const dealt = d > 0 ? (ab.split ? this.dealDmg(h, e, d / 2, 'p') + this.dealDmg(h, e, d / 2, 'm') : this.dealDmg(h, e, d, ab.ty || 'm')) : 0;   // split = half physical, half magic
+    if (dealt > 0 && ab.vamp) { this.heal(h, dealt * ab.vamp * (e.cls === 'h' ? 1 : .33)); }
+    if (dealt > 0 && h.role === 'front' && e.cls === 'h' && t - (h.gritT || 0) > .5) { h.gritT = t; const n = h.grit && h.grit.until > t ? h.grit.n : 0; h.grit = { n: Math.min(5, n + 1), until: t + 6 }; }   // GRIT
     if (dealt > 0) for (const tg of tags) this.emit({ k: 'ifx', f: tg, id: e.id, x: r1(e.x), z: r1(e.z) }, e.x, e.z);
     if (dealt > 0 && ab.lsAll) { this.lsHeal(h, dealt * (hero0 ? 1 : .33)); this.sfx('siphon', e.x, e.z, h.team, { x2: r1(h.x), z2: r1(h.z) }); }   // Siphon Shot
     if (dealt > 0 && fx.sshield && hero0) { const cur = h.sh[1] > t ? h.sh[0] : 0; h.sh = [Math.min(250, cur + dealt * fx.sshield * this.shRed(h)), t + 3]; this.emit({ k: 'ifx', f: 'sshield', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z); }   // Soulreaper Scythe: SOUL SHIELD
@@ -863,6 +944,9 @@ class Game {
     if (fx.chill && hero && !(e.slow && e.slow[1] > t && e.slow[0] >= 20)) { e.slow = [20, t + 1.5]; this.emit({ k: 'ifx', f: 'chill', id: e.id, x: r1(e.x), z: r1(e.z) }, e.x, e.z); }
     if (ab.stun) e.stun = Math.max(e.stun || 0, t + (hero ? ab.stun : ab.stun * .6));
     if (ab.root) { e.root = Math.max(e.root || 0, t + ab.root); }
+    if (ab.air) { e.stun = Math.max(e.stun || 0, t + (hero ? ab.air : ab.air * .6)); if (hero) { e.air = Math.max(e.air || 0, t + ab.air); e.path = []; e.dash = null; e.kb = null; if (e.chan) this.breakChan(e); } }   // airborne
+    if (ab.cur && hero) e.curse = { until: t + ab.cur[1], v: ab.cur[0] };
+    if (ab.pullTo && !e.kind && !e.dash) { const l = hyp(h.x - e.x, h.z - e.z); if (l > 3.2) { e.kb = { dx: (h.x - e.x) / l, dz: (h.z - e.z) / l, left: l - 2.6 }; if (hero) { e.path = []; e.dash = null; } this.sfx('hook', h.x, h.z, h.team, { x2: r1(e.x), z2: r1(e.z), c: ab.col }); } }   // Chain Hook
     if (fx.freeze && hero && e.slow && e.slow[1] > t && t > (e.frzT || 0)) { e.root = Math.max(e.root || 0, t + fx.freeze); e.frzT = t + 8; this.emit({ k: 'ifx', f: 'freeze', id: e.id, x: r1(e.x), z: r1(e.z) }, e.x, e.z); }   // Glacial Crown: DEEP FREEZE
     if (fx.burn && d > 0) { e.bn = [fx.burn + h.ap * .03, t + 3, h, 0]; this.emit({ k: 'ifx', f: 'burn', id: e.id, x: r1(e.x), z: r1(e.z) }, e.x, e.z); }
     if (ab.kb) this.knock(e, o.ox != null ? o.ox : h.x, o.oz != null ? o.oz : h.z, ab.kb);
@@ -970,10 +1054,11 @@ class Game {
   }
   tickHero(h, dt) {
     const t = this.t;
-    if (h.dead) { h.respT -= dt; if (h.respT <= 0) { h.dead = false; const f = FOUNT[h.team]; h.x = f[0] + rnd(-4, 4); h.z = f[1] + rnd(-4, 4); this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp; h.stun = 0; h.root = 0; h.air = 0; h.bn = null; h.kb = null; h.slow = [0, 0]; h.sh = [0, 0]; h.hitBy.clear(); this.emit({ k: 'resp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } return; }
+    if (h.dead) { if (h.hur || h.orb) { h.hur = null; h.orb = null; h.gh = false; h.inv = 0; h.noAtk = 0; } h.respT -= dt; if (h.respT <= 0) { h.dead = false; const f = FOUNT[h.team]; h.x = f[0] + rnd(-4, 4); h.z = f[1] + rnd(-4, 4); this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp; h.stun = 0; h.root = 0; h.air = 0; h.bn = null; h.kb = null; h.slow = [0, 0]; h.sh = [0, 0]; h.hitBy.clear(); this.emit({ k: 'resp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } return; }
     if (h.dirty) this.calc(h);
+    this.tickFront(h, dt);
     if (h.ccImm > t) { h.stun = 0; h.root = 0; h.air = 0; h.kb = null; h.slow = [0, 0]; h.bn = null; h.curse = null; h.melt = null; }   // PURIFY: immune to every debuff / crowd control for 3s
-    if (blockedAt(h.x, h.z)) { const c = nearestFree(cellOf(h.x), cellOf(h.z)); if (c) { h.x = c[0] * CS - GO + 1; h.z = c[1] * CS - GO + 1; h.path = []; h.kb = null; } }
+    if (!h.gh && blockedAt(h.x, h.z)) { const c = nearestFree(cellOf(h.x), cellOf(h.z)); if (c) { h.x = c[0] * CS - GO + 1; h.z = c[1] * CS - GO + 1; h.path = []; h.kb = null; } }
     const gwk = h.gw && h.gw.until > t ? 1 - h.gw.v : 1; h.hp = Math.min(h.maxhp, h.hp + h.hpr * dt * gwk); h.mp = Math.min(h.maxmp, h.mp + h.mpr * dt);
     if (h.pot > t) h.hp = Math.min(h.maxhp, h.hp + 120 / 6 * dt * gwk);
     this.regenBase(h, dt);
@@ -1002,6 +1087,7 @@ class Game {
         return;
       }
     }
+    if (h.gh && h.path.length > 1) h.path = [h.path[h.path.length - 1]];   // ORB FORM: straight line, no path-finding around walls
     if (h.path.length) { h.rc = 0; this.follow(h, ms, dt); }
   }
   follow(h, ms, dt) {
@@ -1069,6 +1155,17 @@ class Game {
       for (const e of this.foes(b.team)) { if (e.kind) continue; const d = hyp(e.x - b.x, e.z - b.z); if (d > b.r + (e.rad || .8) * .5) continue;
         if (e.dash) continue; const pull = 12.5 * (.9 + .6 * (1 - d / b.r)) * dt; if (d > .6) stepMove(e, (b.x - e.x) / d, (b.z - e.z) / d, Math.min(pull, d)); }
       if (b.acc >= .5) { b.acc -= .5; for (const e of this.foes(b.team)) { if (e.kind) continue; const d = hyp(e.x - b.x, e.z - b.z); if (d > b.r) continue; const dps = (d < b.core ? b.cD : b.eD) + (e.cls === 'h' ? (e.maxhp || 0) * (d < b.core ? b.pC : b.pE) : 0); this.dealDmg(b.o, e, dps * .5, 'm'); } }
+    }
+    for (let i = this.vorts.length - 1; i >= 0; i--) {   // GRAVITY WELL: slow vacuum + continuous damage
+      const v = this.vorts[i]; if (t > v.until) { this.vorts.splice(i, 1); continue; } v.acc += dt; const tick = v.acc >= .2; if (tick) v.acc -= .2;
+      const base = this.fdmg(v.o, v.ab);
+      for (const e of this.foes(v.team)) { if (e.kind || e.dead || e.hp <= 0) continue; const d = hyp(e.x - v.x, e.z - v.z); if (d > v.r + (e.rad || .8) * .5) continue;
+        if (!e.dash && d > .8) stepMove(e, (v.x - e.x) / d, (v.z - e.z) / d, Math.min(d, 4.6 * (.7 + .6 * (1 - d / v.r)) * dt));
+        if (tick) this.splitHit(v.o, e, base * (.5 + 1.0 * (1 - Math.min(1, d / v.r))) * .2, v.ab); }
+    }
+    for (let i = this.dots.length - 1; i >= 0; i--) {   // STATIC SHOCK: damage over time
+      const d = this.dots[i]; if (t > d.until || d.e.dead || d.e.hp <= 0 || d.o.dead) { this.dots.splice(i, 1); continue; } d.acc += dt;
+      if (d.acc >= .25) { d.acc -= .25; this.splitHit(d.o, d.e, d.dps * .25, d.ab); d.sp = (d.sp || 0) + 1; if (d.sp % 2 === 0) this.sfx('spark', d.e.x, d.e.z, d.o.team, { c: d.ab.col }); }
     }
     for (const u of this.allUnits()) if (u.bn) {
       if (u.bn[1] <= t || u.hp <= 0) { u.bn = null; continue; } u.bn[3] += dt;
@@ -1173,7 +1270,7 @@ class Game {
     }
   }
   // ---------- outbound ----------
-  hv(h) { return [h.id, h.team, h.ch, r1(h.x), r1(h.z), Math.round(h.hp), h.maxhp, h.lvl, (h.dead ? 1 : 0) | (h.rc > 0 ? 2 : 0) | (h.stun > this.t ? 4 : 0) | (h.slow[1] > this.t ? 8 : 0) | (h.hz ? 16 : 0) | (h.sh[1] > this.t && h.sh[0] > 0 ? 32 : 0) | (h.haste[1] > this.t ? 64 : 0) | (h.dash ? 128 : 0) | (h.air > this.t ? 256 : 0) | (h.root > this.t ? 512 : 0) | (h.inv > this.t ? 1024 : 0) | (h.chan ? 2048 : 0) | (h.curse && h.curse.until > this.t ? 4096 : 0), r1(h.f), h.mp ? Math.round(h.mp) : 0, h.maxmp, h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0]; }   // last value = current shield amount
+  hv(h) { return [h.id, h.team, h.ch, r1(h.x), r1(h.z), Math.round(h.hp), h.maxhp, h.lvl, (h.dead ? 1 : 0) | (h.rc > 0 ? 2 : 0) | (h.stun > this.t ? 4 : 0) | (h.slow[1] > this.t ? 8 : 0) | (h.hz ? 16 : 0) | (h.sh[1] > this.t && h.sh[0] > 0 ? 32 : 0) | (h.haste[1] > this.t ? 64 : 0) | (h.dash ? 128 : 0) | (h.air > this.t ? 256 : 0) | (h.root > this.t ? 512 : 0) | (h.inv > this.t ? 1024 : 0) | (h.chan ? 2048 : 0) | (h.curse && h.curse.until > this.t ? 4096 : 0) | (h.hur ? 8192 : 0) | (h.orb ? 16384 : 0) | (h.fb && h.fb.until > this.t ? 32768 : 0), r1(h.f), h.mp ? Math.round(h.mp) : 0, h.maxmp, h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0]; }   // last value = current shield amount
   snapshot() {
     if (this.phase !== 'play') this.prepVision(); const out = [];
     for (const team of [0, 1]) {
@@ -1197,7 +1294,7 @@ class Game {
     const zn = this.zn.length ? this.zn.map(z => [z.id, r1(z.x), r1(z.z), z.r, r1(z.t), z.team, SPELLS.indexOf(z.ab)]) : null;
     for (const p of this.players.values()) {
       const h = p.hero; if (!h) continue; const s = snaps[h.team];
-      const me = { hp: Math.round(h.hp), sh: h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0, mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, as: Math.round((this.asMul(h) - 1) * 100), cr: Math.round(this.critCh(h) * 100), ls: Math.round(this.lsRate(h) * 100), hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
+      const me = { hp: Math.round(h.hp), sh: h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0, mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), hu: h.hur ? 1 : 0, gr: h.grit && h.grit.until > this.t ? h.grit.n : 0, cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, as: Math.round((this.asMul(h) - 1) * 100), cr: Math.round(this.critCh(h) * 100), ls: Math.round(this.lsRate(h) * 100), hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
       const o = { t: 's', T: r1(this.t), ph: this.phase, pre: r1(this.pre), h: s.H, m: s.M, j: s.J, p: s.P, me, ev: this.msg[h.team].length ? this.msg[h.team] : undefined, bd: bl || undefined, zn: zn || undefined, tr: s.TR.length ? s.TR : undefined, bh: s.BH.length ? s.BH : undefined, dw: s.DW.length ? s.DW : undefined, dg: s.DG.length ? s.DG : undefined, dm: s.DM.length ? s.DM : undefined, kl: this.kills };
       this.to(p, o);
     }
