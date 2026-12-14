@@ -104,33 +104,33 @@ SPELLS.push(
 // ============================================================ FRONT (fighter / tank): 12 spells, 4 sets. Every spell deals HALF physical (AD) and HALF magic (AP) damage; most heal you (vamp).
 SPELLS.push(
   // ---- SET 1: CATACLYSM (orange) - crowd control and area ----
-  { n: 'Titan Leap', ic: '🦘', k: 'flash', leapy: 1, cd: 14, mp: 60, dist: 16, land: { r: 11, dmg: [40, 12], ad: .45, ap: .45, split: 1, air: 1.2, vamp: .15, crack: 1 }, col: 0xff7a28, d: 'Jump toward the aimed spot (up to 16m). The landing cracks the ground: 40 + 12/level + 45% AD + 45% AP (half physical, half magic) in a wide area and everyone hit is thrown airborne for 1.2s. Heals 15% of damage dealt.' },
-  { n: 'Gravity Well', ic: '🌀', k: 'vortex', cd: 22, mp: 90, rng: 32, r: 10, dur: 5, dmg: [24, 5], ad: .2, ap: .2, split: 1, vamp: .20, col: 0xd0602a, d: 'Aim a circle. For 5s enemies inside are slowly sucked toward the middle while taking continuous damage (24 + 5/level + 20% AD + 20% AP per second: half at the edge, full in the core). Heals 20% of damage dealt. Unlocks at level 2.', lv: 2 },
-  { n: 'Hurricane', ic: '🌪️', k: 'hurr', cd: 8, mp: 25, drain: 18, r: 14, dmg: [12, 2.4], ad: .11, ap: .11, split: 1, vamp: .20, col: 0xffb060, d: 'TOGGLE (on / off). A huge, wide storm of orbiting particles surrounds you and moves with you, like a giant Gravity Well that does NOT pull anyone in: 12 + 2.4/level + 11% AD + 11% AP damage per second to everything inside, and you heal for 20% of the damage dealt. Costs 18 mana per second. Press again to switch it off. Unlocks at level 3.', lv: 3 },
+  { n: 'Titan Leap', ic: '🦘', k: 'flash', leapy: 1, cd: 14, mp: 60, dist: 16, land: { r: 11, dmg: [40, 12], ad: .45, ap: .45, split: 1, air: 1.2, vamp: .22, crack: 1 }, col: 0xff7a28, d: 'Jump toward the aimed spot (up to 16m). The landing cracks the ground: 40 + 12/level + 45% AD + 45% AP (half physical, half magic) in a wide area and everyone hit is thrown airborne for 1.2s. Heals 22% of damage dealt.' },
+  { n: 'Gravity Well', ic: '🌀', k: 'vortex', cd: 22, mp: 90, rng: 32, r: 10, dur: 5, dmg: [24, 5], ad: .2, ap: .2, split: 1, vamp: .30, col: 0xd0602a, d: 'Aim a circle. For 5s enemies inside are slowly sucked toward the middle while taking continuous damage (24 + 5/level + 20% AD + 20% AP per second: half at the edge, full in the core). Heals 30% of damage dealt. Unlocks at level 2.', lv: 2 },
+  { n: 'Hurricane', ic: '🌪️', k: 'hurr', cd: 8, mp: 25, drain: 18, r: 14, dmg: [12, 2.4], ad: .11, ap: .11, split: 1, vamp: .30, col: 0xffb060, d: 'TOGGLE (on / off). A huge, wide storm of orbiting particles surrounds you and moves with you, like a giant Gravity Well that does NOT pull anyone in: 12 + 2.4/level + 11% AD + 11% AP damage per second to everything inside, and you heal for 30% of the damage dealt. Costs 18 mana per second. Press again to switch it off. Unlocks at level 3.', lv: 3 },
   // ---- SET 2: STORM (blue) - defense and mobility ----
   { n: 'Bulwark Cylinder', ic: '🛢️', k: 'cyl', cd: 18, mp: 70, r: 12, dur: 5, sh: [90, 18], ad: .5, ap: .5, dr: .25, col: 0x4ab0ff, d: 'A wide cylinder of force rises around you. For 5s you gain a shield (90 + 18/level + 50% AD + 50% AP) and take 25% less damage. Allies inside get half of both.' },
-  { n: 'Static Shock', ic: '⚡', k: 'zap', cd: 12, mp: 60, rng: 16, r: 5, dmg: [40, 10], ad: .4, ap: .4, split: 1, stun: 1, vamp: .20, ms: 30, dur: 3, dps: [15, 4], dpa: .15, col: 0x8ae8ff, d: 'Electrocute the enemy at the aimed spot: 40 + 10/level + 40% AD + 40% AP, stuns for 1s and keeps shocking for 3s (15 + 4/level per second). You gain +30% movement speed for 3s and heal 20% of damage dealt. Unlocks at level 2.', lv: 2 },
+  { n: 'Static Shock', ic: '⚡', k: 'zap', cd: 12, mp: 60, rng: 16, r: 5, dmg: [40, 10], ad: .4, ap: .4, split: 1, stun: 1, vamp: .30, ms: 30, dur: 3, dps: [15, 4], dpa: .15, col: 0x8ae8ff, d: 'Electrocute the enemy at the aimed spot: 40 + 10/level + 40% AD + 40% AP, stuns for 1s and keeps shocking for 3s (15 + 4/level per second). You gain +30% movement speed for 3s and heal 30% of damage dealt. Unlocks at level 2.', lv: 2 },
   { n: 'Orb Form', ic: '🔮', k: 'orb', cd: 45, mp: 80, dur: 3.5, ms: 60, col: 0xa0a8ff, d: 'ULTIMATE. Morph into an orb for 3.5s: invincible and untargetable, +60% movement speed, and you glide through walls and terrain. You cannot attack or cast (press again to end early). Unlocks at level 6.', lv: 6 },
   // ---- SET 3: BASTION (gold) - tanking and sustain ----
-  { n: "Challenger's Roar", ic: '🦁', k: 'burst', cd: 14, mp: 50, r: 12, dmg: [35, 9], ad: .35, ap: .35, split: 1, slow: [30, 2], cur: [.20, 3], vamp: .25, col: 0xffd24a, d: 'A roar around you: 35 + 9/level + 35% AD + 35% AP, slows 30% for 2s and enemies deal 20% less damage for 3s. Heals 25% of damage dealt.' },
+  { n: "Challenger's Roar", ic: '🦁', k: 'burst', cd: 14, mp: 50, r: 12, dmg: [35, 9], ad: .35, ap: .35, split: 1, slow: [30, 2], cur: [.20, 3], vamp: .35, col: 0xffd24a, d: 'A roar around you: 35 + 9/level + 35% AD + 35% AP, slows 30% for 2s and enemies deal 20% less damage for 3s. Heals 35% of damage dealt.' },
   { n: 'Iron Will', ic: '🛡️', k: 'fbuf', cd: 20, mp: 60, dur: 3, dr: .40, cc: 1.5, hot: .12, col: 0xe0b030, d: 'For 3s take 40% less damage and regenerate 12% of your max HP. Clears crowd control and makes you immune to it for 1.5s. Unlocks at level 2.', lv: 2 },
   { n: 'Colossus', ic: '🗿', k: 'fbuf', cd: 100, mp: 120, dur: 8, dr: .25, sh: [200, 40], ad: .5, ap: .5, big: [.25, .25, .20], col: 0xf0c860, d: 'ULTIMATE. Grow into a giant for 8s: a big shield (200 + 40/level), 25% less damage taken, +25% AD and AP and +20% lifesteal on basic attacks. Unlocks at level 6.', lv: 6 },
   // ---- SET 4: WARBRINGER (red) - continuous damage and engage ----
-  { n: 'Chain Hook', ic: '⛓️', k: 'line', cd: 12, mp: 60, rng: 30, w: 2.2, spd: 55, dmg: [30, 8], ad: .35, ap: .35, split: 1, pullTo: 1, slow: [30, 1.5], vamp: .20, col: 0xff4a4a, d: 'Throw a chain: the first enemy hit takes 30 + 8/level + 35% AD + 35% AP, is slowed 30% and is YANKED to you. Heals 20% of damage dealt.' },
-  { n: 'Shockwave', ic: '🌊', k: 'line', cd: 9, mp: 55, rng: 26, w: 5.2, spd: 40, pierce: 1, dmg: [45, 12], ad: .45, ap: .45, split: 1, slow: [35, 1.5], vamp: .25, col: 0xd03a3a, d: 'A wide wave that passes through every enemy: 45 + 12/level + 45% AD + 45% AP and a 35% slow. Heals 25% of damage dealt per target. Unlocks at level 2.', lv: 2 },
-  { n: 'Seismic Slam', ic: '💥', k: 'circle', cd: 80, mp: 130, rng: 26, r: 15, delay: .9, dmg: [150, 30], ad: .8, ap: .8, split: 1, air: 1.2, vamp: .35, crack: 1, col: 0xa02020, d: 'ULTIMATE. Smash the ground at the aimed spot after a short delay: 150 + 30/level + 80% AD + 80% AP in a huge area, throws enemies airborne for 1.2s and cracks the earth. Heals 35% of damage dealt. Unlocks at level 6.', lv: 6 },
+  { n: 'Chain Hook', ic: '⛓️', k: 'line', cd: 12, mp: 60, rng: 30, w: 2.2, spd: 55, dmg: [30, 8], ad: .35, ap: .35, split: 1, pullTo: 1, slow: [30, 1.5], vamp: .30, col: 0xff4a4a, d: 'Throw a chain: the first enemy hit takes 30 + 8/level + 35% AD + 35% AP, is slowed 30% and is YANKED to you. Heals 30% of damage dealt.' },
+  { n: 'Shockwave', ic: '🌊', k: 'line', cd: 9, mp: 55, rng: 26, w: 5.2, spd: 40, pierce: 1, dmg: [45, 12], ad: .45, ap: .45, split: 1, slow: [35, 1.5], vamp: .35, col: 0xd03a3a, d: 'A wide wave that passes through every enemy: 45 + 12/level + 45% AD + 45% AP and a 35% slow. Heals 35% of damage dealt per target. Unlocks at level 2.', lv: 2 },
+  { n: 'Seismic Slam', ic: '💥', k: 'circle', cd: 80, mp: 130, rng: 26, r: 15, delay: .9, dmg: [150, 30], ad: .8, ap: .8, split: 1, air: 1.2, vamp: .50, crack: 1, col: 0xa02020, d: 'ULTIMATE. Smash the ground at the aimed spot after a short delay: 150 + 30/level + 80% AD + 80% AP in a huge area, throws enemies airborne for 1.2s and cracks the earth. Heals 50% of damage dealt. Unlocks at level 6.', lv: 6 },
 );
 const ROLES = [
   { id: 'support', n: 'Support', ic: '💚', ok: 1, sub: 'Heal · Shield · Enchant · Warden', d: 'Keeps the team alive. 3 buttons + a set switch = 4 sets (Healer, Shielder, Enchanter, Warden) and the Soul Link passive. Long range, tanky, and most spells are aimed on the ground. Scales with level, AP, Heal Power and Cooldown Reduction.' },
   { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 1, sub: 'Marksman', d: 'Marksman. Weak early, deadly late: 12 spells that supercharge your basic attacks (Rapid Fire, Deadeye, Bloodlust, Piercing).' },
-  { id: 'mage', n: 'Mage', ic: '🔮', ok: 1, sub: 'Spell damage', d: 'Burst and control with the 12 magic spells.' },
-  { id: 'front', n: 'Front', ic: '⚔️', ok: 1, sub: 'Fighter · Tank', d: 'Tanky bruiser. 12 spells in 4 sets (Cataclysm, Storm, Bastion, Warbringer): leaps, pulls, a hurricane, a shield cylinder and an orb form. All spell damage is half physical (AD) and half magic (AP), and most spells heal you.' },
+  { id: 'mage', n: 'Mage', ic: '🔮', ok: 1, sub: 'Spell damage', d: 'Burst and control with the 12 magic spells. PASSIVE: Arcane Reserve (+15% HP, bonus resists, faster mana regen) and Arcane Surge (each spell hit on a champion stacks +3% spell damage, max 5 for 5s, and refunds 2% mana).' },
+  { id: 'front', n: 'Front', ic: '⚔️', ok: 1, sub: 'Fighter · Tank', d: 'Tanky bruiser. 12 spells in 4 sets (Cataclysm, Storm, Bastion, Warbringer): leaps, pulls, a hurricane, a shield cylinder and an orb form. All spell damage is half physical (AD) and half magic (AP), and most spells heal you. PASSIVE: Unbreakable Heal (spell hits on champions heal 1.5% of your max HP, up to 3 times per second) and item vamp / lifesteal is +50% stronger below 50% HP.' },
   { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 0, sub: 'Jungler', d: 'Jungler. Coming soon.' },
 ];
 const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1 };
 for (const c of CH) c.sk = SPELLS;
 const WOUND_CAP = .4, WOUND_DUR = 3, PURIFY_DUR = 3;   // counter items: max 40% cut, lasts 3s (set WOUND_DUR = 2 for a shorter wound); Purify blocks new wounds for PURIFY_DUR
-const FXK = ['hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead'];
+const FXK = ['arcward', 'hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead'];
 const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Vital Draught', '🧪', 50, {}, 'use', 'Drink: heal 120 over 6s.'],
   ['Spark Tome', '📘', 435, { ap: 20 }, 'magic', ''],
@@ -227,6 +227,7 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   // ---- NEW: heal-to-shield, lifeline and last-stand items ----
   ['Aegisbloom Censer', '🌸', 2200, { ap: 55, mp: 250, hp: 150, cdr: .05, hpw: .15, hshield: .25 }, 'support', 'BLOOM SHIELD: when you heal an ally (or yourself) they also gain a shield worth 25% of the heal for 4s (max 100). Counts the FULL heal, so Heal Cut does not stop it. +15% heal and shield power.'],
   ['Lifeline Reliquary', '🪬', 2300, { ap: 50, hp: 250, mp: 200, hpw: .10, aid: 1 }, 'support', 'LIFELINE: when you or an ally within 35m drops below 35% HP, that champion gains a +200 shield for 30s. 60s cooldown after use. +10% heal and shield power.'],
+  ['Starfall Mantle', '🌠', 2400, { ap: 70, hp: 200, mr: 25, mp: 200, arcward: 1 }, 'magic', 'ARCANE WARD: when you drop below 35% HP you automatically gain +40 magic resist and a shield of 150 + 60% AP for 30s. 90s cooldown.'],
   ['Lastlight Longbow', '🛡️', 2500, { ad: 55, as: .15, last: 1 }, 'marksman', 'LAST STAND: when you drop below 35% HP you automatically gain +40 magic resist and a 150 (+100% AD) shield for 30s. 90s cooldown.'],
 ];
 const UPG = {};   // major item index -> the minor item it upgrades from (you only pay the price difference)
@@ -509,6 +510,7 @@ class Game {
     if (fx.m2ap) h.ap += Math.round(h.maxmp * fx.m2ap);   // Archmage Diadem: MANA FLOW
     h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = c.ms + s.ms; h.hpr = 1.2 + L * .35 + s.hpr; h.mpr = 2.2 + L * .22 + (B.blue > this.t ? 3 : 0);
     if (h.role === 'support') { h.maxhp = Math.round(h.maxhp * 1.3); h.ar += 14 + L * 1.6; h.mr += 14 + L * 1.6; h.hpr += 1.8; }   // supports are sturdier: +30% HP, extra armor / magic resist, faster regen
+    if (h.role === 'mage') { h.maxhp = Math.round(h.maxhp * 1.15); h.mr += 6 + L * 1; h.ar += 4 + L * .8; h.mpr += 1.6 + L * .2; }   // MAGE passive ARCANE RESERVE: +15% HP, a little armor / MR, faster mana regen
     if (h.role === 'front') { h.maxhp = Math.round(h.maxhp * 1.25); h.ar += 8 + L * 1.4; h.mr += 8 + L * 1.4; h.hpr += 1.5; h.mpr += 1.2 + L * .2; }   // FRONT passive UNBREAKABLE: +25% HP, extra armor / MR, regen
     if (h.fb && h.fb.until > this.t) { h.ad *= 1 + h.fb.adP; h.ap = Math.round(h.ap * (1 + h.fb.apP)); }   // Colossus
     h.cdr = Math.min(.4, s.cdr + (B.blue > this.t ? .1 : 0)); h.mpen = s.mpen; h.dmgMul = dm * (B.red > this.t ? 1.1 : 1);
@@ -572,6 +574,7 @@ class Game {
     if (ty === 'm' && tgt.melt && tgt.melt[1] > this.t) res *= 1 - tgt.melt[0];      // Inferno Brand: MELT
     if (tgt.kind === 'n' && this.blds.some(q => q.team === tgt.team && q.kind === 'i' && q.alive)) amt *= .65;   // nexus aegis: any standing inhibitor shields the nexus
     amt *= 100 / (100 + Math.max(0, res)); if (src && src.dmgMul) amt *= src.dmgMul;
+    if (ty === 'm' && src && src.role === 'mage' && src.arc && src.arc.until > this.t) amt *= 1 + .03 * src.arc.n;   // Arcane Surge
     if (src && src.curse && src.curse.until > this.t) amt *= 1 - src.curse.v;                       // Weakening Curse: cursed units deal less damage
     if (tgt.cls === 'h' && this.domes.length && src && src.team != null && src.team !== tgt.team && src.x != null && (ty === 'p' || ty === 'm'))
       for (const d of this.domes) if (d.team === tgt.team && d.until > this.t && hyp(tgt.x - d.x, tgt.z - d.z) < d.r && hyp(src.x - d.x, src.z - d.z) >= d.r) { amt *= d.red; break; }   // Refuge Dome: outside damage onto allies inside is reduced
@@ -792,7 +795,7 @@ class Game {
         for (const e of this.foes(h.team)) { if (e.kind || e.dead || e.hp <= 0 || e.alive === false) continue; if (hyp(e.x - h.x, e.z - h.z) > ab.r + (e.rad || .8)) continue; this.splitHit(h, e, amt, ab); } }
     }
   }
-  lsRate(h) { const m = h.mk || {}, t = this.t, lo = h.role === 'late' && h.hp < h.maxhp * .5 ? 1.5 : 1; return ((h.fx && h.fx.lvamp) || 0) * lo +   // marksmen: lifesteal from items is +50% stronger below 50% HP
+  lsRate(h) { const m = h.mk || {}, t = this.t, lo = (h.role === 'late' || h.role === 'front') && h.hp < h.maxhp * .5 ? 1.5 : 1; return ((h.fx && h.fx.lvamp) || 0) * lo +   // marksmen: lifesteal from items is +50% stronger below 50% HP
       (m.lU > t ? m.lV : 0) + (m.pU > t ? .20 : 0) + (h.fb && h.fb.until > t ? h.fb.ls : 0); }
   lsHeal(h, v) {   // lifesteal heal; Crimson Pact turns overheal into a shield
     if (v <= 0) return; const m = h.mk || {};
@@ -879,6 +882,10 @@ class Game {
       }
     }
     const f = a.fx;
+    if (f && f.arcward && t >= (a.wardT2 || 0)) {
+      a.wardT2 = t + 90; a.mrBuf = { v: 40, until: t + 30 }; const cur = a.sh[1] > t ? a.sh[0] : 0; a.sh = [cur + (150 + a.ap * .6) * this.shRed(a), t + 30]; a.shBrk = null;
+      this.emit({ k: 'ifx', f: 'last', id: a.id, x: r1(a.x), z: r1(a.z) }, a.x, a.z);
+    }
     if (f && f.last && t >= (a.lastT || 0)) {
       a.lastT = t + 90; a.mrBuf = { v: 40, until: t + 30 }; const cur = a.sh[1] > t ? a.sh[0] : 0; a.sh = [cur + (150 + a.ad * 1.0) * this.shRed(a), t + 30]; a.shBrk = null;
       this.emit({ k: 'ifx', f: 'last', id: a.id, x: r1(a.x), z: r1(a.z) }, a.x, a.z);
@@ -957,7 +964,9 @@ class Game {
     if (d > 0 && fx.voidt && e.sh && e.sh[0] > 0 && e.sh[1] > t) { d += e.sh[0] * fx.voidt; e.sh = [0, 0]; tags.push('voidt'); }                                       // Void Prism: VOID TOUCH
     const dealt = d > 0 ? (ab.split ? this.dealDmg(h, e, d / 2, 'p') + this.dealDmg(h, e, d / 2, 'm') : this.dealDmg(h, e, d, ab.ty || 'm')) : 0;   // split = half physical, half magic
     if (dealt > 0 && ab.vamp) { this.heal(h, dealt * ab.vamp * (e.cls === 'h' ? 1 : .33)); }
+    if (dealt > 0 && h.role === 'front' && e.cls === 'h' && t - (h.uhT || 0) >= .33) { h.uhT = t; this.heal(h, h.maxhp * .015); }   // FRONT passive UNBREAKABLE HEAL: spell hits on champions heal 1.5% max HP (max 3x per second; cut by Heal Cut)
     if (dealt > 0 && h.role === 'front' && e.cls === 'h' && t - (h.gritT || 0) > .5) { h.gritT = t; const n = h.grit && h.grit.until > t ? h.grit.n : 0; h.grit = { n: Math.min(5, n + 1), until: t + 6 }; }   // GRIT
+    if (dealt > 0 && h.role === 'mage' && hero0 && t - (h.arcT || 0) > .4) { h.arcT = t; const n = h.arc && h.arc.until > t ? h.arc.n : 0; h.arc = { n: Math.min(5, n + 1), until: t + 5 }; h.mp = Math.min(h.maxmp, h.mp + h.maxmp * .02); }   // MAGE passive ARCANE SURGE: +3% spell damage per stack (max 5), refunds 2% mana
     if (dealt > 0) for (const tg of tags) this.emit({ k: 'ifx', f: tg, id: e.id, x: r1(e.x), z: r1(e.z) }, e.x, e.z);
     if (dealt > 0 && ab.lsAll) { this.lsHeal(h, dealt * (hero0 ? 1 : .33)); this.sfx('siphon', e.x, e.z, h.team, { x2: r1(h.x), z2: r1(h.z) }); }   // Siphon Shot
     if (dealt > 0 && fx.sshield && hero0) { const cur = h.sh[1] > t ? h.sh[0] : 0; h.sh = [Math.min(250, cur + dealt * fx.sshield * this.shRed(h)), t + 3]; this.emit({ k: 'ifx', f: 'sshield', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z); }   // Soulreaper Scythe: SOUL SHIELD
@@ -967,7 +976,7 @@ class Game {
       if (best) { h.chT = t + 1.5; this.dealDmg(h, best, 40 + h.ap * fx.chain, 'm', { noref: 1 }); this.emit({ k: 'ifx', f: 'chain', id: best.id, x: r1(best.x), z: r1(best.z) }, best.x, best.z); }
     }
     if (tag && dealt > 0) this.emit({ k: 'ifx', f: tag, id: e.id, x: r1(e.x), z: r1(e.z) }, e.x, e.z);
-    if (dealt > 0 && fx.vamp) { this.heal(h, dealt * fx.vamp * (e.cls === 'h' ? 1 : .33)); this.emit({ k: 'ifx', f: 'vamp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z); }
+    if (dealt > 0 && fx.vamp) { this.heal(h, dealt * fx.vamp * (h.role === 'front' && h.hp < h.maxhp * .5 ? 1.5 : 1) * (e.cls === 'h' ? 1 : .33)); this.emit({ k: 'ifx', f: 'vamp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z); }
     if (e.hp <= 0 || e.dead) return;
     const hero = e.cls === 'h';
     if (ab.slow && hero) e.slow = [ab.slow[0], t + ab.slow[1]];
