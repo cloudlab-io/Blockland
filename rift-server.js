@@ -41,9 +41,9 @@ const CH = [
 
 // ---- shared spell book (every champion uses the same 12 spells; switch pages to reach them) ----
 const SPELLS = [
-  { n: 'Fireball', ic: '🔥', k: 'line', cd: 4, mp: 40, rng: 26, w: 1.5, spd: 34, dmg: [60, 14], ap: .6, ty: 'm', splash: 3.4, col: 0xff6a1a, d: 'Fiery orb that explodes on impact, hurting nearby foes.', lv: 1 },
+  { n: 'Fireball', ic: '🔥', k: 'line', cd: 4, mp: 40, rng: 26, w: 1.5, spd: 34, dmg: [60, 14], ap: .6, ty: 'm', splash: 5, splashDmg: .85, airburst: 1, col: 0xff6a1a, d: 'Fiery orb that explodes in a 5m area for 85% damage to everything nearby. It also bursts where it lands if it hits nothing, so you can aim at the ground and catch groups.', lv: 1 },
   { n: 'Prism Beam', ic: '🌈', k: 'line', chg: .8, beam: 1, cd: 9, mp: 70, rng: 34, w: 1.7, spd: 150, pierce: 1, endBurst: 4.5, dmg: [90, 20], ap: .8, ty: 'm', col: 0xff7af0, d: 'Piercing beam. Hits everything in a line.', lv: 1 },
-  { n: 'Water Orb', ic: '💧', k: 'line', cd: 3, mp: 28, rng: 24, w: 1.4, spd: 30, dmg: [35, 8], ap: .4, ty: 'm', slow: [40, 2], splash: 3.2, splashSlow: 1, col: 0x4aa8ff, d: 'Soaking orb. Slows its target.', lv: 1 },
+  { n: 'Water Orb', ic: '💧', k: 'line', cd: 3, mp: 28, rng: 24, w: 1.4, spd: 30, dmg: [35, 8], ap: .4, ty: 'm', slow: [40, 2], splash: 4.5, splashDmg: .85, splashSlow: 1, airburst: 1, col: 0x4aa8ff, d: 'Soaking orb that bursts in a 4.5m area, damaging and slowing everything nearby (85% damage to the others). It also bursts where it lands if it hits nothing.', lv: 1 },
   { n: 'Arcane Trap', ic: '🪤', k: 'trap', cd: 10, mp: 50, rng: 24, r: 3.4, arm: 1, life: 30, dmg: [45, 10], ap: .4, ty: 'm', root: 2, col: 0xc070ff, d: 'Hidden rune. Roots the first foe who steps on it.', lv: 1 },
   { n: 'Thunder', ic: '⚡', k: 'circle', cd: 8, mp: 60, rng: 30, r: 4.5, delay: 1, echo: .45, dmg: [85, 18], ap: .7, ty: 'm', stun: .4, col: 0xfff060, d: 'Lightning strikes a chosen spot after a short delay.', lv: 1 },
   { n: 'Frost Shards', ic: '❄️', k: 'line', cd: 6, mp: 46, rng: 22, w: .9, spd: 42, cnt: 3, spread: .13, splash: 2.2, dmg: [26, 6], ap: .3, ty: 'm', slow: [25, 1.5], col: 0xbdf0ff, d: 'A fan of three icy shards.', lv: 1 },
@@ -1174,11 +1174,17 @@ class Game {
           if (p.ab.aoe) { for (const e of this.foes(p.team)) if (!e.kind && e !== hit && hyp(e.x - hit.x, e.z - hit.z) < p.ab.aoe + (e.rad || .8)) { this.dealDmg(p.o, e, p.dmg * .5, 'm'); if (e.cls === 'h') e.stun = Math.max(e.stun || 0, this.t + .8); } this.emit({ k: 'ph', x: r1(hit.x), z: r1(hit.z), c: p.col, big: 1, r: p.ab.aoe }, hit.x, hit.z); }
           this.pj.splice(i, 1); continue; }
         this.hitEffects(p.o, hit, p.ab, p.dmg, { ox: p.ox, oz: p.oz });
-        if (p.ab.splash) for (const e of this.foes(p.team)) if (!e.kind && e !== hit && hyp(e.x - hit.x, e.z - hit.z) < p.ab.splash + (e.rad || .8)) this.hitEffects(p.o, e, Object.assign({}, p.ab, { slow: p.ab.splashSlow ? p.ab.slow : null, stun: null, kb: p.ab.splashKb ? p.ab.kb : 0 }), p.dmg * .65, { ox: hit.x, oz: hit.z });
+        if (p.ab.splash) for (const e of this.foes(p.team)) if (!e.kind && e !== hit && hyp(e.x - hit.x, e.z - hit.z) < p.ab.splash + (e.rad || .8)) this.hitEffects(p.o, e, Object.assign({}, p.ab, { slow: p.ab.splashSlow ? p.ab.slow : null, stun: null, kb: p.ab.splashKb ? p.ab.kb : 0 }), p.dmg * (p.ab.splashDmg || .65), { ox: hit.x, oz: hit.z });
         this.emit({ k: 'ph', x: r1(hit.x), z: r1(hit.z), c: p.col, big: p.ab.splash ? 1 : 0, r: p.ab.splash || 0 }, hit.x, hit.z);
         if (!p.ab.pierce) { this.pj.splice(i, 1); continue; }
       }
-      if (p.left <= .01) this.pj.splice(i, 1);
+      if (p.left <= .01) {
+        if (p.ab.airburst && p.ab.splash) {   // Fireball / Water Orb: burst where it lands when nothing was hit
+          for (const e of this.foes(p.team)) if (!e.kind && !p.hit.has(e.id) && hyp(e.x - p.x, e.z - p.z) < p.ab.splash + (e.rad || .8)) this.hitEffects(p.o, e, Object.assign({}, p.ab, { stun: null, kb: 0 }), p.dmg * (p.ab.splashDmg || .65), { ox: p.x, oz: p.z });
+          this.emit({ k: 'ph', x: r1(p.x), z: r1(p.z), c: p.col, big: 1, r: p.ab.splash }, p.x, p.z);
+        }
+        this.pj.splice(i, 1);
+      }
     }
   }
   tickTraps(dt) {
