@@ -262,6 +262,8 @@ const MON = {   // name: [hp, dmg, range, rate, radius, speed, gold, xp, buff]
   gromp: [1700, 60, 3.5, 1.5, 1.6, 4, 80, 110], wolfB: [1300, 45, 3, 1.2, 1.3, 5, 55, 80], wolf: [600, 20, 2.5, 1.1, .9, 5, 25, 40],
   raptorB: [1100, 40, 3, 1.1, 1.2, 5.5, 40, 70], raptor: [450, 16, 2.5, 1, .8, 5.5, 20, 30],
   krugB: [1800, 55, 3.5, 1.5, 1.7, 3.8, 60, 80], krug: [700, 22, 3, 1.3, 1.1, 3.8, 30, 45],
+  wispB: [1400, 38, 6, 1.1, 1.1, 5.5, 60, 90, 'swift'], wisp: [450, 16, 5, 1, .7, 5.5, 20, 35],      // Wisp Grove: ranged sprites, buff = SWIFT
+  golemB: [2100, 58, 3.5, 1.5, 1.7, 3.8, 75, 120, 'vigor'], golem: [800, 24, 3, 1.3, 1.1, 3.8, 28, 45], // Stone Golems, buff = VIGOR
   dragon: [5000, 85, 8, 1.8, 3, 4, 100, 300, 'dragon'], drovalt: [9500, 125, 9, 2, 4, 4, 300, 600, 'drovalt'],
 };
 const CAMP_COMP = {
@@ -269,9 +271,11 @@ const CAMP_COMP = {
   gromp: [['gromp', 0, 0]], wolves: [['wolfB', 0, 0], ['wolf', 3, 2], ['wolf', -3, 2]],
   raptors: [['raptorB', 0, 0], ['raptor', 3, 2], ['raptor', -3, 2], ['raptor', 0, 4]], krugs: [['krugB', 0, 0], ['krug', 3, 2]],
   dragon: [['dragon', 0, 0]], drovalt: [['drovalt', 0, 0]],
+  sprites: [['wispB', 0, 0], ['wisp', 3, 2], ['wisp', -3, 2], ['wisp', 0, 4]], golems: [['golemB', 0, 0], ['golem', 3, 2], ['golem', -3, 2]],
 };
-const CAMP_RESP = { blue: 300, red: 300, gromp: 100, wolves: 100, raptors: 100, krugs: 100, dragon: 240, drovalt: 300 };
-const CAMP_FIRST = { blue: 20, red: 20, gromp: 20, wolves: 20, raptors: 20, krugs: 20, dragon: 150, drovalt: 360 };
+const MINI_BUFF_S = 30, MINI_RESP_S = 90;   // SWIFT / VIGOR last 30s; the new camps come back 90s after they are cleared
+const CAMP_RESP = { blue: 300, red: 300, gromp: 100, wolves: 100, raptors: 100, krugs: 100, dragon: 240, drovalt: 300, sprites: MINI_RESP_S, golems: MINI_RESP_S };
+const CAMP_FIRST = { blue: 20, red: 20, gromp: 20, wolves: 20, raptors: 20, krugs: 20, dragon: 150, drovalt: 360, sprites: 45, golems: 45 };
 // Drovalt Dragon: after it is slain it hovers over the killer's base and flaps its wings 3 times. Each flap sends a curved magic wave across the whole map.
 //   flap 1 (+10s) : enemies (heroes + minions) lose 18% of CURRENT hp + 120
 //   flap 2 (+30s) : allies (heroes + minions) heal 45% of MISSING hp + 200, allied heroes restore 30% of MISSING mana
@@ -454,6 +458,33 @@ const need = l => 200 + 90 * l;
     for (const [px, pz] of imgs) BUSHES.push([Math.round(px), Math.round(pz), r, 3]);
   }
 })();
+// ---- extra jungle camps: two new camp kinds, each placed 4x (point / mirror symmetric) in CLEAR jungle: away from the river, lanes, bases, rocks, trees / stones / bushes and other camps ----
+(function buildExtraCamps() {
+  let a = 918273; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))], placed = [];
+  const okAt = (px, pz, rl) => {
+    if (Math.abs(px) > 128 || Math.abs(pz) > 128) return false;
+    if (riverGap(px, pz) < 20 - rl) return false;                                                    // never near the river
+    for (const n of NEX) if (hyp(px - n[0], pz - n[1]) < 55) return false;
+    for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + 14 - rl) return false;
+    for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < 24 - rl) return false;
+    for (const b of BUSHES) if (hyp(px - b[0], pz - b[1]) < b[2] + 9 - rl) return false;            // trees, stone groves, reeds: not reduced or overlapped
+    for (const r of ROCKS) if (hyp(px - r[0], pz - r[1]) < r[2] + 8 - rl) return false;
+    for (let k = 0; k < 8; k++) if (blockedAt(px + Math.cos(k * .785) * 7, pz + Math.sin(k * .785) * 7)) return false;
+    return !blockedAt(px, pz);
+  };
+  for (const kind of ['sprites', 'golems']) {
+    let done = false;
+    for (let rl = 0; rl <= 6 && !done; rl += 3) for (let tries = 0; tries < 30000 && !done; tries++) {
+      const x = (rn() * 2 - 1) * 125, z = (rn() * 2 - 1) * 125; if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18) continue;
+      const imgs = mk.map(f => f([x, z]).map(v => Math.round(v * 10) / 10));
+      if (!imgs.every(([px, pz]) => okAt(px, pz, rl))) continue;
+      if (imgs.some(([px, pz]) => placed.some(q => hyp(px - q[0], pz - q[1]) < 28))) continue;
+      for (const [px, pz] of imgs) { CAMPS.push([kind, px, pz]); placed.push([px, pz]); }
+      done = true; console.log('extra camp', kind, imgs.map(p => p.join(',')).join(' | '));
+    }
+    if (!done) console.log('extra camp NOT placed:', kind);
+  }
+})();
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
 const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
@@ -489,7 +520,7 @@ class Game {
     return h;
   }
   resetHero(h) {
-    Object.assign(h, { lvl: +process.env.START_LVL || 1, xp: 0, gold: 500 + Math.min(2500, Math.floor(this.t * 2)), items: [], k: 0, d: 0, a: 0, cs: 0, dead: false, respT: 0, x: 0, z: 0, f: 0, path: [], chase: 0, dir: null, dirT: 0, atkT: 0,
+    Object.assign(h, { lvl: +process.env.START_LVL || 1, xp: 0, gold: 500 + Math.min(2500, Math.floor(this.t * 2)), items: [], k: 0, d: 0, a: 0, cs: 0, dmgH: 0, healed: 0, tk: 0, dead: false, respT: 0, x: 0, z: 0, f: 0, path: [], chase: 0, dir: null, dirT: 0, atkT: 0,
       cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mk: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
     this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp;
     const f = FOUNT[h.team], a = h.slot * 1.26; h.x = f[0] + Math.cos(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12); h.z = f[1] + Math.sin(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12);
@@ -508,7 +539,9 @@ class Game {
     if (h.role === 'late') h.ad += 3 * L + (h.lvl > 10 ? 5 * (h.lvl - 10) : 0);                    // LATE BLOOM passive: scales hard with level
     if (fx.bloom) h.ad += 2 * fx.bloom * h.lvl;                                                  // Skyfall Longbow
     if (fx.m2ap) h.ap += Math.round(h.maxmp * fx.m2ap);   // Archmage Diadem: MANA FLOW
-    h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = c.ms + s.ms; h.hpr = 1.2 + L * .35 + s.hpr; h.mpr = 2.2 + L * .22 + (B.blue > this.t ? 3 : 0);
+    h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = (c.ms + s.ms) * (B.swift > this.t ? 1.25 : 1);   // SWIFT: +25% move speed
+     h.hpr = 1.2 + L * .35 + s.hpr; h.mpr = 2.2 + L * .22 + (B.blue > this.t ? 3 : 0) + (B.vigor > this.t ? h.maxmp * .012 : 0);   // VIGOR: +1.5% max HP and +1.2% max mana per second
+    if (B.vigor > this.t) h.hpr += h.maxhp * .015;
     if (h.role === 'support') { h.maxhp = Math.round(h.maxhp * 1.3); h.ar += 14 + L * 1.6; h.mr += 14 + L * 1.6; h.hpr += 1.8; }   // supports are sturdier: +30% HP, extra armor / magic resist, faster regen
     if (h.role === 'mage') { h.maxhp = Math.round(h.maxhp * 1.15); h.mr += 6 + L * 1; h.ar += 4 + L * .8; h.mpr += 1.6 + L * .2; }   // MAGE passive ARCANE RESERVE: +15% HP, a little armor / MR, faster mana regen
     if (h.role === 'front') { h.maxhp = Math.round(h.maxhp * 1.25); h.ar += 8 + L * 1.4; h.mr += 8 + L * 1.4; h.hpr += 1.5; h.mpr += 1.2 + L * .2; }   // FRONT passive UNBREAKABLE: +25% HP, extra armor / MR, regen
@@ -589,6 +622,7 @@ class Game {
     if (src && src.cls === 'h' && tgt.sl && tgt.sl.until > this.t && tgt.sl.team === src.team && ty !== 't' && this.t - (src.slT || 0) > .35) {      // SOUL LINK: allies who hit a marked enemy heal
       src.slT = this.t; const by = tgt.sl.by, bf = by.fx || {}; this.heal(src, (5 + by.lvl * 2 + .10 * by.ap) * (1 + (bf.hpw || 0)) * (1 + (bf.slink || 0)));
     }
+    if (src && src.cls === 'h' && tgt.cls === 'h') src.dmgH = (src.dmgH || 0) + Math.min(amt, Math.max(0, tgt.hp));   // stats: damage dealt to champions
     tgt.hp -= amt;
     if (tgt.cls === 'h' && tgt.hp > 0 && tgt.hp < tgt.maxhp * .35) this.lowHp(tgt);   // 35% HP triggers: Lifeline Reliquary / Lastlight Longbow
     if (tgt.cls === 'j' && src && src.cls === 'h') { tgt.hit = this.t; if (!tgt.back) { tgt.tg = src.id; for (const o of tgt.camp.mons) if (!o.tg) o.tg = src.id; } }   // FIX: aggro on being hit
@@ -620,11 +654,11 @@ class Game {
     if (u.cls === 'h') return this.killHero(u, src);
     const killer = src && src.cls === 'h' ? src : null, st = src ? src.team : -1;
     if (u.kind) {    // building
-      u.alive = false; u.hp = 0; const team = 1 - u.team;
+      u.alive = false; u.hp = 0; const team = 1 - u.team; if (killer && u.kind === 't') killer.tk = (killer.tk || 0) + 1;
       this.emit({ k: 'bd', id: u.id, kind: u.kind, team: u.team, lane: u.lane }, null, null);
       for (const h of this.heroes) if (h.team === team) { if (h === killer) this.give(h, u.kind === 't' ? 250 : 50, u.x, u.z); else this.give(h, u.kind === 't' ? 70 : 20, u.x, u.z); }
       if (u.kind === 'i') u.respT = 240;
-      if (u.kind === 'n') { this.phase = 'end'; this.winner = team; this.endT = 22; this.ann('end', { w: team }); this.sendScore(); }
+      if (u.kind === 'n') { this.phase = 'end'; this.winner = team; this.endT = 0; this.emit({ k: 'fin', w: team, nt: u.team, x: r1(u.x), z: r1(u.z), all: 1 }); this.sendScore(); }
       return;
     }
     if (u.cls === 'm') {      // minion
@@ -638,7 +672,7 @@ class Game {
       if (killer) { killer.cs++; this.give(killer, d[6], u.x, u.z); this.addXp(killer, d[7]); }
       const buff = d[8];
       if (buff && killer) {
-        if (buff === 'blue' || buff === 'red') { killer.buffs[buff] = this.t + 120; killer.dirty = true; this.emit({ k: 'buff', id: killer.id, b: buff }, killer.x, killer.z, killer.team); }
+        if (buff === 'blue' || buff === 'red' || buff === 'swift' || buff === 'vigor') { killer.buffs[buff] = this.t + (buff === 'swift' || buff === 'vigor' ? MINI_BUFF_S : 120); killer.dirty = true; this.emit({ k: 'buff', id: killer.id, b: buff }, killer.x, killer.z, killer.team); }
         if (buff === 'dragon') { this.drag[st] = Math.min(4, this.drag[st] + 1); for (const h of this.heroes) { if (h.team === st) { h.dirty = true; if (h !== killer) this.give(h, 50, u.x, u.z); } } this.ann('dragon', { w: st, n: this.drag[st] }); }
         if (buff === 'drovalt') { for (const h of this.heroes) if (h.team === st && h !== killer) this.give(h, 150, u.x, u.z); this.startDrovalt(st); }
       }
@@ -950,7 +984,7 @@ class Game {
     if (by && by.fx && by.fx.hshield && a.cls === 'h' && by.team === a.team && raw > 0) {   // Aegisbloom Censer: BLOOM SHIELD - healed allies gain a shield from the FULL heal (ignores Heal Cut)
       const cur = a.sh[1] > this.t ? a.sh[0] : 0; a.sh = [Math.min(by.fx.hshield * 400, cur + raw * by.fx.hshield * this.shRed(a)), this.t + 4];
     }
-    v = Math.min(v, a.maxhp - a.hp); if (v <= 0) return; a.hp += v; this.emit({ k: 'hl', id: a.id, v: Math.round(v), x: r1(a.x), z: r1(a.z) }, a.x, a.z, a.team); }
+    v = Math.min(v, a.maxhp - a.hp); if (v <= 0) return; a.hp += v; { const hr = by && by.cls === 'h' ? by : a; if (hr.cls === 'h') hr.healed = (hr.healed || 0) + v; } this.emit({ k: 'hl', id: a.id, v: Math.round(v), x: r1(a.x), z: r1(a.z) }, a.x, a.z, a.team); }
   applyArea(h, x, z, ab, dmg) {
     if (!ab.dmg) return;
     for (const e of this.foes(h.team)) if (e.kind ? hyp(e.x - x, e.z - z) < ab.r + e.r : hyp(e.x - x, e.z - z) < ab.r + (e.rad || .8)) this.hitEffects(h, e, ab, dmg, { ox: x, oz: z });
@@ -1016,7 +1050,7 @@ class Game {
   }
   // ---------- main tick ----------
   tick(dt) {
-        this.tk++; this.clk += dt; if (this.phase === 'end') { this.endT -= dt; if (this.endT <= 0) this.reset(); this.flushHeroes(dt); return; }
+        this.tk++; this.clk += dt; if (this.phase === 'end') return;   // match is over: everything is paused until the players go back Home
     if (this.phase === 'lobby') { this.pre -= dt; if (this.pre <= 0) { this.phase = 'play'; this.ann('start'); } for (const h of this.heroes) { if (!h.bot) this.tickHero(h, dt); else if (!h.dead) this.regenBase(h, dt); } return; }
     this.t += dt; const t = this.t;
     this.prepVision();
@@ -1101,7 +1135,7 @@ class Game {
     const gwk = h.gw && h.gw.until > t ? 1 - h.gw.v : 1; h.hp = Math.min(h.maxhp, h.hp + h.hpr * dt * gwk); h.mp = Math.min(h.maxmp, h.mp + h.mpr * dt);
     if (h.pot > t) h.hp = Math.min(h.maxhp, h.hp + 120 / 6 * dt * gwk);
     this.regenBase(h, dt);
-    for (const b of ['blue', 'red', 'dv']) if (h.buffs[b] && h.buffs[b] <= t) { delete h.buffs[b]; h.dirty = true; }
+    for (const b of ['blue', 'red', 'dv', 'swift', 'vigor']) if (h.buffs[b] && h.buffs[b] <= t) { delete h.buffs[b]; h.dirty = true; }
     if (h.rc > 0) { h.rc -= dt; if (h.rc <= 0) { h.rc = 0; const f = FOUNT[h.team]; this.emit({ k: 'tp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); h.x = f[0] + rnd(-3, 3); h.z = f[1] + rnd(-3, 3); h.path = []; h.chase = 0; this.emit({ k: 'tp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } }
     if (h.bot) this.botAI(h, dt);
     h.atkT = Math.max(0, h.atkT - dt);
@@ -1265,7 +1299,7 @@ class Game {
     }
     b.tg = tg ? tg.id : 0;
     if (tg && b.atkT <= 0) {
-      b.atkT = 1.15; b.stk = Math.min(3, b.stk + 1); const dm = b.dmg * (tg.cls === 'h' ? 1 + .3 * (b.stk - 1) : tg.cls === 'm' ? (tg.kd === 2 ? (b.lane === 'nex' ? 1.2 : .6) : (b.lane === 'nex' ? 2.8 : 1.5)) : 1) * (1 + this.t / 2400), tgt = tg;
+      b.atkT = 1.15; b.stk = Math.min(3, b.stk + 1); const dm = b.dmg * (tg.cls === 'h' ? 1 + .3 * (b.stk - 1) : tg.cls === 'm' ? (b.lane === 'nex' ? 190 / b.dmg : tg.kd === 2 ? .6 : 1.5) : 1) * (1 + this.t / 2400), tgt = tg;
       this.emit({ k: 'tat', a: b.id, b: tg.id, s: b.stk, tm: b.team, x: r1(b.x), z: r1(b.z), tx: r1(tg.x), tz: r1(tg.z) }, b.x, b.z, b.team);
       this.q.push({ t: this.t + hyp(tg.x - b.x, tg.z - b.z) / 40, fn: () => { if (tgt.hp > 0 && !tgt.dead && b.alive) this.dealDmg(b, tgt, dm, 'p'); } });
     }
@@ -1347,14 +1381,14 @@ class Game {
     this.bc = (this.bc || 0) + 1; if (this.bc % 20 === 0) this.sendScore(false);
   }
   sendScore(final) {
-    const rows = this.heroes.map(h => [h.id, h.name, h.team, h.ch, h.lvl, h.k, h.d, h.a, h.cs, h.items.slice(), Math.round(h.gold)]);
+    const rows = this.heroes.map(h => [h.id, h.name, h.team, h.ch, h.lvl, h.k, h.d, h.a, h.cs, h.items.slice(), Math.round(h.gold), Math.round(h.dmgH || 0), Math.round(h.healed || 0), h.tk || 0]);
     for (const p of this.players.values()) this.to(p, { t: 'ro', rows, final: final === false ? 0 : this.phase === 'end' ? 1 : 0, w: this.winner, T: r1(this.t) });
   }
 }
 
 // ============================================================ server
 const games = new Map(); let gid = 1, pid = 1;
-const assign = () => { for (const g of games.values()) if (g.heroes.filter(h => h.p).length < MAXH) return g; const g = new Game(gid++); games.set(g.id, g); console.log('Created rift game', g.id); return g; };
+const assign = () => { for (const g of games.values()) if (g.phase !== 'end' && g.heroes.filter(h => h.p).length < MAXH) return g; const g = new Game(gid++); games.set(g.id, g); console.log('Created rift game', g.id); return g; };
 const findSid = sid => { if (!sid) return null; for (const g of games.values()) for (const p of g.players.values()) if (p.sid === sid) return { g, p }; return null; };
 const server = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/plain' }); let pl = 0; for (const g of games.values()) pl += g.players.size; r.end('Rift Arena server running. Games: ' + games.size + ' players: ' + pl); });
 // Snapshots are repetitive JSON and compress ~4-6x. threshold skips tiny messages, level 1 keeps CPU low on free tiers.
@@ -1368,13 +1402,14 @@ wss.on('connection', (ws, req) => {
   const ex = findSid(sid);
   const hello = (resumed) => ws.send(JSON.stringify({ t: 'hi', id: p.hero.id, team: p.hero.team, ch: p.hero.ch, rl: p.hero.role || 'mage', room: game.id, resumed, map: MAP_MSG, blds: game.blds.map(b => [b.id, b.kind, b.team, b.lane, b.tier, b.x, b.z, b.maxhp, b.r]), T: r1(game.t), ph: game.phase }));
   ws.send(DEFS_MSG.replace('{', '{"t":"defs",'));
-  if (ex) { game = ex.g; p = ex.p; clearTimeout(p.leaveT); const old = p.ws; p.ws = ws; if (old && old !== ws) { old.replaced = true; try { old.terminate(); } catch {} } hello(true); }
+  if (ex) { game = ex.g; p = ex.p; clearTimeout(p.leaveT); const old = p.ws; p.ws = ws; if (old && old !== ws) { old.replaced = true; try { old.terminate(); } catch {} } hello(true); if (game.phase === 'end') game.sendScore(); }
   ws.on('message', d => {
     const now = Date.now(); ws.tok = Math.min(120, ws.tok + (now - ws.lt) / 1000 * 80); ws.lt = now; if (ws.tok < 1) return; ws.tok--; ws.isAlive = true;
     let m; try { m = JSON.parse(d); } catch { return; } if (!m || typeof m !== 'object') return;
     if (m.t === 'pg') { try { ws.send(JSON.stringify({ t: 'pg', c: m.c })); } catch (e) {} return; }
     if (p && !(m.t === 'dir' && !m.x && !m.z)) p.lastIn = now; // pings and neutral joystick repeats do not count as activity
     if (p && p.ws !== ws) return;
+    if (m.t === 'leave' && p) { clearTimeout(p.leaveT); try { game.dropHuman(p); } catch (e) {} p = null; try { ws.close(); } catch (e) {} return; }   // player went back Home
     if (m.t === 'j' && !p) {
       game = assign(); p = { id: pid++, sid, ws, hero: null }; const name = String(m.n || 'Player').replace(/[<>&]/g, '').slice(0, 16) || 'Player';
       const h = game.addHuman(p, name, clamp(m.c | 0, 0, CH.length - 1), String(m.r || 'mage')); if (!h) { ws.send(JSON.stringify({ t: 'full' })); p = null; return; }
