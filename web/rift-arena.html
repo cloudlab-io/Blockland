@@ -611,8 +611,8 @@ function buildWorld(blds){
   const mts=[];for(let i=0;i<46;i++){const a=i/46*6.283+rnd()*.1,sz=26+rnd()*30,ca=Math.cos(a),sa=Math.sin(a),k=(175+sz)/Math.max(Math.abs(ca),Math.abs(sa));mts.push({x:ca*k,z:sa*k,s:sz,c:[0x6a5a8a,0x5a6a8a,0x7a6a5a,0x4a7a6a][i%4]})}
   world.add(inst(G.cone,MB(0xffffff,{flatShading:true}),mts,(m,d)=>{d.position.set(m.x,m.s*.55,m.z);d.scale.set(m.s*.9,m.s*1.1,m.s*.9);d.rotation.set(0,m.x,0);return m.c}));
   world.add(inst(G.cone,MB(0xf4f8ff),mts,(m,d)=>{d.position.set(m.x,m.s*1.0,m.z);d.scale.set(m.s*.36,m.s*.42,m.s*.36);d.rotation.set(0,m.x,0)}));
-  // bushes (stealth grass)
-  for(const b of MAP.bushes){if(b[3])continue;const g=new THREE.Group();for(let i=0;i<11;i++){const a=i*2.4,rr2=b[2]*(.2+.7*((i*37%10)/10));g.add(mesh(G.sph,MB(i%2?0x2f9a3a:0x45b850,{transparent:true,opacity:.93}),b[2]*.42,b[2]*.34,b[2]*.42,Math.cos(a)*rr2,b[2]*.3,Math.sin(a)*rr2))}
+  // bushes (stealth grass): recorded here, built as a few instanced meshes by coverBatch() once the terrain exists
+  window.__BUSHL=[];for(const b of MAP.bushes){if(b[3])continue;window.__BUSHL.push(b);continue;const g=new THREE.Group();for(let i=0;i<11;i++){const a=i*2.4,rr2=b[2]*(.2+.7*((i*37%10)/10));g.add(mesh(G.sph,MB(i%2?0x2f9a3a:0x45b850,{transparent:true,opacity:.93}),b[2]*.42,b[2]*.34,b[2]*.42,Math.cos(a)*rr2,b[2]*.3,Math.sin(a)*rr2))}
     for(let i=0;i<5;i++){const a=i*1.3;g.add(mesh(G.sph,MBB([0xff8ac8,0xffe45a,0xffffff][i%3]),.18,.18,.18,Math.cos(a)*b[2]*.5,b[2]*.55,Math.sin(a)*b[2]*.5))}g.position.set(b[0],0,b[1]);world.add(g)}
   // jungle camps: ritual circles with standing stones
   for(const c of MAP.camps){const big=c[0]==='drovalt'||c[0]==='dragon',col=c[0]==='drovalt'?0x9a4aff:c[0]==='dragon'?0xff7a2a:c[0]==='blue'?0x3a8cff:c[0]==='red'?0xff4a3a:c[0]==='sprites'?0x40ffc8:c[0]==='golems'?0xe0a050:0xd8c070,R0=big?10:5.5,RS=big?.001:R0;
@@ -688,10 +688,14 @@ function mkMon(t){const g=new THREE.Group(),s=MSZ[t]||1,c=MCOL[t]||0x888888;
 function getEnt(kind,id,mk){let e=ent[kind][id];if(!e){const g=mk();entG.add(g);e={g,x:null,z:null,tx:0,tz:0,f:0,tf:0,seen:0};ent[kind][id]=e}return e}
 // ---------- fx ----------
 const fx=[];const partMats={};
+// ---- effect pool: puff particles, ring and disc effects reuse their mesh + material instead of allocating new ones every burst (no per-burst GC, same look) ----
+const FXP={puff:[],ring:[],disc:[]},FXPMAX={puff:900,ring:150,disc:150};
+function fxAcq(k){let m=FXP[k].pop();if(!m){const mt=k==='puff'?new THREE.MeshBasicMaterial({transparent:true,depthWrite:false}):k==='ring'?new THREE.MeshBasicMaterial({transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}):new THREE.MeshBasicMaterial({transparent:true,depthWrite:false});mt.userData.shared=1;m=new THREE.Mesh(k==='puff'?G.sph:k==='ring'?G.ring:G.disc,mt);m.userData.pk=k}m.visible=true;m.rotation.set(0,0,0);return m}
+function fxRel(m){const k=m.userData&&m.userData.pk;if(!k)return;fxG.remove(m);if(FXP[k].length<FXPMAX[k])FXP[k].push(m);else m.material.dispose()}
 function pmat(c){return partMats[c]||(partMats[c]=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:1,depthWrite:false}))}
-function ringFx(x,z,r,col,life=.6,y=.4,grow=1){const m=mesh(G.ring,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}),.1,.1,1);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);fxG.add(m);fx.push({m,t:0,life,upd:p=>{const s=r*(grow?(.2+.8*Math.sin(p*Math.PI/2)):1);m.scale.set(s,s,1);m.material.opacity=.9*(1-p)}})}
-function discFx(x,z,r,col,life=.5,op=.5){const m=mesh(G.disc,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}),r,r,1);m.rotation.x=-Math.PI/2;m.position.set(x,.3,z);fxG.add(m);fx.push({m,t:0,life,upd:p=>{m.material.opacity=op*(1-p)}})}
-function puff(x,y,z,col,n=10,spd=6,life=.6,size=.25,up=1){n=Math.max(1,Math.round(n*(window.QF||1)));size*=1.3;for(let i=0;i<n;i++){const m=mesh(G.sph,new THREE.MeshBasicMaterial({color:col,transparent:true,depthWrite:false}),size,size,size,x,y,z);fxG.add(m);const a=Math.random()*6.28,s=spd*(.3+Math.random()*.7),vy=(Math.random()*.8+.2)*spd*up,vx=Math.cos(a)*s,vz=Math.sin(a)*s,l=life*(.6+Math.random()*.6);fx.push({m,t:0,life:l,upd:p=>{m.position.x+=vx*.016;m.position.z+=vz*.016;m.position.y+=(vy-p*vy*2)*.016;m.material.opacity=1-p;const k=size*(1-p*.6);m.scale.set(k,k,k)}})}}
+function ringFx(x,z,r,col,life=.6,y=.4,grow=1){const m=fxAcq('ring');m.material.color.set(col);m.material.opacity=.9;m.scale.set(.1,.1,1);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);fxG.add(m);fx.push({m,t:0,life,upd:p=>{const s=r*(grow?(.2+.8*Math.sin(p*Math.PI/2)):1);m.scale.set(s,s,1);m.material.opacity=.9*(1-p)},done:()=>fxRel(m)})}
+function discFx(x,z,r,col,life=.5,op=.5){const m=fxAcq('disc');m.material.color.set(col);m.material.opacity=op;m.scale.set(r,r,1);m.rotation.x=-Math.PI/2;m.position.set(x,.3,z);fxG.add(m);fx.push({m,t:0,life,upd:p=>{m.material.opacity=op*(1-p)},done:()=>fxRel(m)})}
+function puff(x,y,z,col,n=10,spd=6,life=.6,size=.25,up=1){n=Math.max(1,Math.round(n*(window.QF||1)));size*=1.3;for(let i=0;i<n;i++){const m=fxAcq('puff');m.material.color.set(col);m.material.opacity=1;m.scale.set(size,size,size);m.position.set(x,y,z);fxG.add(m);const a=Math.random()*6.28,s=spd*(.3+Math.random()*.7),vy=(Math.random()*.8+.2)*spd*up,vx=Math.cos(a)*s,vz=Math.sin(a)*s,l=life*(.6+Math.random()*.6);fx.push({m,t:0,life:l,upd:p=>{m.position.x+=vx*.016;m.position.z+=vz*.016;m.position.y+=(vy-p*vy*2)*.016;m.material.opacity=1-p;const k=size*(1-p*.6);m.scale.set(k,k,k)},done:()=>fxRel(m)})}}
 function pillar(x,z,col,h=30,w=1.2,life=.5){const m=mesh(G.cyl,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false}),w,h,w,x,h/2,z);fxG.add(m);fx.push({m,t:0,life,upd:p=>{m.material.opacity=.9*(1-p);m.scale.x=m.scale.z=w*(1+p*1.4)}})}
 function beam(x1,y1,z1,x2,y2,z2,col,life=.18,w=.12){const dx=x2-x1,dy=y2-y1,dz=z2-z1,L=hyp(dx,dy,dz);const m=mesh(G.cyl,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:1,depthWrite:false}),w,L,w);m.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx,dy,dz).normalize());fxG.add(m);fx.push({m,t:0,life,upd:p=>{m.material.opacity=1-p}})}
 function bolt(x1,y1,z1,x2,y2,z2,col,spd=22,size=.3,trail=true){const m=mesh(G.sph,MBB(col),size,size,size,x1,y1,z1);fxG.add(m);const L=hyp(x2-x1,y2-y1,z2-z1),life=Math.max(.05,L/spd);fx.push({m,t:0,life,upd:p=>{m.position.set(lerp(x1,x2,p),lerp(y1,y2,p),lerp(z1,z2,p));if(trail&&Math.random()<.6)puff(m.position.x,m.position.y,m.position.z,col,1,.5,.3,size*.7,0)}})}
@@ -763,7 +767,7 @@ function boltFx(x1,y1,z1,x2,y2,z2,col,life=.3){const mk=()=>{const pts=[],n=9,dx
 function chainFx(x1,z1,x2,z2,col){const dx=x2-x1,dz=z2-z1,L=hyp(dx,dz)||1,n=Math.min(36,Math.ceil(L/.8)),g=new THREE.Group(),geo=new THREE.TorusGeometry(.26,.07,5,8),mat=new THREE.MeshBasicMaterial({color:0xb8bcc8,transparent:true}),yaw=-Math.atan2(dz,dx);
   for(let i=0;i<n;i++){const m=new THREE.Mesh(geo,mat),t=(i+.5)/n;m.position.set(x1+dx*t,1.6,z1+dz*t);m.rotation.y=yaw+(i%2?Math.PI/2:0);g.add(m)}fxG.add(g);
   fx.push({m:g,t:0,life:.5,upd:p=>{mat.opacity=1-Math.max(0,(p-.4)/.6)},done:()=>{geo.dispose();mat.dispose()}});puff(x2,1.4,z2,col,10,3,.4,.2);tone(300,.18,'square',.05,120)}
-function updFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const p=Math.min(1,f.t/f.life);f.upd(p);if(p>=1){if(f.done)f.done();fxG.remove(f.m);if(f.m.material&&f.m.material.dispose&&!f.m.material.userData.shared)f.m.material.dispose();fx.splice(i,1)}}if(fx.length>(MOB?220:400)){for(let i=0;i<80;i++){const f=fx.shift();fxG.remove(f.m)}}}
+function updFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const p=Math.min(1,f.t/f.life);f.upd(p);if(p>=1){if(f.done)f.done();fxG.remove(f.m);if(f.m.material&&f.m.material.dispose&&!f.m.material.userData.shared)f.m.material.dispose();fx.splice(i,1)}}if(fx.length>(MOB?220:400)){for(let i=0;i<80;i++){const f=fx.shift();fxG.remove(f.m);fxRel(f.m)}}}
 // ---------- screen helpers ----------
 function toScr(x,y,z){tmpV.set(x,y,z).project(cam);return[(tmpV.x*.5+.5)*innerWidth,(-tmpV.y*.5+.5)*innerHeight,tmpV.z<1]}
 function floatTxt(x,z,t,col='#fff',size=18,y=2.8){const [sx,sy,ok]=toScr(x+(Math.random()-.5)*1.2,y+GY(x,z),z);if(!ok||sx<-50||sx>innerWidth+50)return;const d=document.createElement('div');d.className='fl';d.textContent=t;d.style.cssText+=`left:${sx}px;top:${sy}px;color:${col};font-size:${size}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
@@ -2305,7 +2309,7 @@ function liftWrap(G){const LW=window.__LW=window.__LW||new Set(),_a=G.add.bind(G
 function perfAdapt(){const now=performance.now();if(!T2.pt){T2.pt=now;T2.pf=0;T2.stage=0}T2.pf++;
   if(now-T2.pt<5000)return;const fps=T2.pf/((now-T2.pt)/1000);T2.pt=now;T2.pf=0;
   if(T2.stage===0){T2.stage=1;if(fps<26){try{R.setPixelRatio(1);resize()}catch(e){}}}
-  else if(T2.stage===1){T2.stage=2;if(fps<24){world.children.forEach(o=>{if(o.isInstancedMesh&&o.userData.t2&&!o.userData.rock)o.count=Math.max(1,(o.count*(o.userData.lily?.6:.5))|0)})}}}
+  else if(T2.stage===1){T2.stage=2;if(fps<24){world.children.forEach(o=>{if(o.isInstancedMesh&&o.userData.t2&&!o.userData.rock&&!o.userData.cover&&!o.userData.lily)o.count=Math.max(1,(o.count*.5)|0)})}}}
 function entLift(){if(typeof T2==='undefined'||!T2.ok)return;perfAdapt();
   const nowL=performance.now(),dtL=Math.min(.1,Math.max(.001,(nowL-(T2.lt||nowL))/1000));T2.lt=nowL;const kg=1-Math.exp(-14*dtL);   // frame-rate independent smoothing of the ground height under every unit
   if(window.__LW)for(const w of window.__LW){const o=w.userData.o;if(!o)continue;const a=(o.isGroup&&o.position.x===0&&o.position.z===0&&o.children[0])?o.children[0].position:o.position;w.position.y=0;lfHook(w)}for(const k of['h','m','j','p']){const o=ent[k];if(!o)continue;for(const id in o){const e=o[id];if(e&&e.g&&typeof e.x==='number'&&typeof e.z==='number'){const gt=GY(e.x,e.z);e.gy=(k==='p'||e.gy===undefined||Math.abs(gt-e.gy)>7)?gt:e.gy+(gt-e.gy)*kg;e.g.position.y+=e.gy}}}
@@ -2349,8 +2353,7 @@ function heroAnim(dt){entLift();monAnim(dt);for(const id in ent.h){const e=ent.h
 
 // hiding groves from the server (MAP.bushes entries with a 4th value: 1 = trees, 2 = stones)
 function groves(){const B=(MAP.bushes||[]).filter(b=>b[3]);if(!B.length)return;const d=new THREE.Object3D(),cl=new THREE.Color();let rs=7;const rnd2=()=>(rs=(rs*16807)%2147483647)/2147483647;
-  const T=[],R=[];for(const[bx,bz,r,ty]of B){const g=mesh(G.disc,new THREE.MeshBasicMaterial({color:ty===2?0x6a5a48:ty===4?0x1f7a5a:0x0e4a22,transparent:true,opacity:.3,depthWrite:false}),r+1.2,r+1.2,1);g.rotation.x=-Math.PI/2;g.position.set(bx,.22,bz);world.add(g);
-    const rg=mesh(G.ring,new THREE.MeshBasicMaterial({color:ty===2?0xc8b890:0x7aff9a,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}),r+1.2,r+1.2,1);rg.rotation.x=-Math.PI/2;rg.position.set(bx,.24,bz);world.add(rg);
+  window.__COVER=[];const T=[],R=[];for(const[bx,bz,r,ty]of B){window.__COVER.push([bx,bz,r,ty]);
     const nT=Math.round(r*r*(ty===2?.08:.17)),nR=ty===2?Math.round(r*1.3):Math.round(r*.3);
     for(let i=0;i<nT;i++){const a=rnd2()*6.283,rr=Math.sqrt(rnd2())*(r-.5);T.push([bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.7+rnd2()*1.6,bx-bz>0])}
     for(let i=0;i<nR;i++){const a=rnd2()*6.283,rr=Math.sqrt(rnd2())*(r-1);R.push([bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.4+rnd2()*2.2,rnd2()*6])}}
@@ -6224,11 +6227,11 @@ function groveDress(){
   for(const[bx,bz,r,ty]of B){
     if(ty===3)tree(bx,bz,2.3+q()*.4);
     else if(ty===4){const n=Math.max(8,Math.round(r*r*1.6));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-.8);Lr.push([bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.7+q()*1.5])}}
-    else if(ty===1){const n=Math.max(4,Math.round(r*r*.085));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-1.6);tree(bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.9+q()*.8)}}
+    else if(ty===1){const n=Math.max(7,Math.round(r*r*.16));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-1.6);tree(bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.9+q()*.8)}}
     else{const n=Math.max(6,Math.round(r*1.5));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-1.4);Rk.push([bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.1+q()*1.3])}}}
-  if(T.length)buildTrees(T,3.1).forEach(m=>{m.userData.t2=1;liftInst(m);world.add(m)});
+  if(T.length)buildTrees(T,3.1).forEach(m=>{m.userData.t2=1;m.userData.cover=1;liftInst(m);world.add(m)});
   if(Rk.length)buildRocks(Rk).forEach(m=>{m.userData.t2=1;m.userData.rock=1;liftInst(m);world.add(m)});
-  if(Lr.length){const im=new THREE.InstancedMesh(G.cone,new THREE.MeshLambertMaterial({color:0x58b45a}),Lr.length),o=new THREE.Object3D();Lr.forEach((p,i)=>{o.position.set(p[0],-3.5+p[2]*.5,p[1]);o.scale.set(.2,p[2],.2);o.rotation.set((q()-.5)*.3,q()*6.28,(q()-.5)*.3);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.frustumCulled=false;im.userData.t2=1;world.add(im)}
+  if(Lr.length){const im=new THREE.InstancedMesh(G.cone,new THREE.MeshLambertMaterial({color:0x58b45a}),Lr.length),o=new THREE.Object3D();Lr.forEach((p,i)=>{o.position.set(p[0],-3.5+p[2]*.5,p[1]);o.scale.set(.2,p[2],.2);o.rotation.set((q()-.5)*.3,q()*6.28,(q()-.5)*.3);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.frustumCulled=false;im.userData.t2=1;im.userData.cover=1;world.add(im)}
 }
 // 2) Drovalt Dragon: hovers over the killer's base, flaps 3 times; each flap sends a curved magic wave across the whole map.
 const DV_SPEED=62,DV_COL={1:{hex:0xc04aff,css:'#d070ff'},2:{hex:0x4aff9a,css:'#5affa8'},3:{hex:0xff3a2a,css:'#ff6a4a'}};
@@ -6298,7 +6301,27 @@ const __dfmV9=drawFogAndMap;drawFogAndMap=function(){__dfmV9();try{drawDvMM()}ca
 // 3) stealth HUD chip: shows whether you are hidden in a grove or currently revealed by a spell/attack
 (function(){const c=document.createElement('div');c.id='hidchip';c.style.cssText='position:fixed;left:50%;top:90px;transform:translateX(-50%);padding:5px 14px;border-radius:14px;font:700 13px system-ui,sans-serif;letter-spacing:.04em;color:#fff;background:rgba(10,40,20,.8);border:1px solid #5aff9a;display:none;z-index:6;pointer-events:none';document.body.appendChild(c);
   const uh=updateHUD;updateHUD=function(){uh();try{const h=me&&me.hd;if(h===1){c.textContent='🌿 HIDDEN - nobody can see you unless a spell hits or an enemy enters your cover';c.style.borderColor='#5aff9a';c.style.display='block'}else if(h===2){c.textContent='👁 REVEALED - a spell hit or an enemy in your cover exposed you';c.style.borderColor='#ff6a5a';c.style.display='block'}else c.style.display='none'}catch(e){}}})();
-const __bwV9=buildWorld;buildWorld=function(b){try{dvReset()}catch(e){}__bwV9(b);ANIM.push(dvTick);try{groveDress()}catch(e){console.error('groveDress',e)}};
+
+// ---- batching: ~120 cover discs + rings and ~17 bushes (about 500 draw calls) become 10 instanced meshes. Built after terrain2 so they sit on the real ground height. ----
+function coverBatch(){
+  const C=window.__COVER||[],Bs=window.__BUSHL||[],o=new THREE.Object3D(),hs=(x,z)=>{const v=Math.sin(x*12.9898+z*78.233)*43758.5453;return v-Math.floor(v)};
+  const mk=(geo,mat,list,ro)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((d,i)=>{o.position.set(d[0],d[1],d[2]);o.rotation.set(d[3],d[4],0);o.scale.set(d[5],d[6],d[7]);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.userData.cover=1;if(ro)im.renderOrder=ro;world.add(im);return im};
+  // cover discs (renderOrder 1) and rings (renderOrder 2, always drawn over their disc), one mesh per colour
+  const dg={},rg={};
+  for(const[bx,bz,r,ty]of C){const hy=Math.max(HF(bx,bz),-3.1),sc=r+1.2;
+    (dg[ty===2?0x6a5a48:ty===4?0x1f7a5a:0x0e4a22]=dg[ty===2?0x6a5a48:ty===4?0x1f7a5a:0x0e4a22]||[]).push([bx,.22+hy,bz,-Math.PI/2,0,sc,sc,1]);
+    (rg[ty===2?0xc8b890:0x7aff9a]=rg[ty===2?0xc8b890:0x7aff9a]||[]).push([bx,.24+hy,bz,-Math.PI/2,0,sc,sc,1])}
+  for(const c in dg)mk(G.disc,new THREE.MeshBasicMaterial({color:+c,transparent:true,opacity:.3,depthWrite:false}),dg[c],1);
+  for(const c in rg)mk(G.ring,new THREE.MeshBasicMaterial({color:+c,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false}),rg[c],2);
+  // bushes: same leaf blobs and flowers as before, with a per-bush twist and size so they do not all look identical
+  const L=[[],[]],Fl=[[],[],[]],FC=[0xff8ac8,0xffe45a,0xffffff];
+  for(const b of Bs){const[bx,bz,r]=b,y0=GY(bx,bz),h=hs(bx,bz),tw=h*6.283,k=.9+hs(bz,bx)*.25;
+    for(let i=0;i<11;i++){const a=i*2.4+tw,rr2=r*k*(.2+.7*((i*37%10)/10));L[i%2].push([bx+Math.cos(a)*rr2,y0+r*.3,bz+Math.sin(a)*rr2,0,0,r*.42*k,r*.34*k,r*.42*k])}
+    for(let i=0;i<5;i++){const a=i*1.3+tw;Fl[i%3].push([bx+Math.cos(a)*r*.5*k,y0+r*.55,bz+Math.sin(a)*r*.5*k,0,0,.18,.18,.18])}}
+  mk(G.sph,MB(0x45b850,{transparent:true,opacity:.93}),L[0]);mk(G.sph,MB(0x2f9a3a,{transparent:true,opacity:.93}),L[1]);
+  Fl.forEach((l,i)=>mk(G.sph,MBB(FC[i]),l));
+}
+const __bwV9=buildWorld;buildWorld=function(b){try{dvReset()}catch(e){}__bwV9(b);ANIM.push(dvTick);try{groveDress()}catch(e){console.error('groveDress',e)}try{coverBatch()}catch(e){console.error('coverBatch',e)}};
 
 // ===================== v11: detailed hi-res minimap (hill-shaded terrain, river, lanes, jungle trails, trees, groves, bases) + zoom button =====================
 function buildMM(){
@@ -6741,7 +6764,7 @@ function autoQ(){return (typeof MOB!=='undefined'&&MOB)?'med':'high'}
 function applyQuality(){
   const q=SET.quality==='auto'?autoQ():SET.quality,c=QP[q]||QP.med;
   try{if(typeof R!=='undefined'&&R&&R.setPixelRatio){R.setPixelRatio(c.pr);if(typeof resize==='function')resize()}}catch(e){}
-  try{if(typeof world!=='undefined')world.children.forEach(m=>{if(m.isInstancedMesh&&m.userData&&m.userData.t2&&!m.userData.rock){if(m.userData.c0===undefined)m.userData.c0=m.count;m.count=Math.max(1,Math.round(m.userData.c0*c.den))}})}catch(e){}
+  try{if(typeof world!=='undefined')world.children.forEach(m=>{if(m.isInstancedMesh&&m.userData&&m.userData.t2&&!m.userData.rock&&!m.userData.cover&&!m.userData.lily){if(m.userData.c0===undefined)m.userData.c0=m.count;m.count=Math.max(1,Math.round(m.userData.c0*c.den))}})}catch(e){}
 }
 // effect intensity scales particle bursts
 if(typeof puff==='function'){const _p=puff;puff=function(x,y,z,c,n,a,b,d){const k=SET.fx/100;if(k>=.99)return _p.apply(this,arguments);if(k<=.02)return;arguments[4]=Math.max(1,Math.round(n*k));return _p.apply(this,arguments)}}
