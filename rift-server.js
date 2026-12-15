@@ -725,7 +725,7 @@ class Game {
     if (fxs.trim) for (let j = 0; j < h.cd.length; j++) if (j !== i && h.cd[j] > this.t) h.cd[j] = Math.max(this.t, h.cd[j] - fxs.trim);   // Sage Hourglass: ECHOING SANDS
     if (fxs.blade) h.blade = this.t + 4;                                                                                                  // Spellweaver Loom: SPELLBLADE
     if (fxs.surge) { h.haste = [Math.max(h.haste[1] > this.t ? h.haste[0] : 0, 25), this.t + 1.5]; this.emit({ k: 'ifx', f: 'surge', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z); }
-    const fx = { k: 'cast', sk: h.skin | 0, id: h.id, i, c: h.ch, x: r1(h.x), z: r1(h.z), dx: r1(dx), dz: r1(dz) };
+    const fx = { k: 'cast', sk: h.skin | 0, id: h.id, i, c: h.ch, x: r1(h.x), z: r1(h.z), dx: Math.round(dx * 1000) / 1000, dz: Math.round(dz * 1000) / 1000 };   // 3 decimals: r1 rounding bent the drawn beam by up to ~3 degrees
     if (ab.forceCrit) dmg *= this.critMul(h);   // Headshot always crits
     const abx = ab.rootS ? Object.assign({}, ab, { root: ab.rootS[0] + ab.rootS[1] * h.lvl + (fxs.warden ? .4 : 0) }) : ab;   // Binding Light: root time scales with level
     switch (ab.k) {
