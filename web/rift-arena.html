@@ -696,8 +696,10 @@ function pmat(c){return partMats[c]||(partMats[c]=new THREE.MeshBasicMaterial({c
 function ringFx(x,z,r,col,life=.6,y=.4,grow=1){const m=fxAcq('ring');m.material.color.set(col);m.material.opacity=.9;m.scale.set(.1,.1,1);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);fxG.add(m);fx.push({m,t:0,life,upd:p=>{const s=r*(grow?(.2+.8*Math.sin(p*Math.PI/2)):1);m.scale.set(s,s,1);m.material.opacity=.9*(1-p)},done:()=>fxRel(m)})}
 function discFx(x,z,r,col,life=.5,op=.5){const m=fxAcq('disc');m.material.color.set(col);m.material.opacity=op;m.scale.set(r,r,1);m.rotation.x=-Math.PI/2;m.position.set(x,.3,z);fxG.add(m);fx.push({m,t:0,life,upd:p=>{m.material.opacity=op*(1-p)},done:()=>fxRel(m)})}
 function puff(x,y,z,col,n=10,spd=6,life=.6,size=.25,up=1){n=Math.max(1,Math.round(n*(window.QF||1)));size*=1.3;for(let i=0;i<n;i++){const m=fxAcq('puff');m.material.color.set(col);m.material.opacity=1;m.scale.set(size,size,size);m.position.set(x,y,z);fxG.add(m);const a=Math.random()*6.28,s=spd*(.3+Math.random()*.7),vy=(Math.random()*.8+.2)*spd*up,vx=Math.cos(a)*s,vz=Math.sin(a)*s,l=life*(.6+Math.random()*.6);fx.push({m,t:0,life:l,upd:p=>{m.position.x+=vx*.016;m.position.z+=vz*.016;m.position.y+=(vy-p*vy*2)*.016;m.material.opacity=1-p;const k=size*(1-p*.6);m.scale.set(k,k,k)},done:()=>fxRel(m)})}}
-function pillar(x,z,col,h=30,w=1.2,life=.5){const m=mesh(G.cyl,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false}),w,h,w,x,h/2,z);fxG.add(m);fx.push({m,t:0,life,upd:p=>{m.material.opacity=.9*(1-p);m.scale.x=m.scale.z=w*(1+p*1.4)}})}
-function beam(x1,y1,z1,x2,y2,z2,col,life=.18,w=.12){const dx=x2-x1,dy=y2-y1,dz=z2-z1,L=hyp(dx,dy,dz);const m=mesh(G.cyl,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:1,depthWrite:false}),w,L,w);m.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx,dy,dz).normalize());fxG.add(m);fx.push({m,t:0,life,upd:p=>{m.material.opacity=1-p}})}
+const MPOOL=[];function mpAcq(col,op){let m=MPOOL.pop();if(!m){m=new THREE.MeshBasicMaterial({transparent:true,depthWrite:false});m.userData.shared=1}m.color.set(col);m.opacity=op;return m}
+function mpRel(m){if(MPOOL.length<120)MPOOL.push(m);else m.dispose()}
+function pillar(x,z,col,h=30,w=1.2,life=.5){const m=mesh(G.cyl,mpAcq(col,.9),w,h,w,x,h/2,z);fxG.add(m);fx.push({m,t:0,life,upd:p=>{m.material.opacity=.9*(1-p);m.scale.x=m.scale.z=w*(1+p*1.4)},done:()=>mpRel(m.material)})}
+function beam(x1,y1,z1,x2,y2,z2,col,life=.18,w=.12){const dx=x2-x1,dy=y2-y1,dz=z2-z1,L=hyp(dx,dy,dz);const m=mesh(G.cyl,mpAcq(col,1),w,L,w);m.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx,dy,dz).normalize());fxG.add(m);fx.push({m,t:0,life,upd:p=>{m.material.opacity=1-p},done:()=>mpRel(m.material)})}
 function bolt(x1,y1,z1,x2,y2,z2,col,spd=22,size=.3,trail=true){const m=mesh(G.sph,MBB(col),size,size,size,x1,y1,z1);fxG.add(m);const L=hyp(x2-x1,y2-y1,z2-z1),life=Math.max(.05,L/spd);fx.push({m,t:0,life,upd:p=>{m.position.set(lerp(x1,x2,p),lerp(y1,y2,p),lerp(z1,z2,p));if(trail&&Math.random()<.6)puff(m.position.x,m.position.y,m.position.z,col,1,.5,.3,size*.7,0)}})}
 // ---------- ARROWS + BULLETS (Late Bloom): small, realistic projectiles ----------
 const _ar={};
@@ -767,7 +769,7 @@ function boltFx(x1,y1,z1,x2,y2,z2,col,life=.3){const mk=()=>{const pts=[],n=9,dx
 function chainFx(x1,z1,x2,z2,col){const dx=x2-x1,dz=z2-z1,L=hyp(dx,dz)||1,n=Math.min(36,Math.ceil(L/.8)),g=new THREE.Group(),geo=new THREE.TorusGeometry(.26,.07,5,8),mat=new THREE.MeshBasicMaterial({color:0xb8bcc8,transparent:true}),yaw=-Math.atan2(dz,dx);
   for(let i=0;i<n;i++){const m=new THREE.Mesh(geo,mat),t=(i+.5)/n;m.position.set(x1+dx*t,1.6,z1+dz*t);m.rotation.y=yaw+(i%2?Math.PI/2:0);g.add(m)}fxG.add(g);
   fx.push({m:g,t:0,life:.5,upd:p=>{mat.opacity=1-Math.max(0,(p-.4)/.6)},done:()=>{geo.dispose();mat.dispose()}});puff(x2,1.4,z2,col,10,3,.4,.2);tone(300,.18,'square',.05,120)}
-function updFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const p=Math.min(1,f.t/f.life);f.upd(p);if(p>=1){if(f.done)f.done();fxG.remove(f.m);if(f.m.material&&f.m.material.dispose&&!f.m.material.userData.shared)f.m.material.dispose();fx.splice(i,1)}}if(fx.length>(MOB?220:400)){for(let i=0;i<80;i++){const f=fx.shift();fxG.remove(f.m);fxRel(f.m)}}}
+function updFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const p=Math.min(1,f.t/f.life);f.upd(p);if(p>=1){if(f.done)f.done();fxG.remove(f.m);if(f.m.material&&f.m.material.dispose&&!f.m.material.userData.shared)f.m.material.dispose();fx.splice(i,1)}}if(fx.length>Math.round((MOB?220:400)*(window.AQ||1))){for(let i=0,n=Math.max(1,Math.min(80,fx.length>>2));i<n;i++){const f=fx.shift();fxG.remove(f.m);if(f.done)f.done()}}}
 // ---------- screen helpers ----------
 function toScr(x,y,z){tmpV.set(x,y,z).project(cam);return[(tmpV.x*.5+.5)*innerWidth,(-tmpV.y*.5+.5)*innerHeight,tmpV.z<1]}
 function floatTxt(x,z,t,col='#fff',size=18,y=2.8){const [sx,sy,ok]=toScr(x+(Math.random()-.5)*1.2,y+GY(x,z),z);if(!ok||sx<-50||sx>innerWidth+50)return;const d=document.createElement('div');d.className='fl';d.textContent=t;d.style.cssText+=`left:${sx}px;top:${sy}px;color:${col};font-size:${size}px`;document.body.appendChild(d);setTimeout(()=>d.remove(),1000)}
@@ -1475,13 +1477,14 @@ const kv={x:0,z:0},mvd={x:0,z:0,t:0},aD=new THREE.Vector3(),aO=new THREE.Vector3
 const FX=[],PJ=new Map(),BM=new Map(),TR=new Map(),ZN=new Map(),potM=[],markEls=new Map();
 const sphG=new THREE.SphereGeometry(1,12,10),cylG=new THREE.CylinderGeometry(1,1,1,10,1,true),cylC=new THREE.CylinderGeometry(1,1,1,8),
  ringG=new THREE.RingGeometry(.86,1,96).rotateX(-Math.PI/2),discG=new THREE.RingGeometry(.001,1,48,8).rotateX(-Math.PI/2);
-const dkc=c=>new THREE.Color(c);const am=(c,o)=>new THREE.MeshBasicMaterial({color:dkc(c),transparent:true,opacity:Math.min(1,(o==null?1:o)*1.18+.04),blending:THREE.NormalBlending,depthWrite:false,depthTest:true,fog:false});
+const dkc=c=>new THREE.Color(c);const AMP=[];
+const am=(c,o)=>{const op=Math.min(1,(o==null?1:o)*1.18+.04);let m=AMP.pop();if(m){m.color.set(c);m.opacity=op;m.blending=THREE.NormalBlending;m.visible=true;m.userData.inPool=0}else{m=new THREE.MeshBasicMaterial({color:dkc(c),transparent:true,opacity:op,blending:THREE.NormalBlending,depthWrite:false,depthTest:true,fog:false});m.userData.am=1;m.userData.inPool=0}return m};
 const boomL=new THREE.PointLight(0xffffff,0,18);S.add(boomL);
 const aimRing=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75,depthWrite:false,depthTest:true,fog:false}));aimRing.visible=false;S.add(aimRing);
 const mySh=new THREE.Mesh(sphG,new THREE.MeshBasicMaterial({color:0x66ddff,transparent:true,opacity:.3,depthWrite:false,depthTest:true,fog:false}));mySh.scale.setScalar(3.4);mySh.visible=false;S.add(mySh);
 
-function disposeFx(o){o.traverse(c=>{if(c.material)c.material.dispose();if(c.userData&&c.userData.ownGeo)c.geometry.dispose()})}
-function addFx(o,life,upd){if(FX.length>(MOB?200:320)){let k=FX.findIndex(f=>!(f.o&&f.o.userData&&(f.o.userData.cs||f.o.userData.pl)));if(k<0)k=0;const f=FX.splice(k,1)[0];S.remove(f.o);disposeFx(f.o)}S.add(o);FX.push({o,t:0,life,upd})}
+function disposeFx(o){o.traverse(c=>{const mt=c.material;if(mt){if(mt.userData&&mt.userData.am){if(!mt.userData.inPool){if(AMP.length<160){mt.userData.inPool=1;AMP.push(mt)}else mt.dispose()}}else mt.dispose()}if(c.userData&&c.userData.ownGeo)c.geometry.dispose()})}
+function addFx(o,life,upd){if(FX.length>Math.round((MOB?200:320)*(window.AQ||1))){let k=FX.findIndex(f=>!(f.o&&f.o.userData&&(f.o.userData.cs||f.o.userData.pl)));if(k<0)k=0;const f=FX.splice(k,1)[0];S.remove(f.o);disposeFx(f.o)}S.add(o);FX.push({o,t:0,life,upd})}
 function fxTick(dt){for(let i=FX.length-1;i>=0;i--){const f=FX[i];f.t+=dt;const k=f.t/f.life;if(k>=1){S.remove(f.o);disposeFx(f.o);FX.splice(i,1);continue}if(f.upd)f.upd(k,f.o)}}
 function burst(x,y,z,c,n,sp,life,sz,g){sz*=1.9;n=Math.ceil(n*(window.QF||1.2));const G=new THREE.Group(),m=am(c);m.opacity=.55;
  for(let i=0;i<n;i++){const p=new THREE.Mesh(sphG,m);p.scale.setScalar(sz*(.5+Math.random()*.8));p.position.set(x,y,z);
@@ -2304,15 +2307,22 @@ function terrain2(){const _t0=performance.now();
 const __bR=buildRocks;buildRocks=function(list,skip){const out=__bR(list,skip);out.forEach(m=>{m.userData.rock=1;if(typeof MAP!=='undefined'&&MAP&&list===MAP.rocks)m.userData.cliff=1});return out};
 const __bWl=buildWalls;buildWalls=function(list){const out=__bWl(list);out.forEach(m=>{m.userData.rock=1;m.userData.cliff=1});return out};
 function liftWrap(G){const LW=window.__LW=window.__LW||new Set(),_a=G.add.bind(G),_r=G.remove.bind(G);
-  G.add=function(o){if(!o||(o.userData&&o.userData.fxw))return _a(o);const w=new THREE.Group();w.userData.fxw=1;w.userData.o=o;w.add(o);LW.add(w);return _a(w)};
+  G.add=function(o){if(!o||(o.userData&&o.userData.fxw))return _a(o);const w=new THREE.Group();w.userData.fxw=1;w.userData.o=o;w.userData.sid=(window.__LWN=(window.__LWN||0)+1);w.add(o);LW.add(w);return _a(w)};
   G.remove=function(o){const w=o&&o.parent;if(w&&w.userData&&w.userData.fxw&&w.parent===G){w.remove(o);LW.delete(w);return _r(w)}return _r(o)};return G}
-function perfAdapt(){const now=performance.now();if(!T2.pt){T2.pt=now;T2.pf=0;T2.stage=0}T2.pf++;
+const AQG={q:1,t:0,n:0,up:0,base:null};window.AQ=1;
+// live governor: effect density follows the measured fps all game long (the old stages below only look at the first 10 s)
+function perfGov(now){if(AQG.base===null){AQG.base=(typeof window.QF==='number'?window.QF:1.2);AQG.t=now;AQG.n=0;return}
+  AQG.n++;const dt=now-AQG.t;if(dt<1200)return;const fps=AQG.n*1000/dt;AQG.t=now;AQG.n=0;if(document.hidden||dt>3500)return;
+  const cap=(window.SET&&SET.fps>0)?SET.fps:60,lo=Math.min(27,cap*.8),hi=lo+4;let q=AQG.q;
+  if(fps<lo){q=Math.max(.35,q*(fps<lo*.75?.65:.8));AQG.up=0}else if(fps>=hi){if(++AQG.up>=3){q=Math.min(1,q+.1);AQG.up=0}}else AQG.up=0;
+  if(q!==AQG.q){AQG.q=q;window.AQ=q;window.QF=AQG.base*q}}
+function perfAdapt(){const now=performance.now();perfGov(now);if(!T2.pt){T2.pt=now;T2.pf=0;T2.stage=0}T2.pf++;
   if(now-T2.pt<5000)return;const fps=T2.pf/((now-T2.pt)/1000);T2.pt=now;T2.pf=0;
   if(T2.stage===0){T2.stage=1;if(fps<26){try{R.setPixelRatio(1);resize()}catch(e){}}}
   else if(T2.stage===1){T2.stage=2;if(fps<24){world.children.forEach(o=>{if(o.isInstancedMesh&&o.userData.t2&&!o.userData.rock&&!o.userData.cover&&!o.userData.lily)o.count=Math.max(1,(o.count*.5)|0)})}}}
 function entLift(){if(typeof T2==='undefined'||!T2.ok)return;perfAdapt();
   const nowL=performance.now(),dtL=Math.min(.1,Math.max(.001,(nowL-(T2.lt||nowL))/1000));T2.lt=nowL;const kg=1-Math.exp(-14*dtL);   // frame-rate independent smoothing of the ground height under every unit
-  if(window.__LW)for(const w of window.__LW){const o=w.userData.o;if(!o)continue;const a=(o.isGroup&&o.position.x===0&&o.position.z===0&&o.children[0])?o.children[0].position:o.position;w.position.y=0;lfHook(w)}for(const k of['h','m','j','p']){const o=ent[k];if(!o)continue;for(const id in o){const e=o[id];if(e&&e.g&&typeof e.x==='number'&&typeof e.z==='number'){const gt=GY(e.x,e.z);e.gy=(k==='p'||e.gy===undefined||Math.abs(gt-e.gy)>7)?gt:e.gy+(gt-e.gy)*kg;e.g.position.y+=e.gy}}}
+  if(window.__LW){const fr=(T2.lfr=(T2.lfr||0)+1);for(const w of window.__LW){const u=w.userData;if(!u.o)continue;/* hook new effects on their first frames (children are often added right after the effect), then only re-check every 16th frame instead of walking every tree every frame */if(u.hk===undefined||u.hk<3){u.hk=(u.hk||0)+1;lfHook(w)}else if(((fr+u.sid)&15)===0)lfHook(w);w.position.y=0}}for(const k of['h','m','j','p']){const o=ent[k];if(!o)continue;for(const id in o){const e=o[id];if(e&&e.g&&typeof e.x==='number'&&typeof e.z==='number'){const gt=GY(e.x,e.z);e.gy=(k==='p'||e.gy===undefined||Math.abs(gt-e.gy)>7)?gt:e.gy+(gt-e.gy)*kg;e.g.position.y+=e.gy}}}
   const cy=Math.max(HF(camX,camZ)*.8,-.5);T2.camY=(T2.camY===undefined?cy:T2.camY+(cy-T2.camY)*(1-Math.exp(-3.2*dtL)));cam.position.y+=T2.camY;cam.lookAt(cam.position.x,T2.camY,cam.position.z-23);if(window.__camHook)window.__camHook(cam);if(window.__dbgcam)window.__dbgcam(cam)}
 function heroAnim(dt){entLift();monAnim(dt);for(const id in ent.h){const e=ent.h[id];if(e.x===null||e.hidden)continue;const H=e.g.userData.hr;if(!H)continue;
   const mv=e.mv||0,rc=!!(e.fl&2)&&!e.dead;
@@ -6393,7 +6403,7 @@ const __anV12=announce;announce=function(t,sub,cls,voice,big){if(annQ.length>=2)
 const __syV12=say;say=function(t,p){const n=performance.now();if(n-(say.l||0)<6000)return;say.l=n;setTimeout(()=>__syV12(t,p),30)};
 // 3) every effect mesh is lifted individually onto the terrain under it (ground decals use the highest point under their footprint),
 //    done at draw time so effects' own animation code never fights it. Units/walls still occlude it (depth test untouched).
-function lfBefore(){const e=this.matrixWorld.elements;this.userData.y0=e[13];let y=0;try{y=lfY(this,e)}catch(_){}e[13]+=y}
+function lfBefore(){const e=this.matrixWorld.elements,u=this.userData;u.y0=e[13];let y=0;/* reuse the last terrain height while the effect has barely moved / grown (rings, discs and parked effects) */const c=u.lc||(u.lc=new Float32Array(7));if(c[6]&&Math.abs(e[12]-c[0])<.25&&Math.abs(e[14]-c[1])<.25&&Math.abs(e[0]-c[2])<=.06*Math.abs(c[2])+.02&&Math.abs(e[5]-c[3])<=.06*Math.abs(c[3])+.02&&Math.abs(e[10]-c[4])<=.06*Math.abs(c[4])+.02)y=c[5];else{try{y=lfY(this,e)}catch(_){}c[0]=e[12];c[1]=e[14];c[2]=e[0];c[3]=e[5];c[4]=e[10];c[5]=y;c[6]=1}e[13]+=y}
 function lfAfter(){this.matrixWorld.elements[13]=this.userData.y0}
 function lfY(o,e){if(typeof T2==='undefined'||!T2.ok)return 0;const x=e[12],z=e[14],c0=Math.hypot(e[0],e[1],e[2]),c1=Math.hypot(e[4],e[5],e[6]),c2=Math.hypot(e[8],e[9],e[10]);
   const flat=(c2>0&&Math.abs(e[9])/c2>.85)||(c1>0&&c1<c0*.3&&Math.abs(e[5])/c1>.85);let y=GY(x,z);
@@ -6416,7 +6426,7 @@ function nmInst(key,team,h,tint){
   let T=NM.tpl[key];if(!T){g.scene.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g.scene),c=bb.getCenter(new THREE.Vector3());T=NM.tpl[key]={bb,c}}
   const inner=g.scene.clone(true),s=h/(T.bb.max.y-T.bb.min.y),w=new THREE.Group();
   inner.scale.setScalar(s);inner.position.set(-T.c.x*s,-T.bb.min.y*s,-T.c.z*s);w.add(inner);
-  inner.traverse(o=>{if(!o.isMesh)return;o.material=nmMat(key,team,o.material,o.geometry,tint);o.frustumCulled=false});
+  inner.traverse(o=>{if(!o.isMesh)return;o.material=nmMat(key,team,o.material,o.geometry,tint);o.frustumCulled=!o.isSkinnedMesh});
   w.userData.inner=inner;w.userData.s=s;return w}
 function nmMat(key,team,om,geo,tint){
   const id=key+'|'+team+'|'+om.uuid;if(NM.mat[id])return NM.mat[id];
@@ -7093,4 +7103,52 @@ const __sf=supFx;supFx=function(e){__sf(e);try{const c=e.c!=null?e.c:0xffffff,x=
   }}catch(err){}};
 })();
 
+
+// ===================== static decoration merge (with tripwire) =====================
+// Plain, opaque, never-moving props placed directly in the world (base / camp / ramp posts, pillars, stones) are merged per material into a few chunk meshes.
+// Candidates must stay perfectly still for ~3s of live animation first. Originals are kept off-scene; if one ever changes (moved, hidden, ...) its whole chunk is restored.
+(function(){
+  const CH=48;let timer=null,guard=null;
+  const prim=()=>new Set([G.sph,G.cyl,G.cone,G.box,G.ico,G.oct,G.dod]);
+  const sig=o=>[o.position.x,o.position.y,o.position.z,o.rotation.x,o.rotation.y,o.rotation.z,o.scale.x,o.scale.y,o.scale.z,o.visible?1:0];
+  const same=(a,b)=>{for(let i=0;i<a.length;i++)if(Math.abs(a[i]-b[i])>1e-6)return false;return true};
+  function cands(){const P=prim(),out=[];for(const o of world.children){if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material))continue;const m=o.material;
+      if(!P.has(o.geometry)||m.transparent||m.depthWrite===false||m.map||o.renderOrder!==0||!o.visible||o.userData&&Object.keys(o.userData).length)continue;
+      if(typeof SPIN!=='undefined'&&SPIN.has(o))continue;out.push(o)}return out}
+  function merge(list){
+    world.updateMatrixWorld(true);const gr=new Map();
+    for(const o of list){const cx=Math.floor((o.position.x+400)/CH),cz=Math.floor((o.position.z+400)/CH),k=o.material.uuid+'|'+cx+'|'+cz;let g=gr.get(k);if(!g)gr.set(k,g={mat:o.material,items:[]});g.items.push(o)}
+    const chunks=[];
+    for(const g of gr.values()){if(g.items.length<3)continue;let nv=0,ni=0;for(const o of g.items){const ge=o.geometry;nv+=ge.attributes.position.count;ni+=ge.index?ge.index.count:ge.attributes.position.count}
+      const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=new Float32Array(nv*2),idx=new (nv>65535?Uint32Array:Uint16Array)(ni);let vo=0,io=0;
+      for(const o of g.items){const ge=o.geometry.clone();ge.applyMatrix4(o.matrixWorld);const p=ge.attributes.position,n=ge.attributes.normal,u=ge.attributes.uv;
+        pos.set(p.array,vo*3);if(n)nor.set(n.array,vo*3);if(u)uv.set(u.array,vo*2);
+        if(ge.index){for(let i=0;i<ge.index.count;i++)idx[io+i]=ge.index.array[i]+vo;io+=ge.index.count}else{for(let i=0;i<p.count;i++)idx[io+i]=vo+i;io+=p.count}
+        vo+=p.count;ge.dispose()}
+      const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setAttribute('uv',new THREE.BufferAttribute(uv,2));bg.setIndex(new THREE.BufferAttribute(idx,1));bg.computeBoundingSphere();bg.computeBoundingBox();
+      const mm=new THREE.Mesh(bg,g.mat);mm.userData.merged=1;
+      for(const o of g.items)world.remove(o);world.add(mm);chunks.push({mm,items:g.items,snap:g.items.map(sig)})}
+    return chunks}
+  function restore(c){if(c.dead)return;c.dead=true;world.remove(c.mm);c.mm.geometry.dispose();for(const o of c.items)world.add(o)}
+  function start(){
+    clearTimeout(timer);clearInterval(guard);let tries=0;
+    const attempt=()=>{
+      if(typeof world==='undefined'||!world.children.length)return;
+      const A=cands(),s0=A.map(sig),l0=t0;
+      timer=setTimeout(()=>{
+        const A2=A.filter((o,i)=>o.parent===world&&same(sig(o),s0[i])),l1=t0;
+        if(Math.abs(l1-l0)<.5&&tries++<8){attempt();return}   // animations were not running (hidden tab / loading): look again later
+        timer=setTimeout(()=>{
+          const l2=t0;if(Math.abs(l2-l1)<.5&&tries++<8){attempt();return}
+          const A3=A2.filter((o,i)=>{const j=A.indexOf(o);return o.parent===world&&same(sig(o),s0[j])});
+          const chunks=merge(A3);window.__MERGED={n:A3.length,chunks:chunks.length,cand:A.length};window.__MERGEDC=chunks;
+          // tripwire: anything merged that changes later brings its chunk back to life
+          guard=setInterval(()=>{for(const c of chunks){if(c.dead)continue;for(let i=0;i<c.items.length;i++){if(!same(sig(c.items[i]),c.snap[i])){restore(c);break}}}},700);
+        },1700);
+      },1500);
+    };
+    attempt();
+  }
+  const bw=buildWorld;buildWorld=function(b){clearTimeout(timer);clearInterval(guard);window.__MERGED=null;bw(b);try{start()}catch(e){console.error('staticMerge',e)}};
+})();
 </script></body></html>
