@@ -393,7 +393,7 @@ function onNet(m){
     case 'defs':DEF=m;showDesc();break;
     case 'full':$('mstat').textContent='Server full.';break;
     case 'pg':pingMs=Math.round(performance.now()-m.c);break;
-    case 'hi':lastHi=performance.now();myId=m.id;myTeam=m.team;myCh=m.ch;myRole=m.rl||'mage';SB=({support:12,late:24,front:36})[myRole]||0;MAP=m.map;buildWorld(m.blds);startGame();resumed=true;break;
+    case 'hi':lastHi=performance.now();myId=m.id;myTeam=m.team;myCh=m.ch;myRole=m.rl||'mage';SB=({support:12,late:24,front:36})[myRole]||0;MAP=m.map;window.__TD=m.td||[];buildWorld(m.blds);startGame();resumed=true;break;
     case 's':onSnap(m);break;
     case 'ro':ro=m;if($('score').style.display==='flex')renderScore();if(m.final)onFinal(m);break;
     case 'ev':if(m.k==='gold'){floatTxt(m.x,m.z,'+'+m.v+'g','#ffd24a',16);tone(900,.08,'sine',.05,1300)}else if(m.k==='msg')hint(m.s);break;
@@ -6250,7 +6250,7 @@ function groveDress(){
     else if(ty===4){const n=Math.max(8,Math.round(r*r*1.6));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-.8);Lr.push([bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.7+q()*1.5])}}
     else if(ty===1){const n=Math.max(7,Math.round(r*r*.16));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-1.6);tree(bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.9+q()*.8)}}
     else{const n=Math.max(6,Math.round(r*1.5));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-1.4);Rk.push([bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.1+q()*1.3])}}}
-  if(T.length)buildTrees(T,3.1).forEach(m=>{m.userData.t2=1;m.userData.cover=1;liftInst(m);world.add(m)});
+  if(T.length)buildTrees(T,3.1).forEach(m=>{m.userData.t2=1;m.userData.cover=1;m.userData.tree=1;liftInst(m);world.add(m)});
   if(Rk.length)buildRocks(Rk).forEach(m=>{m.userData.t2=1;m.userData.rock=1;liftInst(m);world.add(m)});
   if(Lr.length){const im=new THREE.InstancedMesh(G.cone,new THREE.MeshLambertMaterial({color:0x58b45a}),Lr.length),o=new THREE.Object3D();Lr.forEach((p,i)=>{o.position.set(p[0],-3.5+p[2]*.5,p[1]);o.scale.set(.2,p[2],.2);o.rotation.set((q()-.5)*.3,q()*6.28,(q()-.5)*.3);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.frustumCulled=false;im.userData.t2=1;im.userData.cover=1;world.add(im)}
 }
@@ -7162,4 +7162,129 @@ const __sf=supFx;supFx=function(e){__sf(e);try{const c=e.c!=null?e.c:0xffffff,x=
   }
   const bw=buildWorld;buildWorld=function(b){clearTimeout(timer);clearInterval(guard);window.__MERGED=null;bw(b);try{start()}catch(e){console.error('staticMerge',e)}};
 })();
+
+// ===================== destructible trees =====================
+// The server fells a grove / single tree when a hero spell touches it ('tf'), and regrows it 10 s later ('tg').
+// While it is down: the tree falls over, breaks into slowly drifting leaves + wood chips, and its cover disc + ring vanish (the server also stops hiding units there).
+(function(){
+  const TFX={},active=new Set(),dirty=new Set();let deb=null,lastT=0,lastSnd=0,ready=false;
+  const Z=new THREE.Matrix4().makeScale(0,0,0),A=new THREE.Matrix4(),B=new THREE.Matrix4(),C=new THREE.Matrix4(),AX=new THREE.Vector3(),DO=new THREE.Object3D(),col=new THREE.Color();
+  const rr=(a,b)=>a+Math.random()*(b-a),clamp01=v=>v<0?0:v>1?1:v,sm=v=>{v=clamp01(v);return v*v*(3-2*v)};
+  const back=p=>{p=clamp01(p)-1;return 1+2.70158*p*p*p+1.70158*p*p};                 // ease-out-back: pops slightly past 1, then settles
+  const LEAF_G=[0x4f9d3f,0x6bbf4e,0x2f7a36,0x8ac85a],LEAF_D=[0x4a3a30,0x6b5846,0x3a2d28],WOOD=[0x6b4a2b,0x8a6238,0x5a3d22];
+  const QQ=()=>typeof Qf==='function'?Qf():1;
+
+  // ---------- debris pool (two instanced meshes: wood chips + leaves) ----------
+  function mkDeb(){
+    if(deb){world.remove(deb.w);world.remove(deb.l)}
+    const mat=new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide});
+    const mk=n=>{const im=new THREE.InstancedMesh(G.box,mat,n);for(let i=0;i<n;i++){im.setMatrixAt(i,Z);im.setColorAt(i,col.setHex(0xffffff))}im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.frustumCulled=false;im.userData.tfdeb=1;world.add(im);return im};
+    deb={w:mk(180),l:mk(420),W:Array.from({length:180},()=>({a:0})),L:Array.from({length:420},()=>({a:0})),wi:0,li:0};
+  }
+  function spawn(leaf,x,y,z,vx,vy,vz,sz,life,hex){
+    if(!deb)return;const P=leaf?deb.L:deb.W,im=leaf?deb.l:deb.w,i=(leaf?deb.li++:deb.wi++)%P.length,p=P[i];
+    Object.assign(p,{a:1,t:0,life,x,y,z,vx,vy,vz,rx:rr(0,6.3),ry:rr(0,6.3),rz:rr(0,6.3),sx:rr(-5,5),sy:rr(-5,5),sz2:rr(-5,5),ph:rr(0,6.3),gy:GY(x,z)+.08,
+      s:leaf?[sz*rr(1.1,1.8),sz*.12,sz*rr(.8,1.3)]:[sz*.55,sz*.55,sz*rr(1.6,3)]});
+    im.setColorAt(i,col.setHex(hex));im.instanceColor.needsUpdate=true}
+  function updDeb(dt){
+    if(!deb)return;
+    for(const leaf of[0,1]){const P=leaf?deb.L:deb.W,im=leaf?deb.l:deb.w;let ch=false;
+      for(let i=0;i<P.length;i++){const p=P[i];if(!p.a)continue;ch=true;p.t+=dt;
+        if(p.t>=p.life){p.a=0;im.setMatrixAt(i,Z);continue}
+        const rest=p.y<=p.gy+.001&&Math.abs(p.vy)<.01;
+        if(!rest){
+          if(leaf){p.vy+=(-2.3-p.vy*1.5)*dt;p.vx+=(Math.sin(p.t*4+p.ph)*2.4-p.vx*1.3)*dt;p.vz+=(Math.cos(p.t*3.3+p.ph)*2.4-p.vz*1.3)*dt}   // slow flutter
+          else p.vy-=17*dt;
+          p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.rx+=p.sx*dt;p.ry+=p.sy*dt;p.rz+=p.sz2*dt;
+          if(p.y<p.gy){p.y=p.gy;if(leaf){p.vx=p.vy=p.vz=0;p.sx=p.sy=p.sz2=0;p.rx=0;p.rz=0}else{p.vy*=-.28;p.vx*=.55;p.vz*=.55;p.sx*=.4;p.sy*=.4;p.sz2*=.4;if(Math.abs(p.vy)<1)p.vy=0}}
+        }
+        const f=Math.min(1,(p.life-p.t)/(p.life*.28)),k=f<1?sm(f):1;
+        DO.position.set(p.x,p.y,p.z);DO.rotation.set(p.rx,p.ry,p.rz);DO.scale.set(p.s[0]*k,p.s[1]*k,p.s[2]*k);DO.updateMatrix();im.setMatrixAt(i,DO.matrix)}
+      if(ch)im.instanceMatrix.needsUpdate=true}
+  }
+
+  // ---------- helpers ----------
+  const setTree=(T,P)=>{for(const p of T.parts){B.copy(P).multiply(p.m0);p.im.setMatrixAt(p.k,B);dirty.add(p.im)}};
+  const resetTree=T=>{for(const p of T.parts){p.im.setMatrixAt(p.k,p.m0);dirty.add(p.im)}};
+  const hideTree=T=>{for(const p of T.parts){p.im.setMatrixAt(p.k,Z);dirty.add(p.im)}};
+  function pivot(x,y,z,th,ax,az,k){A.makeTranslation(x,y,z);if(th){C.makeRotationAxis(AX.set(ax,0,az),th);A.multiply(C)}if(k!==1){C.makeScale(k,k,k);A.multiply(C)}C.makeTranslation(-x,-y,-z);A.multiply(C);return A}
+  const setMarks=(c,k)=>{for(const m of c.marks){if(k<=0.001)m.im.setMatrixAt(m.k,Z);else if(k===1)m.im.setMatrixAt(m.k,m.m0);else{const e=m.m0.elements;B.copy(pivot(c.x,e[13],c.z,0,0,0,k)).multiply(m.m0);m.im.setMatrixAt(m.k,B)}dirty.add(m.im)}};
+  const near=(x,z,d)=>{try{return me&&Number.isFinite(me.x)&&Math.hypot(me.x-x,me.z-z)<d}catch(e){return false}};
+
+  // ---------- events ----------
+  function fall(i){
+    const c=TFX[i];if(!c||c.st==='fall'||c.st==='down')return;c.sh=null;c.st='fall';c.t=0;c.base=rr(0,6.283);
+    for(const T of c.trees){T.delay=rr(0,.9);T.dur=rr(1.4,2.0);T.a=c.base+rr(-.7,.7);T.ph=0;T.em=0}
+    active.add(c);if(near(c.x,c.z,90)){tone(95,.5,'sawtooth',.06,40)}}
+  function grow(i){
+    const c=TFX[i];if(!c||c.st==='up')return;c.st='grow';c.t=0;for(const T of c.trees)T.d2=rr(0,.6);active.add(c);
+    try{ringFx(c.x,c.z,c.r*1.05,0x7aff9a,.8);puff(c.x,1.2,c.z,c.lf?0x7aff9a:0xb89a6a,14,c.r*.9,.9,.28,1.6)}catch(e){}}
+  function hurt(i,n,need){   // a spell hit the tree but it is still standing: shudder harder with each hit + a few leaves
+    const c=TFX[i];if(!c||c.st!=='up')return;const a=Math.min(1,n/need);c.sh={t:0,a:.4+a*.9};active.add(c);
+    for(const T of c.trees){const k=Math.max(1,Math.round(3*a*QQ()));for(let j=0;j<k;j++)spawn(1,T.x+rr(-1,1),T.y+T.h*rr(.5,.95),T.z+rr(-1,1),rr(-1,1),rr(-.3,1),rr(-1,1),rr(.35,.6),rr(3.5,5),(c.lf?LEAF_G:LEAF_D)[(Math.random()*(c.lf?4:3))|0])}
+    if(near(c.x,c.z,60)&&performance.now()-lastSnd>140){lastSnd=performance.now();tone(200+n*40,.08,'triangle',.04,120)}}
+  function stepShake(c,dt){
+    const s=c.sh;s.t+=dt;const d=.55,f=Math.max(0,1-s.t/d);
+    for(const T of c.trees){if(s.t>=d)resetTree(T);else setTree(T,pivot(T.x,T.y,T.z,Math.sin(s.t*48+T.x)*.045*s.a*f,Math.sin(T.x*1.7),Math.cos(T.z*1.3),1))}
+    if(s.t>=d){c.sh=null;active.delete(c)}}
+  function instantDown(i){const c=TFX[i];if(!c)return;c.st='down';c.t=0;active.delete(c);for(const T of c.trees)hideTree(T);setMarks(c,0)}
+
+  // ---------- per-frame ----------
+  function impact(c,T){   // the trunk hits the ground: wood chips, a burst of leaves, dust
+    const dx=Math.cos(T.a),dz=Math.sin(T.a),mx=T.x+dx*T.h*.5,mz=T.z+dz*T.h*.5,n=Math.max(4,Math.round(9*QQ()));
+    for(let j=0;j<n;j++)spawn(0,mx+rr(-1,1)+dx*rr(-T.h*.35,T.h*.35),T.y+rr(.3,1),mz+rr(-1,1)+dz*rr(-T.h*.35,T.h*.35),rr(-3,3),rr(3,7),rr(-3,3),rr(.25,.5),rr(2,3),WOOD[(Math.random()*3)|0]);
+    const m2=Math.round(10*QQ());for(let j=0;j<m2;j++){const px=T.x+dx*T.h*rr(.4,.95),pz=T.z+dz*T.h*rr(.4,.95);spawn(1,px,T.y+rr(.4,1.6),pz,rr(-2.5,2.5),rr(1,4),rr(-2.5,2.5),rr(.35,.6),rr(3,4.5),(c.lf?LEAF_G:LEAF_D)[(Math.random()*(c.lf?4:3))|0])}
+    try{puff(mx,.5,mz,c.lf?0xa8b890:0xb8a888,Math.max(2,Math.round(6*QQ())),3.2,.7,.4,.8)}catch(e){}
+    if(near(mx,mz,70)&&performance.now()-lastSnd>140){lastSnd=performance.now();tone(120+Math.random()*30,.22,'triangle',.07,45);if(near(mx,mz,22))shake(.1)}}
+  function stepFall(c,dt){
+    let left=0;
+    for(const T of c.trees){
+      if(T.ph===3)continue;left++;const tl=c.t-T.delay;
+      if(tl<0){const w=Math.sin(c.t*42+T.x)*.03*Math.min(1,c.t/.2);setTree(T,pivot(T.x,T.y,T.z,w,Math.sin(T.a),-Math.cos(T.a),1));continue}   // creak before it goes
+      const ax=Math.sin(T.a),az=-Math.cos(T.a);
+      if(tl<T.dur){const p=tl/T.dur;T.ph=1;setTree(T,pivot(T.x,T.y,T.z,1.5708*p*p,ax,az,1));
+        T.em+=dt*8*QQ();while(T.em>=1){T.em--;const th=1.5708*p*p,hh=T.h*rr(.45,.95),px=T.x+Math.sin(th)*hh*Math.cos(T.a),pz=T.z+Math.sin(th)*hh*Math.sin(T.a),py=T.y+Math.cos(th)*hh;   // canopy drops leaves as it tips
+          spawn(1,px+rr(-1,1),py,pz+rr(-1,1),rr(-1,1),rr(-.5,1),rr(-1,1),rr(.35,.6),rr(3.5,5.5),(c.lf?LEAF_G:LEAF_D)[(Math.random()*(c.lf?4:3))|0])}}
+      else{
+        if(T.ph<2){T.ph=2;setTree(T,pivot(T.x,T.y,T.z,1.5708,ax,az,1));impact(c,T)}
+        const s=tl-T.dur,k=1-sm((s-.5)/.8);if(k<=.001){T.ph=3;hideTree(T);left--}else setTree(T,pivot(T.x,T.y,T.z,1.5708,ax,az,k))}
+    }
+    setMarks(c,1-sm(c.t/.45));
+    if(!left&&c.t>.5){c.st='down';setMarks(c,0);active.delete(c)}
+  }
+  function stepGrow(c){
+    let left=0;
+    for(const T of c.trees){const p=(c.t-T.d2)/.9;if(p<=0){hideTree(T);left++;continue}if(p>=1){resetTree(T);continue}left++;setTree(T,pivot(T.x,T.y,T.z,0,0,0,Math.max(.001,back(p))))}
+    const k=back(c.t/.8);setMarks(c,k>=1&&c.t>=.8?1:Math.max(.001,k));
+    if(!left&&c.t>=.8){c.st='up';setMarks(c,1);active.delete(c)}
+  }
+  function tick(){
+    if(!ready)return;const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-lastT)/1000));lastT=now;
+    for(const c of active){if(c.st==='up'){if(c.sh)stepShake(c,dt);else active.delete(c);continue}c.t+=dt;if(c.st==='fall')stepFall(c,dt);else if(c.st==='grow')stepGrow(c)}
+    updDeb(dt);for(const im of dirty)im.instanceMatrix.needsUpdate=true;dirty.clear()}
+
+  // ---------- build: find every cover tree instance + cover disc/ring and link it to its server cover index ----------
+  function init(){
+    for(const k in TFX)delete TFX[k];active.clear();dirty.clear();ready=false;
+    const BS=MAP&&MAP.bushes;if(!BS)return;const cov=[];
+    BS.forEach((b,i)=>{if(b[3]===1||b[3]===3){cov.push(i);TFX[i]={i,x:b[0],z:b[1],r:b[2],lf:b[0]-b[1]<0,st:'up',t:0,trees:[],marks:[],tm:new Map()}}});
+    const m=new THREE.Matrix4(),e=m.elements;
+    const find=(x,z,tol)=>{for(const i of cov){const c=TFX[i];if(Math.abs(x-c.x)<=c.r+tol&&Math.abs(z-c.z)<=c.r+tol&&Math.hypot(x-c.x,z-c.z)<=c.r+tol)return c}return null};
+    for(const im of world.children){
+      if(!im.isInstancedMesh||!im.userData.cover)continue;
+      if(im.userData.tree){if(!im.geometry.boundingBox)im.geometry.computeBoundingBox();const top=im.geometry.boundingBox.max.y;
+        for(let k=0;k<im.count;k++){im.getMatrixAt(k,m);const x=e[12],z=e[14],c=find(x,z,.01);if(!c)continue;const key=x.toFixed(2)+','+z.toFixed(2);let T=c.tm.get(key);
+          if(!T){T={x,y:e[13],z,h:8,parts:[],a:0,delay:0,dur:1.6,ph:0,em:0,d2:0};c.tm.set(key,T);c.trees.push(T)}
+          T.h=Math.max(3,Math.min(16,Math.max(T.h===8?0:T.h,Math.hypot(e[4],e[5],e[6])*top)));T.parts.push({im,k,m0:m.clone()})}}
+      else if(im.geometry===G.disc||im.geometry===G.ring){
+        for(let k=0;k<im.count;k++){im.getMatrixAt(k,m);const x=e[12],z=e[14];for(const i of cov){const c=TFX[i];if(Math.abs(x-c.x)<.05&&Math.abs(z-c.z)<.05){c.marks.push({im,k,m0:m.clone()});break}}}}
+    }
+    mkDeb();ready=true;lastT=performance.now();if(!ANIM.includes(tick))ANIM.push(tick);
+    for(const[i]of(window.__TD||[]))instantDown(i);      // joined / reconnected while some trees were down
+  }
+  const __bwTF=buildWorld;buildWorld=function(b){__bwTF(b);try{init()}catch(err){console.error('treeFx',err)}};
+  const __evTF=onEv;onEv=function(e){if(e&&e.k==='tf'){try{fall(e.i)}catch(x){console.error(x)}return}if(e&&e.k==='tg'){try{grow(e.i)}catch(x){console.error(x)}return}if(e&&e.k==='ts'){try{hurt(e.i,e.n,e.need)}catch(x){console.error(x)}return}return __evTF(e)};
+  window.__treeFx={fall,grow,TFX};   // handy for debugging in the console: __treeFx.fall(i) / __treeFx.grow(i)
+})();
+
 </script></body></html>
