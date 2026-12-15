@@ -1074,6 +1074,7 @@ class Game {
   }
   // ---------- jungle ----------
   spawnCamp(c) {
+    if (c.kind === 'drovalt') this.ann('drovalt_up');   // voice line: "Drovalt stirs... brace yourself"
     c.mons = []; for (const [type, ox, oz] of CAMP_COMP[c.kind]) {
       const d = MON[type], hpS = 1 + this.t / 1800;
       const m = { id: this.nid++, cls: 'j', type, camp: c, x: c.x + ox, z: c.z + oz, hx: c.x + ox, hz: c.z + oz, hp: d[0] * hpS, maxhp: d[0] * hpS, dmg: d[1], range: d[2] + (c.kind === 'drovalt' ? 3 : 0), rate: d[3], rad: d[4], spd: d[5], ar: c.kind === 'drovalt' ? 60 : 20, mr: c.kind === 'drovalt' ? 60 : 20, atkT: 0, tg: 0, f: Math.random() * 6, stun: 0, aggro: 0, back: false };
