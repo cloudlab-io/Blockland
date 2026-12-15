@@ -489,6 +489,11 @@ const need = l => 200 + 90 * l;
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
 // fewer plain bushes deep in the jungle: drop the 4 mid-jungle ones (radius 5, ~60m from every lane). Done last so grove / camp / tree placement above is exactly as before.
 for (let i = BUSHES.length - 1; i >= 0; i--) if (BUSHES[i].length === 3 && BUSHES[i][2] === 5) BUSHES.splice(i, 1);
+// ---- destructible trees: any hero spell that touches a tree grove (type 1) or a single tree (type 3) fells it; it regrows after TREE_REGROW seconds ----
+const TREE_REGROW = 10, TREE_IDX = [];
+// A tree only falls in a real fight: it needs TREE_HITS distinct spell hits (TREE_HITS_GROVE for a grove) inside TREE_WINDOW seconds, AND at least one hit from EACH team, so one side can never clear cover alone.
+const TREE_HITS = 3, TREE_HITS_GROVE = 4, TREE_WINDOW = 6;
+BUSHES.forEach((b, i) => { if (b[3] === 1 || b[3] === 3) TREE_IDX.push(i); });
 const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
 const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0 })), sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG });
 
@@ -501,6 +506,7 @@ class Game {
     this.minions = []; this.mons = []; this.blds = []; this.pj = []; this.zn = []; this.q = []; this.traps = []; this.bhs = []; this.vorts = []; this.dots = []; this.camps = []; this.spawnQ = [];
     this.wave = 0; this.nextWave = 20; this.kills = [0, 0]; this.drag = [0, 0]; this.dvBuff = [0, 0]; this.dvs = []; this.dws = []; this.firstBlood = false; this.msg = [[], []];
     this.vs = [[], []]; this.goldT = 0; this.heroes = []; this.auras = []; this.domes = []; this.springs = []; this.grCd = [];
+    { const prev = this.tdead; this.tdead = new Map(); this.deadB = new Set(); this.thit = new Map(); this.curSid = 0; if (prev) for (const i of prev.keys()) for (const t of [0, 1]) this.msg[t].push({ k: 'tg', i }); }
     for (const team of [0, 1]) for (const [k, ln, tier, x, z] of BLD_BLUE) {
       const p = team ? neg([x, z]) : [x, z];
       const b = { id: this.nid++, kind: k, team, lane: ln, tier, x: p[0], z: p[1], alive: true, atkT: 0, tg: 0, stk: 0, ar: 45, mr: 45, respT: 0 };
@@ -570,7 +576,7 @@ class Game {
   }
   // Hero hits reveal BOTH ways: the unit that was hit is revealed to the attacker's team, and the attacker is revealed to the team that was hit.
   reveal(tgt, srcTeam, secs = REVEAL_SECS) { if (!tgt || tgt.team == null || tgt.team === srcTeam) return; if (!tgt.rev) tgt.rev = [0, 0]; tgt.rev[srcTeam] = Math.max(tgt.rev[srcTeam], this.t + secs); }
-  inCover(b, x, z) { return (x - b[0]) ** 2 + (z - b[1]) ** 2 < b[2] * b[2]; }
+  inCover(b, x, z) { if (this.deadB.size && this.deadB.has(b)) return false; return (x - b[0]) ** 2 + (z - b[1]) ** 2 < b[2] * b[2]; }
   seen(team, x, z, e) {
     if (e && e.rev && e.rev[team] > this.t) return true;                      // revealed by a spell / attack that just connected
     // 1) line of sight: cliff walls block it completely, so a unit standing behind a wall is hidden (only touching distance is exempt)
@@ -589,6 +595,28 @@ class Game {
   }
   // 0 = in the open, 1 = hidden in cover, 2 = in cover but currently revealed to the enemy (for the HUD)
   hideState(h) { for (const b of BUSHES) if (this.inCover(b, h.x, h.z)) { if (h.rev && h.rev[1 - h.team] > this.t) return 2; for (const v of this.vs[1 - h.team]) if (GROVE_SHARED_SIGHT && this.inCover(b, v[0], v[1])) return 2; return 1; } return 0; }
+  // ---------- destructible trees ----------
+  fellTree(i) {
+    const b = BUSHES[i]; if (!b || this.deadB.has(b)) return;
+    this.deadB.add(b); this.tdead.set(i, this.t + TREE_REGROW); this.thit.delete(i);
+    for (const h of this.heroes) if (h.chan && h.chan.k === 'drain' && h.chan.grove === i) this.breakChan(h);   // Life Drainer needs a standing tree
+    this.emit({ k: 'tf', i, all: 1 });
+  }
+  // one spell hit on tree i by hero h. sid identifies the cast (a bolt crossing a grove for several ticks is still ONE hit).
+  treeHit(i, h, sid) {
+    const b = BUSHES[i], t = this.t; if (!b || this.deadB.has(b) || !h) return;
+    sid = sid || this.curSid || (h.id + ':' + Math.round(t * 4));
+    let rec = this.thit.get(i); if (!rec) this.thit.set(i, rec = []);
+    for (let k = rec.length - 1; k >= 0; k--) if (t - rec[k].t > TREE_WINDOW) rec.splice(k, 1);
+    if (rec.some(e => e.sid === sid)) return;
+    rec.push({ t, team: h.team, sid });
+    const need = b[3] === 1 ? TREE_HITS_GROVE : TREE_HITS;
+    if (rec.length >= need && rec.some(e => e.team === 0) && rec.some(e => e.team === 1)) this.fellTree(i);
+    else this.emit({ k: 'ts', i, n: Math.min(rec.length, need - 1), need, all: 1 });   // the tree shudders harder with every hit
+  }
+  hitCover(x, z, r, h, sid) { for (const i of TREE_IDX) { const b = BUSHES[i]; if (!this.deadB.has(b) && hyp(x - b[0], z - b[1]) < b[2] + r * .6) this.treeHit(i, h, sid); } }          // a spell lands at (x,z) with radius r
+  hitCoverSeg(x1, z1, x2, z2, w, h, sid) { for (const i of TREE_IDX) { const b = BUSHES[i]; if (!this.deadB.has(b) && distSeg(b[0], b[1], x1, z1, x2, z2) < b[2] * .5 + w) this.treeHit(i, h, sid); } }   // a bolt / beam sweeps from (x1,z1) to (x2,z2); spells pass THROUGH trees
+  tickTrees() { if (!this.tdead.size) return; for (const [i, at] of this.tdead) if (this.t >= at) { this.tdead.delete(i); this.deadB.delete(BUSHES[i]); this.emit({ k: 'tg', i, all: 1 }); } }
   // ---------- events ----------
   emit(ev, x, z, team) { for (const t of [0, 1]) if (ev.all || team === t || x == null || this.seen(t, x, z)) this.msg[t].push(ev); }
   ann(k, a = {}) { this.emit(Object.assign({ k: 'an', a: k, all: 1 }, a)); }
@@ -768,7 +796,7 @@ class Game {
       }
       case 'bh': {
         const R = Math.min(dl, ab.rng); const x = h.x + dx * R, z = h.z + dz * R; fx.ax = r1(x); fx.az = r1(z); fx.r = ab.r;
-        this.bhs.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, core: ab.core, t0: this.t, until: this.t + ab.life + 1.2, life: ab.life, eD: ab.dEdge[0] + ab.dEdge[1] * L + ab.ap * h.ap, cD: ab.dCore[0] + ab.dCore[1] * L + ab.ap * h.ap, pE: ab.pctE, pC: ab.pctC, acc: 0 }); break;
+        this.hitCover(x, z, ab.r, h); this.bhs.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, core: ab.core, t0: this.t, until: this.t + ab.life + 1.2, life: ab.life, eD: ab.dEdge[0] + ab.dEdge[1] * L + ab.ap * h.ap, cD: ab.dCore[0] + ab.dCore[1] * L + ab.ap * h.ap, pE: ab.pctE, pC: ab.pctC, acc: 0 }); break;
       }
       case 'flash': {
         let d = 0, best = 0, maxd = ab.leapy ? Math.min(ab.dist, Math.max(4, dl)) : ab.dist, leap = false; for (let q = .6; q <= maxd + 12; q += .6) { if (q > maxd && !leap) break; const gx = h.x + dx * q, gz = h.z + dz * q, c = grid[cellOf(gz) * GN + cellOf(gx)]; if (blockedAt(gx, gz) && c !== 2) break; if (c === 2) { leap = true; maxd = ab.dist + 11; } else if (q <= maxd) best = q; } d = best; fx.fx = r1(h.x); fx.fz = r1(h.z); h.x += dx * d; h.z += dz * d; h.path = []; h.chase = 0; fx.ax = r1(h.x); fx.az = r1(h.z);
@@ -776,7 +804,7 @@ class Game {
         break;
       }
       case 'vortex': { const R = Math.min(dl, ab.rng), x = h.x + dx * R, z = h.z + dz * R; fx.ax = r1(x); fx.az = r1(z); fx.r = ab.r;
-        this.vorts.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, until: this.t + ab.dur, acc: 0, ab }); this.sfx('vort', x, z, h.team, { r: ab.r, dur: ab.dur, c: ab.col }); break; }
+        this.hitCover(x, z, ab.r, h); this.vorts.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, until: this.t + ab.dur, acc: 0, ab }); this.sfx('vort', x, z, h.team, { r: ab.r, dur: ab.dur, c: ab.col }); break; }
       case 'hurr': { h.hur = { i, ab, t0: this.t, acc: 0 }; h.cd[i] = this.t + .8; this.sfx('hurstart', h.x, h.z, h.team, { id: h.id, c: ab.col, r: ab.r }); break; }
       case 'cyl': { const sv = ab.sh[0] + ab.sh[1] * h.lvl + (ab.ap || 0) * h.ap + (ab.ad || 0) * h.ad; fx.r = ab.r;
         this.giveShield(h, sv, ab.dur); h.dr = { v: ab.dr, until: this.t + ab.dur };
@@ -872,7 +900,7 @@ class Game {
     const t = this.t, rng = ab.rng || 20;
     if (ab.k === 'drain') {
       let best = -1, bd = 1e9, wait = 0;
-      BUSHES.forEach((b, j) => { const d = hyp(h.x - b[0], h.z - b[1]) - b[2]; if (d > ab.grove) return; if ((this.grCd[j] || 0) > t) { wait = Math.max(wait, this.grCd[j] - t); return; } if (d < bd) { bd = d; best = j; } });
+      BUSHES.forEach((b, j) => { if (this.deadB.has(b)) return; const d = hyp(h.x - b[0], h.z - b[1]) - b[2]; if (d > ab.grove) return; if ((this.grCd[j] || 0) > t) { wait = Math.max(wait, this.grCd[j] - t); return; } if (d < bd) { bd = d; best = j; } });
       if (best < 0) { this.tell(h, wait > 0 ? 'That tree was drained recently (' + Math.ceil(wait) + 's).' : 'Stand within 3m of a tree or bush.'); return null; }
       return { grove: best };
     }
@@ -989,9 +1017,11 @@ class Game {
     v = Math.min(v, a.maxhp - a.hp); if (v <= 0) return; a.hp += v; { const hr = by && by.cls === 'h' ? by : a; if (hr.cls === 'h') hr.healed = (hr.healed || 0) + v; } this.emit({ k: 'hl', id: a.id, v: Math.round(v), x: r1(a.x), z: r1(a.z) }, a.x, a.z, a.team); }
   applyArea(h, x, z, ab, dmg) {
     if (!ab.dmg) return;
+    this.hitCover(x, z, ab.r, h);
     for (const e of this.foes(h.team)) if (e.kind ? hyp(e.x - x, e.z - z) < ab.r + e.r : hyp(e.x - x, e.z - z) < ab.r + (e.rad || .8)) this.hitEffects(h, e, ab, dmg, { ox: x, oz: z });
   }
   hitEffects(h, e, ab, dmg, o = {}) {
+    if (e.x != null) this.hitCover(e.x, e.z, 0, h);   // the target stands in a tree -> the tree is hit too
     const t = this.t, fx = h.fx || {}; let d = dmg, tag = null;
     if (e.maxhp && fx.exec && e.hp / e.maxhp < .35 && d > 0) { d *= 1 + fx.exec; tag = 'exec'; }
     if (fx.combo && d > 0 && ((e.stun || 0) > t || (e.slow && e.slow[1] > t) || (e.root || 0) > t)) { d *= 1 + fx.combo; tag = 'combo'; }
@@ -1067,7 +1097,7 @@ class Game {
     for (const m of this.minions.slice()) this.tickMinion(m, dt);
     for (const m of this.mons.slice()) this.tickMon(m, dt);
     for (const b of this.blds) if (b.kind === 't' && b.alive) this.tickTurret(b, dt);
-    this.tickProj(dt); this.tickTraps(dt); this.tickDrovalt(dt); this.tickSup(dt);
+    this.tickProj(dt); this.tickTrees(); this.tickTraps(dt); this.tickDrovalt(dt); this.tickSup(dt);
     for (let i = this.zn.length - 1; i >= 0; i--) { const z = this.zn[i]; z.t -= dt; if (z.t <= 0) { this.zn.splice(i, 1); this.applyArea(z.o, z.x, z.z, z.ab, z.dmg);
         if (z.isEcho) this.emit({ k: 'trg', x: r1(z.x), z: r1(z.z), r: z.r, c: z.ab.col }, z.x, z.z);
         else if (z.ab.echo) this.zn.push({ id: this.nid++, team: z.team, o: z.o, x: z.x, z: z.z, r: z.r * 1.3, t: .9, dmg: z.dmg * z.ab.echo, ty: z.ty, ab: Object.assign({}, z.ab, { stun: 0, kb: 0, slow: null, echo: 0 }), isEcho: true }); } }
@@ -1190,10 +1220,10 @@ class Game {
   tickProj(dt) {
     for (let i = this.q.length - 1; i >= 0; i--) if (this.q[i].t <= this.t) { const f = this.q.splice(i, 1)[0]; f.fn(); }
     for (let i = this.pj.length - 1; i >= 0; i--) {
-      const p = this.pj[i]; if (p.wait > 0) { p.wait -= dt; if (p.wait > 0) continue; if (p.ab.beam) { p.beam = 1; p.life = .9; } }
-      if (p.beam) { const ex = p.x + p.dx * p.ab.rng, ez = p.z + p.dz * p.ab.rng; for (const e of this.foes(p.team)) { if (p.hit.has(e.id)) continue; const rad = e.kind ? (e.r || 2) : (e.rad || .8); if (distSeg(e.x, e.z, p.x, p.z, ex, ez) < p.w + rad + .6) { p.hit.add(e.id); this.hitEffects(p.o, e, p.ab, p.dmg, { ox: p.ox, oz: p.oz }); this.emit({ k: 'ph', x: r1(e.x), z: r1(e.z), c: p.col, big: 1 }, e.x, e.z); } } if (!p.eb && p.ab.endBurst) { p.eb = 1; for (const e of this.foes(p.team)) if (!e.kind && !p.hit.has(e.id) && hyp(e.x - ex, e.z - ez) < p.ab.endBurst + (e.rad || .8)) this.hitEffects(p.o, e, Object.assign({}, p.ab, { slow: null }), p.dmg * .5, { ox: ex, oz: ez }); this.emit({ k: 'ph', x: r1(ex), z: r1(ez), c: p.col, big: 1, r: p.ab.endBurst }, ex, ez); }
+      const p = this.pj[i]; this.curSid = 'p' + p.id; if (p.wait > 0) { p.wait -= dt; if (p.wait > 0) continue; if (p.ab.beam) { p.beam = 1; p.life = .9; } }
+      if (p.beam) { const ex = p.x + p.dx * p.ab.rng, ez = p.z + p.dz * p.ab.rng; if (!p.bt) { p.bt = 1; this.hitCoverSeg(p.x, p.z, ex, ez, p.w, p.o); } for (const e of this.foes(p.team)) { if (p.hit.has(e.id)) continue; const rad = e.kind ? (e.r || 2) : (e.rad || .8); if (distSeg(e.x, e.z, p.x, p.z, ex, ez) < p.w + rad + .6) { p.hit.add(e.id); this.hitEffects(p.o, e, p.ab, p.dmg, { ox: p.ox, oz: p.oz }); this.emit({ k: 'ph', x: r1(e.x), z: r1(e.z), c: p.col, big: 1 }, e.x, e.z); } } if (!p.eb && p.ab.endBurst) { p.eb = 1; for (const e of this.foes(p.team)) if (!e.kind && !p.hit.has(e.id) && hyp(e.x - ex, e.z - ez) < p.ab.endBurst + (e.rad || .8)) this.hitEffects(p.o, e, Object.assign({}, p.ab, { slow: null }), p.dmg * .5, { ox: ex, oz: ez }); this.emit({ k: 'ph', x: r1(ex), z: r1(ez), c: p.col, big: 1, r: p.ab.endBurst }, ex, ez); }
         p.life -= dt; if (p.life <= 0) this.pj.splice(i, 1); continue; }
-      const st = Math.min(p.left, p.spd * dt), nx = p.x + p.dx * st, nz = p.z + p.dz * st; let hit = null, hitT = 1e9; const torn = !!p.ab.torn, thru = [];
+      const st = Math.min(p.left, p.spd * dt), nx = p.x + p.dx * st, nz = p.z + p.dz * st; this.hitCoverSeg(p.x, p.z, nx, nz, p.w, p.o); let hit = null, hitT = 1e9; const torn = !!p.ab.torn, thru = [];
       // Projectiles ignore walls and towers/nexus entirely. They stop on the first enemy (champion, minion, jungle monster) along their path.
       for (const e of this.foes(p.team)) {
         if (e.kind || p.hit.has(e.id)) continue;
@@ -1210,18 +1240,21 @@ class Game {
           if (p.ab.aoe) { for (const e of this.foes(p.team)) if (!e.kind && e !== hit && hyp(e.x - hit.x, e.z - hit.z) < p.ab.aoe + (e.rad || .8)) { this.dealDmg(p.o, e, p.dmg * .5, 'm'); if (e.cls === 'h') e.stun = Math.max(e.stun || 0, this.t + .8); } this.emit({ k: 'ph', x: r1(hit.x), z: r1(hit.z), c: p.col, big: 1, r: p.ab.aoe }, hit.x, hit.z); }
           this.pj.splice(i, 1); continue; }
         this.hitEffects(p.o, hit, p.ab, p.dmg, { ox: p.ox, oz: p.oz });
+        if (p.ab.splash || p.ab.aoe) this.hitCover(hit.x, hit.z, p.ab.splash || p.ab.aoe, p.o);
         if (p.ab.splash) for (const e of this.foes(p.team)) if (!e.kind && e !== hit && hyp(e.x - hit.x, e.z - hit.z) < p.ab.splash + (e.rad || .8)) this.hitEffects(p.o, e, Object.assign({}, p.ab, { slow: p.ab.splashSlow ? p.ab.slow : null, stun: null, kb: p.ab.splashKb ? p.ab.kb : 0 }), p.dmg * (p.ab.splashDmg || .65), { ox: hit.x, oz: hit.z });
         this.emit({ k: 'ph', x: r1(hit.x), z: r1(hit.z), c: p.col, big: p.ab.splash ? 1 : 0, r: p.ab.splash || 0 }, hit.x, hit.z);
         if (!p.ab.pierce) { this.pj.splice(i, 1); continue; }
       }
       if (p.left <= .01) {
         if (p.ab.airburst && p.ab.splash) {   // Fireball / Water Orb: burst where it lands when nothing was hit
+          this.hitCover(p.x, p.z, p.ab.splash, p.o);
           for (const e of this.foes(p.team)) if (!e.kind && !p.hit.has(e.id) && hyp(e.x - p.x, e.z - p.z) < p.ab.splash + (e.rad || .8)) this.hitEffects(p.o, e, Object.assign({}, p.ab, { stun: null, kb: 0 }), p.dmg * (p.ab.splashDmg || .65), { ox: p.x, oz: p.z });
           this.emit({ k: 'ph', x: r1(p.x), z: r1(p.z), c: p.col, big: 1, r: p.ab.splash }, p.x, p.z);
         }
         this.pj.splice(i, 1);
       }
     }
+    this.curSid = 0;
   }
   tickTraps(dt) {
     const t = this.t;
@@ -1402,7 +1435,7 @@ wss.on('connection', (ws, req) => {
   ws.isAlive = true; ws.tok = 120; ws.lt = Date.now(); ws.on('pong', () => { ws.isAlive = true; });
   let game, p;
   const ex = findSid(sid);
-  const hello = (resumed) => ws.send(JSON.stringify({ t: 'hi', id: p.hero.id, team: p.hero.team, ch: p.hero.ch, rl: p.hero.role || 'mage', room: game.id, resumed, map: MAP_MSG, blds: game.blds.map(b => [b.id, b.kind, b.team, b.lane, b.tier, b.x, b.z, b.maxhp, b.r]), T: r1(game.t), ph: game.phase }));
+  const hello = (resumed) => ws.send(JSON.stringify({ t: 'hi', id: p.hero.id, team: p.hero.team, ch: p.hero.ch, rl: p.hero.role || 'mage', room: game.id, resumed, map: MAP_MSG, td: [...game.tdead].map(([i, at]) => [i, r1(Math.max(0, at - game.t))]), blds: game.blds.map(b => [b.id, b.kind, b.team, b.lane, b.tier, b.x, b.z, b.maxhp, b.r]), T: r1(game.t), ph: game.phase }));
   ws.send(DEFS_MSG.replace('{', '{"t":"defs",'));
   if (ex) { game = ex.g; p = ex.p; clearTimeout(p.leaveT); const old = p.ws; p.ws = ws; if (old && old !== ws) { old.replaced = true; try { old.terminate(); } catch {} } hello(true); if (game.phase === 'end') game.sendScore(); }
   ws.on('message', d => {
