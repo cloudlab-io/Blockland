@@ -489,8 +489,8 @@ const need = l => 200 + 90 * l;
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
 // fewer plain bushes deep in the jungle: drop the 4 mid-jungle ones (radius 5, ~60m from every lane). Done last so grove / camp / tree placement above is exactly as before.
 for (let i = BUSHES.length - 1; i >= 0; i--) if (BUSHES[i].length === 3 && BUSHES[i][2] === 5) BUSHES.splice(i, 1);
-// ---- destructible trees: any hero spell that touches a tree grove (type 1) or a single tree (type 3) fells it; it regrows after TREE_REGROW seconds ----
-const TREE_REGROW = 10, TREE_IDX = [];
+// ---- destructible trees: any hero spell that touches a tree grove (type 1) or a single tree (type 3) fells it; it regrows after TREE_REGROW seconds (20 s) ----
+const TREE_REGROW = 20, TREE_IDX = [];
 // A tree only falls in a real fight: it needs TREE_HITS distinct spell hits (TREE_HITS_GROVE for a grove) inside TREE_WINDOW seconds, AND at least one hit from EACH team, so one side can never clear cover alone.
 const TREE_HITS = 3, TREE_HITS_GROVE = 4, TREE_WINDOW = 6;
 BUSHES.forEach((b, i) => { if (b[3] === 1 || b[3] === 3) TREE_IDX.push(i); });
@@ -804,7 +804,7 @@ class Game {
         break;
       }
       case 'vortex': { const R = Math.min(dl, ab.rng), x = h.x + dx * R, z = h.z + dz * R; fx.ax = r1(x); fx.az = r1(z); fx.r = ab.r;
-        this.hitCover(x, z, ab.r, h); this.vorts.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, until: this.t + ab.dur, acc: 0, ab }); this.sfx('vort', x, z, h.team, { r: ab.r, dur: ab.dur, c: ab.col }); break; }
+        this.hitCover(x, z, ab.r, h); this.vorts.push({ id: this.nid++, team: h.team, o: h, x, z, r: ab.r, until: this.t + ab.dur, acc: 0, ab, vis: [0, 0] }); break; }
       case 'hurr': { h.hur = { i, ab, t0: this.t, acc: 0 }; h.cd[i] = this.t + .8; this.sfx('hurstart', h.x, h.z, h.team, { id: h.id, c: ab.col, r: ab.r }); break; }
       case 'cyl': { const sv = ab.sh[0] + ab.sh[1] * h.lvl + (ab.ap || 0) * h.ap + (ab.ad || 0) * h.ad; fx.r = ab.r;
         this.giveShield(h, sv, ab.dur); h.dr = { v: ab.dr, until: this.t + ab.dur };
@@ -1271,7 +1271,12 @@ class Game {
       if (b.acc >= .5) { b.acc -= .5; for (const e of this.foes(b.team)) { if (e.kind) continue; const d = hyp(e.x - b.x, e.z - b.z); if (d > b.r) continue; const dps = (d < b.core ? b.cD : b.eD) + (e.cls === 'h' ? (e.maxhp || 0) * (d < b.core ? b.pC : b.pE) : 0); this.dealDmg(b.o, e, dps * .5, 'm'); } }
     }
     for (let i = this.vorts.length - 1; i >= 0; i--) {   // GRAVITY WELL: slow vacuum + continuous damage
-      const v = this.vorts[i]; if (t > v.until) { this.vorts.splice(i, 1); continue; } v.acc += dt; const tick = v.acc >= .2; if (tick) v.acc -= .2;
+      const v = this.vorts[i]; if (t > v.until) { this.vorts.splice(i, 1); continue; }
+      // Visual sync: the cast used to be broadcast once through the fog-of-war filter, so a team that could not see the spot at that instant NEVER got the effect
+      // (enemies were pulled and burned by an invisible well, and the well never showed up for anyone who walked into it later).
+      // Now every team is told as soon as any of its vision overlaps the circle, with the time that is left.
+      for (const tm of [0, 1]) if (!v.vis[tm] && (tm === v.team || this.vs[tm].some(s => hyp(s[0] - v.x, s[1] - v.z) < s[2] + v.r * .8))) { v.vis[tm] = 1; this.msg[tm].push({ k: 'sup', f: 'vort', x: r1(v.x), z: r1(v.z), r: v.r, dur: r1(Math.max(.4, v.until - t)), c: v.ab.col }); }
+      v.acc += dt; const tick = v.acc >= .2; if (tick) v.acc -= .2;
       const base = this.fdmg(v.o, v.ab);
       for (const e of this.foes(v.team)) { if (e.kind || e.dead || e.hp <= 0) continue; const d = hyp(e.x - v.x, e.z - v.z); if (d > v.r + (e.rad || .8) * .5) continue;
         if (!e.dash && d > .8) stepMove(e, (v.x - e.x) / d, (v.z - e.z) / d, Math.min(d, 4.6 * (.7 + .6 * (1 - d / v.r)) * dt));
