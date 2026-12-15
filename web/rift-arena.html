@@ -2564,7 +2564,7 @@ const __rs=renderShop;let __shopKey='';
 renderShop=function(){if(!DEF||!me)return;const k=shopTab+'|'+me.it.join(',')+'|'+DEF.items.map(it=>me.g>=it[2]?1:0).join('');
   const sg=$('sg');if(sg)sg.textContent=me.g+' g';
   if(k===__shopKey&&$('igrid').children.length)return;__shopKey=k;const bx=$('shop').querySelector('.box'),st=bx.scrollTop;__rs();bx.scrollTop=st};
-(function(){const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');for(const id of['stt','buffs']){const el=$(id);if(!el)continue;Object.defineProperty(el,'innerHTML',{get(){return d.get.call(this)},set(v){if(this.__h===v)return;this.__h=v;d.set.call(this,v)}})}})();
+(function(){const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');for(const id of['stt','buffs']){const el=$(id);if(!el||el.__gh)continue;el.__gh=1;Object.defineProperty(el,'innerHTML',{configurable:true,get(){return d.get.call(this)},set(v){if(this.__h===v)return;this.__h=v;d.set.call(this,v)}})}})();   // __gh: tells guardHTML() this element is already guarded (redefining it threw 'Cannot redefine property: innerHTML' on every HUD update)
 (function(){
   const resetJoy=()=>{if(joy.id!==null||joy.x||joy.z){joy.id=null;joy.x=joy.z=0;const k=$('joy').firstElementChild;if(k)k.style.transform='';send({t:'dir',x:0,z:0})}};
   const sync=e=>{if(joy.id===null)return;for(const t of e.touches)if(t.identifier===joy.id)return;resetJoy()};
