@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Rift Arena — 5v5</title>
+<title>AETHERION — 5v5</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#06101c;font-family:'Trebuchet MS',system-ui,sans-serif;color:#e8dcb8}
@@ -288,9 +288,9 @@ body.fin #lbt,body.fin #lbb{height:9vh}body.fin2 #lbt,body.fin2 #lbb{height:0}
 </style>
 </head><body>
 <canvas id="gl"></canvas>
-<div id="err"></div><div id="rot"><div class="ph">📱</div><b>Rotate your phone</b><span>Rift Arena plays in landscape</span></div>
+<div id="err"></div><div id="rot"><div class="ph">📱</div><b>Rotate your phone</b><span>AETHERION plays in landscape</span></div>
 <div id="menu"><div class="box">
-  <h1>RIFT ARENA</h1><div class="sub">5v5 · Fog of war · Turrets · Minions · Jungle · Drovalt Dragon &amp; Dragon</div>
+  <h1>AETHERION</h1><div class="sub">5v5 · Fog of war · Turrets · Minions · Jungle · Drovalt Dragon &amp; Dragon</div>
   <div class="row"><input id="nm" maxlength="14" placeholder="Summoner name"></div>
   <div id="rlab">CHOOSE YOUR ROLE</div><div id="roles"></div>
   <div id="rlab" style="margin-top:2px">CHOOSE YOUR CHAMPION</div>
@@ -773,7 +773,7 @@ function onEv(e){
   switch(e.k){
     case 'an':{
       const a=e.a;
-      if(a==='welcome')announce('Welcome to Rift Arena','Slay the enemy Nexus','','Welcome to Rift Arena');
+      if(a==='welcome')announce('AETHERION','The Ancients Have Awakened<br>March to the field. Defend your bloodline.','','The Ancients Have Awakened. March to the field. Defend your bloodline.',1);
       else if(a==='start')announce('The battle begins','Minions spawn soon','blue','Let the battle begin');
       else if(a==='minions')announce('Minions have spawned','','','Minions have spawned');
       else if(a==='dragon'){const mine=e.w===myTeam;announce(mine?'Dragon slain':'Enemy slew the Dragon','Stack '+e.n,mine?'blue':'red',mine?'Your team has slain the dragon':'The enemy team has slain the dragon');burst3(49.3,40.7,0xff7a2a)}
