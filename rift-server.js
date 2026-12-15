@@ -487,6 +487,8 @@ const need = l => 200 + 90 * l;
 })();
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
+// fewer plain bushes deep in the jungle: drop the 4 mid-jungle ones (radius 5, ~60m from every lane). Done last so grove / camp / tree placement above is exactly as before.
+for (let i = BUSHES.length - 1; i >= 0; i--) if (BUSHES[i].length === 3 && BUSHES[i][2] === 5) BUSHES.splice(i, 1);
 const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
 const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0 })), sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG });
 
