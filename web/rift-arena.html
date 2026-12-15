@@ -7204,9 +7204,9 @@ const __sf=supFx;supFx=function(e){__sf(e);try{const c=e.c!=null?e.c:0xffffff,x=
     deb={w:mk(180),l:mk(420),W:Array.from({length:180},()=>({a:0})),L:Array.from({length:420},()=>({a:0})),wi:0,li:0};
     // lingering pieces of felled trees: trunk segments / branches / stump (cylinders) and canopy clumps (low-poly blobs)
     if(pcs){world.remove(pcs.w.im);world.remove(pcs.l.im)}
-    const pm=new THREE.MeshLambertMaterial({color:0xffffff,flatShading:true});
+    const pm=new THREE.MeshLambertMaterial({color:0xffffff});
     const mp=(geo,n)=>{const im=new THREE.InstancedMesh(geo,pm,n);for(let i=0;i<n;i++){im.setMatrixAt(i,Z);im.setColorAt(i,col.setHex(0xffffff))}im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.frustumCulled=false;im.userData.tfdeb=1;world.add(im);return{im,n,i:0,P:Array.from({length:n},()=>({a:0}))}};
-    pcs={w:mp(G.cyl,900),l:mp(G.ico,1100)};
+    pcs={w:mp(G.cyl,900),l:mp(G.sph,1100)};
   }
   function spawn(leaf,x,y,z,vx,vy,vz,sz,life,hex){
     if(!deb)return;const P=leaf?deb.L:deb.W,im=leaf?deb.l:deb.w,i=(leaf?deb.li++:deb.wi++)%P.length,p=P[i];
@@ -7267,30 +7267,28 @@ const __sf=supFx;supFx=function(e){__sf(e);try{const c=e.c!=null?e.c:0xffffff,x=
   function meltPieces(c){if(!pcs)return;for(const pl of[pcs.w,pcs.l])for(const p of pl.P)if(p.a&&p.c===c&&p.melt<0){p.melt=0;p.md=rr(0,.5)}}
   // the tree is stripped into pieces: canopy clumps, trunk segments, branches and a stump
   function breakTree(c,T,rest){
-    const h=T.h,rw=Math.max(.3,h*.042),cx=T.x,cz=T.z,gy=T.y,lc=(c.lf?LEAF_G:LEAF_D),n=(a)=>Math.max(3,Math.round(a*Math.min(1.2,QQ())));
+    const la=rr(0,6.283),lx=Math.cos(la),lz=Math.sin(la),h=T.h,rw=Math.max(.3,h*.042),cx=T.x,cz=T.z,gy=T.y,lc=(c.lf?LEAF_G:LEAF_D),n=(a)=>Math.max(3,Math.round(a*Math.min(1.2,QQ())));
     const lie=(p)=>{p.st=2;p.rt=0;p.rz=.01;p.tz=(Math.random()<.5?1:-1)*1.5708};
     // stump stays where it stood
     addPiece(c,0,cx,gy+h*.06,cz,rw*1.2,h*.12,rw*1.2,WOOD[0],{st:3,ry:0});
     // trunk segments, top ones fly first
-    const NS=5;for(let k=0;k<NS;k++){const sh=h*.13,y=gy+h*(.12+.13*k)+sh/2,a=rr(0,6.283),sp=rr(1.5,4.2)+k*.55,w=rr(.9,1);
+    const NS=5;for(let k=0;k<NS;k++){const sh=h*.13,y=gy+h*(.12+.13*k)+sh/2,a=la+rr(-.4,.4),sp=rr(.3,.8)+k*.1,w=rr(.9,1),q=rr(.5,1.4);
       if(rest){const d=rr(.6,h*.55),aa=rr(0,6.283),p=addPiece(c,0,cx+Math.cos(aa)*d,y,cz+Math.sin(aa)*d,rw*(1-.1*k)*w,sh*rr(.9,1.5),rw*(1-.1*k)*w,WOOD[k%3]);if(p)lie(p);continue}
-      addPiece(c,0,cx,y,cz,rw*(1-.1*k)*w,sh*rr(.9,1.2),rw*(1-.1*k)*w,WOOD[k%3],{dl:(NS-k)*.06+rr(0,.1),vx:Math.cos(a)*sp,vz:Math.sin(a)*sp,vy:rr(3,9)+k*.8,wx:rr(-7,7),wz:rr(-7,7),wy:rr(-3,3)})}
+      addPiece(c,0,cx,y,cz,rw*(1-.1*k)*w,sh*rr(.9,1.2),rw*(1-.1*k)*w,WOOD[k%3],{dl:k*.08+rr(0,.05),vx:Math.cos(a)*sp,vz:Math.sin(a)*sp,vy:0,wx:-lz*q,wz:lx*q,wy:rr(-.3,.3)})}
     // branches
     const NB=n(5);for(let k=0;k<NB;k++){const a=rr(0,6.283),y=gy+h*rr(.5,.82),L=h*rr(.14,.26);
       if(rest){const d=rr(.8,h*.6),aa=rr(0,6.283),p=addPiece(c,0,cx+Math.cos(aa)*d,y,cz+Math.sin(aa)*d,rw*.3,L,rw*.3,WOOD[(k+1)%3]);if(p)lie(p);continue}
-      addPiece(c,0,cx+Math.cos(a)*h*.06,y,cz+Math.sin(a)*h*.06,rw*.3,L,rw*.3,WOOD[(k+1)%3],{rz:rr(-1.2,1.2),dl:rr(0,.18),vx:Math.cos(a)*rr(2,6),vz:Math.sin(a)*rr(2,6),vy:rr(4,10),wx:rr(-9,9),wz:rr(-9,9)})}
+      addPiece(c,0,cx+Math.cos(a)*h*.06,y,cz+Math.sin(a)*h*.06,rw*.3,L,rw*.3,WOOD[(k+1)%3],{rz:rr(-1.2,1.2),dl:.15+rr(0,.3),vx:lx*rr(.4,1.4),vz:lz*rr(.4,1.4),vy:0,wx:rr(-2,2),wz:rr(-2,2)})}
     // canopy clumps
     const NC=n(9);for(let k=0;k<NC;k++){const a=rr(0,6.283),d=rr(0,h*.2),sz=h*rr(.09,.17),y=gy+h*rr(.62,.95),hex=lc[(Math.random()*lc.length)|0];
       if(rest){const dd=rr(.5,h*.6),aa=rr(0,6.283),p=addPiece(c,1,cx+Math.cos(aa)*dd,GY(cx+Math.cos(aa)*dd,cz+Math.sin(aa)*dd)+sz*.5,cz+Math.sin(aa)*dd,sz,sz*.62,sz,hex);if(p){p.st=2;p.rt=0}continue}
-      addPiece(c,1,cx+Math.cos(a)*d,y,cz+Math.sin(a)*d,sz,sz,sz,hex,{dl:rr(0,.12),vx:Math.cos(a)*rr(1.5,5.5),vz:Math.sin(a)*rr(1.5,5.5),vy:rr(2,8),wx:rr(-5,5),wy:rr(-5,5),wz:rr(-5,5)})}
+      addPiece(c,1,cx+Math.cos(a)*d,y,cz+Math.sin(a)*d,sz,sz,sz,hex,{dl:.3+rr(0,.25),vx:lx*rr(.5,1.8),vz:lz*rr(.5,1.8),vy:0,wx:rr(-1.5,1.5),wy:rr(-1.5,1.5),wz:rr(-1.5,1.5)})}
     if(rest)return;
-    // splinters + a burst of leaves and dust
-    const nw=Math.max(4,Math.round(10*QQ()));for(let j=0;j<nw;j++)spawn(0,cx+rr(-.6,.6),gy+h*rr(.1,.7),cz+rr(-.6,.6),rr(-5,5),rr(3,9),rr(-5,5),rr(.25,.5),rr(2.5,4),WOOD[(Math.random()*3)|0]);
-    const nl=Math.round(16*QQ());for(let j=0;j<nl;j++)spawn(1,cx+rr(-1.5,1.5),gy+h*rr(.6,.95),cz+rr(-1.5,1.5),rr(-3,3),rr(1,5),rr(-3,3),rr(.35,.6),rr(3.5,5.5),lc[(Math.random()*lc.length)|0]);
-    try{puff(cx,.8,cz,c.lf?0xa8b890:0xb8a888,Math.max(3,Math.round(8*QQ())),3.6,.8,.4,1)}catch(e){}
-    if(near(cx,cz,70)&&performance.now()-lastSnd>90){lastSnd=performance.now();tone(150+Math.random()*50,.28,'sawtooth',.06,55);tone(90,.22,'triangle',.07,40);if(near(cx,cz,22))shake(.12)}}
+    // just a light fall of leaves as it comes apart
+    const nl=Math.round(8*QQ());for(let j=0;j<nl;j++)spawn(1,cx+rr(-1.5,1.5),gy+h*rr(.6,.95),cz+rr(-1.5,1.5),rr(-1,1),rr(-.5,.5),rr(-1,1),rr(.35,.6),rr(3.5,5.5),lc[(Math.random()*lc.length)|0]);
+    if(near(cx,cz,70)&&performance.now()-lastSnd>90){lastSnd=performance.now();tone(170+Math.random()*40,.3,'triangle',.04,90)}}
   function updPieces(dt){
-    if(!pcs)return;const gr=24;
+    if(!pcs)return;const gr=20;
     for(const pl of[pcs.w,pcs.l]){const im=pl.im;let ch=false;
       for(let i=0;i<pl.n;i++){const p=pl.P[i];if(!p.a)continue;p.age+=dt;
         if(p.melt<0&&(p.age>60||(p.c.st==='up'&&p.age>2))){p.melt=0;p.md=rr(0,.4)}   // failsafe: nothing may stay behind once the tree is back
@@ -7299,7 +7297,7 @@ const __sf=supFx;supFx=function(e){__sf(e);try{const c=e.c!=null?e.c:0xffffff,x=
         if(p.st===1){
           p.vy-=gr*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.rx+=p.wx*dt;p.ry+=p.wy*dt;p.rz+=p.wz*dt;
           const lr=p.leaf?p.sx*.55:Math.max(p.sx,Math.min(p.sy,p.sx*3)*.5),g0=GY(p.x,p.z)+lr;
-          if(p.y<g0){p.y=g0;if(Math.abs(p.vy)>2.4&&(p.bn||0)<2){p.bn=(p.bn||0)+1;p.vy*=-.3;p.vx*=.55;p.vz*=.55;p.wx*=.5;p.wy*=.5;p.wz*=.5;if(!p.leaf&&Math.random()<.5&&near(p.x,p.z,50)&&performance.now()-lastSnd>90){lastSnd=performance.now();tone(110+Math.random()*60,.12,'triangle',.05,50)}}
+          if(p.y<g0){p.y=g0;if(Math.abs(p.vy)>2.4&&(p.bn||0)<2){p.bn=(p.bn||0)+1;p.vy*=-.1;p.vx*=.4;p.vz*=.4;p.wx*=.4;p.wy*=.4;p.wz*=.4}
             else{p.vy=0;p.vx=p.vz=0;p.st=2;p.rt=0;p.tz=(p.rz>=0?1:-1)*1.5708}}}
         else if(p.st===2){   // settle: wood lies flat, canopy blobs squash down; then freeze
           p.rt+=dt;const u=Math.min(1,dt*9);
