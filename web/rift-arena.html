@@ -286,6 +286,20 @@ body.fin #lbt,body.fin #lbb{height:9vh}body.fin2 #lbt,body.fin2 #lbb{height:0}
 #ovhome{margin-top:8px;min-width:240px}
 @media (max-height:520px){#ovt table{font-size:11px}#ovbox{padding:6px 8px}#ovbox #ov{font-size:30px}}
 </style>
+<style id="uiFix">
+/* ===== end-of-game stats: scrollable by touch (the global touch-action:none blocked it) ===== */
+#over,#over *{touch-action:pan-x pan-y!important}
+#over{overflow:hidden}
+#ovbox{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}
+#ovbox #ovhome{position:sticky;bottom:0;margin-top:6px;z-index:2}
+.mob #ovt table{font-size:11px;margin-bottom:6px}.mob #ovt th{font-size:12px;padding:4px}.mob #ovt td{padding:2px 5px}
+.mob #ovbox{padding:8px 8px 10px}
+@media (max-height:500px){#ovbox #ov{font-size:clamp(22px,5vw,38px)!important;letter-spacing:5px}#ovs{font-size:12px;margin:2px 0 4px}}
+/* ===== Recall + Center buttons never sit on top of the shop / scoreboard / end screen / menu ===== */
+#bcam{z-index:5!important}
+body.uiopen #rcbtn,body.uiopen #bcam{display:none!important}
+body.isdead #rcbtn{display:none!important}
+</style>
 </head><body>
 <canvas id="gl"></canvas>
 <div id="err"></div><div id="rot"><div class="ph">📱</div><b>Rotate your phone</b><span>AETHERION plays in landscape</span></div>
@@ -7413,4 +7427,16 @@ onSnap=function(m){
   try{drovalt(m)}catch(e){}};
 })();
 
-</script></body></html>
+</script><script>
+/* keeps body.uiopen / body.isdead in sync with the overlays (shop, scoreboard, end screen, respawn) so the floating Recall / Center buttons hide behind them */
+(function(){
+  const ids=['shop','score','over','menu'],dead=document.getElementById('dead');
+  const vis=el=>el&&getComputedStyle(el).display!=='none';
+  const sync=()=>{let open=false;for(const id of ids)if(vis(document.getElementById(id))){open=true;break}
+    document.body.classList.toggle('uiopen',open);document.body.classList.toggle('isdead',!!vis(dead))};
+  const mo=new MutationObserver(sync);
+  for(const id of ids.concat('dead')){const el=document.getElementById(id);if(el)mo.observe(el,{attributes:true,attributeFilter:['style','class']})}
+  sync();setInterval(sync,500);   // safety net in case an overlay is toggled some other way
+})();
+</script>
+</body></html>
