@@ -1300,7 +1300,7 @@ function loop(now){
   requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000);last=now;t0+=dt;if(!scene||!scene.userData.ok||!me)return;
   const k=1-Math.pow(.0005,dt),kf=1-Math.exp(-15*dt);
   for(const kind of['h','m','j','p']){for(const id in ent[kind]){const e=ent[kind][id];if(e.x===null)continue;const px=e.x,pz=e.z;
-    if(kind==='p'){e.x=lerp(e.x,e.tx+(e.vx||0)*PE(e,now),Math.min(1,kf*1.2));e.z=lerp(e.z,e.tz+(e.vz||0)*PE(e,now),Math.min(1,kf*1.2));e.g.position.set(e.x,1.4,e.z);if(e.g.userData.arrow&&e.dx!=null)e.g.rotation.y=-Math.atan2(e.dz,e.dx);if(e.sp!==undefined&&(e.tt=(e.tt||0)-dt)<=0){e.tt=.04;BL.trail(e.sp,e.x,1.9,e.z)}if(e.g.userData.torn)e.g.children.forEach((c,i)=>c.rotation.y=t0*(8+i));continue}
+    if(kind==='p'){e.x=lerp(e.x,e.tx+(e.vx||0)*PE(e,now),Math.min(1,kf*1.2));e.z=lerp(e.z,e.tz+(e.vz||0)*PE(e,now),Math.min(1,kf*1.2));e.g.position.set(e.x,1.4,e.z);if(e.g.userData.arrow&&e.dx!=null)e.g.rotation.y=-Math.atan2(e.dz,e.dx);if(e.g.userData.comet&&e.dx!=null){e.g.rotation.y=-Math.atan2(e.dz,e.dx);e.g.userData.cm(t0)}if(e.sp!==undefined&&(e.tt=(e.tt||0)-dt)<=0){e.tt=.04;BL.trail(e.sp,e.x,1.9,e.z)}if(e.g.userData.torn)e.g.children.forEach((c,i)=>c.rotation.y=t0*(8+i));continue}
     let ttx=e.tx+(e.vx||0)*PE(e,now),ttz=e.tz+(e.vz||0)*PE(e,now),kk=kf;if(kind==='h'&&+id===myId&&inDir.on&&performance.now()-inDir.t<300){ttx+=inDir.x*.09;ttz+=inDir.z*.09;kk=1-Math.exp(-30*dt)}e.x=lerp(e.x,ttx,kk);e.z=lerp(e.z,ttz,kk);let df=e.tf-e.f;while(df>Math.PI)df-=6.283;while(df<-Math.PI)df+=6.283;e.f+=df*Math.min(1,dt*12);
     const mv=hyp(e.x-px,e.z-pz)/Math.max(dt,.001);e.mv=mv;const bob=kind==='h'?Math.abs(Math.sin(t0*10))*.12*(mv>1?1:0):0;
     e.g.position.set(e.x,bob,e.z);e.g.rotation.y=-e.f+Math.PI/2;if(e.jmp){e.jmp.t+=dt;const q=e.jmp.t/.5;if(q>=1)e.jmp=null;else e.g.position.y+=Math.sin(q*Math.PI)*6}
@@ -1502,6 +1502,48 @@ function alignCyl(m,ax,ay,az,bx,by,bz,r){const dx=bx-ax,dy=by-ay,dz=bz-az,l=Math
 
 function mkOrb(s){const g=new THREE.Group(),sc=[1.1,1,.9,1,1,.6,1,1,1.3,1][s];
  const a=new THREE.Mesh(sphG,am(0xffffff,.95));a.scale.setScalar(.45*sc);const b=new THREE.Mesh(sphG,am(SPC[s],.6));b.scale.setScalar(1.05*sc);g.add(a,b);return g}
+// ---- COMET orbs (mage Fireball sp 0 + Water Orb sp 2): a real 3D orb with a layered cone tail and trailing embers / droplets.
+// Local +X is the travel direction (the per-frame update turns the group with rotation.y = -atan2(dz,dx)); the tail streams out along -X. Geometry + materials are shared by every projectile (never disposed).
+// Each spell keeps its own character: FIREBALL = licking flame tail with a smoky tip and embers that rise; WATER ORB = smooth rounded tail, droplets that sag, and a swirling ripple ring around the orb.
+const COMET={};
+function cometShared(){
+  if(COMET.g)return COMET;
+  const cone=new THREE.ConeGeometry(1,1,14,1,true);cone.rotateZ(Math.PI/2);cone.translate(-.5,0,0);   // base (radius 1) at x=0, apex at x=-1
+  const ring=new THREE.TorusGeometry(1,.055,6,28);ring.rotateY(Math.PI/2);                             // ring around the travel axis (X)
+  COMET.g={cone,ring,sph:new THREE.SphereGeometry(1,14,12)};
+  COMET.m=(c,o,add)=>{const m=new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,fog:false,side:THREE.DoubleSide,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});m.userData={am:1,inPool:1};return m};
+  const K={ // per spell: [size, core, shell, glow, tail outer, tail mid, tail inner, droplet colours, droplet stretch, tail lengths outer/mid/inner]
+    0:[1.5,0xfff2c0,0xff7a1a,0xff5a14,0xff4a10,0xffa828,0xfff0a0,[0xff6a1a,0xffc84a,0xff3a0a],1,[5.6,4,2.6]],
+    2:[1.35,0xeaf8ff,0x3aa0ff,0x3aa0ff,0x2a8cff,0x7ad0ff,0xe4f8ff,[0x6ac4ff,0xbfeaff,0x3aa0ff],1.7,[5.4,3.9,2.6]]};
+  COMET.K=K;COMET.mats={};
+  for(const sp of[0,2]){const k=K[sp];COMET.mats[sp]={core:COMET.m(k[1],1),shell:COMET.m(k[2],.88),glow:COMET.m(k[3],.3,1),t1:COMET.m(k[4],sp?.4:.46,1),t2:COMET.m(k[5],.55,1),t3:COMET.m(k[6],.75,1),dr:k[7].map(c=>COMET.m(c,.95)),
+    smoke:COMET.m(0x2e2622,.24),ring:COMET.m(0xcff2ff,.8,1)}}
+  return COMET}
+function mkComet(sp){
+  const C=cometShared(),k=C.K[sp],M=C.mats[sp],g=new THREE.Group(),gs=C.g,fire=sp===0,L=k[9];
+  const add=(geo,mat,sx,sy,sz,x,par)=>{const m=new THREE.Mesh(geo,mat);m.scale.set(sx,sy,sz);m.position.x=x||0;(par||g).add(m);return m};
+  const core=add(gs.sph,M.core,.5,.5,.5),shell=add(gs.sph,M.shell,1,1,1),glow=add(gs.sph,M.glow,1.75,1.75,1.75);
+  const smoke=fire?add(gs.cone,M.smoke,L[0]*1.05,.85,.85,.35):null;                                   // fireball only: dark smoky tip behind the flames
+  const t1=add(gs.cone,M.t1,L[0],fire?1.05:1.15,fire?1.05:1.15,.3),t2=add(gs.cone,M.t2,L[1],fire?.75:.82,fire?.75:.82,.35),t3=add(gs.cone,M.t3,L[2],.45,.45,.4);
+  let pivot=null,rg=null;
+  if(!fire){pivot=new THREE.Group();g.add(pivot);rg=add(gs.ring,M.ring,1.45,1.45,1.45,0,pivot);rg.rotation.z=.5}   // water only: gyroscope-like ripple ring
+  const dr=[];for(let i=0;i<6;i++)dr.push(add(gs.sph,M.dr[i%3],.2,.2,.2));
+  g.scale.setScalar(k[0]);g.userData.comet=1;
+  const ph=Math.random()*6.28,dl=L[0]*.85;
+  g.userData.cm=t=>{
+    if(fire){   // fast, ragged flicker; the flame tips lick sideways; embers climb as they drift back
+      const f=1+.16*Math.sin(t*38+ph)+.06*Math.sin(t*71+ph),f2=1+.2*Math.sin(t*29+ph*2);
+      t1.scale.set(L[0]*f,1.05*(2-f),1.05*(2-f));t2.scale.set(L[1]*f2,.75,.75);t3.scale.set(L[2]*(2-f2),.45,.45);
+      t1.position.y=Math.sin(t*43+ph)*.12;t1.position.z=Math.cos(t*37+ph)*.12;t2.position.y=Math.sin(t*51+ph)*.09;t2.position.z=Math.cos(t*47)*.09;smoke.scale.x=L[0]*1.05*(1+.08*Math.sin(t*9+ph));
+      shell.scale.setScalar(1+.07*Math.sin(t*24+ph));glow.scale.setScalar(1.75*(1+.1*Math.sin(t*17+ph)))}
+    else{       // smooth, slow breathing; the ripple ring tumbles around the travel axis
+      const f=1+.05*Math.sin(t*13+ph),f2=1+.06*Math.sin(t*10+ph*2);
+      t1.scale.set(L[0]*f,1.15,1.15);t2.scale.set(L[1]*f2,.82,.82);t3.scale.set(L[2],.45,.45);
+      shell.scale.setScalar(1+.025*Math.sin(t*9+ph));glow.scale.setScalar(1.75*(1+.04*Math.sin(t*7+ph)));
+      pivot.rotation.x=t*4+ph;rg.scale.setScalar(1.4+.08*Math.sin(t*11+ph))}
+    for(let i=0;i<6;i++){const u=((t*(fire?1.7:1.3)+i/6+ph)%1),w=.25+u*(fire?1:.8),a=i*2.4+t*3,s=k[8]*.3*(1-u)+.02;
+      dr[i].position.set(-(.9+u*dl),Math.sin(a)*w+(fire?u*u*1.5:-u*u*1.1),Math.cos(a*1.3)*w);dr[i].scale.set(s*k[8],s,s)}};
+  g.userData.cm(0);return g}
 function mkMeteor(){const G=new THREE.Group(),gm=TG.bl.clone(),p=gm.attributes.position;for(let i=0;i<p.count;i++){const k=.78+((Math.sin(i*12.9)*43758.5)%1+1)%1*.45;p.setXYZ(i,p.getX(i)*k,p.getY(i)*k,p.getZ(i)*k)}gm.computeVertexNormals();
  const core=new THREE.Mesh(gm,new THREE.MeshLambertMaterial({color:0x4a2a1c,emissive:0x8a2a08,flatShading:true}));core.scale.setScalar(3.4);
  const lava=new THREE.Mesh(gm,new THREE.MeshBasicMaterial({color:0xff8a20,wireframe:true,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true}));lava.scale.setScalar(3.5);
@@ -1901,7 +1943,7 @@ function beamStart(e){const bl=Math.hypot(e.dx,e.dz)||1;const m={id:'b'+e.id+'_'
   BM.set(m.id,bb);castRing(m.x,m.z,P.fl);
   setTimeout(()=>{const b=BM.get(m.id);if(!b)return;[b.tele,b.glow,b.orb,b.rg].forEach(o=>{S.remove(o);disposeFx(o)});BM.delete(m.id);addFx(b.rune,.5,k=>{b.rune.material.opacity=.85*(1-k)});fireBeam(b)},m.d*1000)}
 function projGroup(sp,pid,x,z){if(sp===10){const t=mkTornado({x,z});TNS.set('t'+pid,t);TRN[pid]=t;castRing(x,z,0xcfe8ef);burst(x,1,z,0xcdbf9a,14,6,.7,.4,-1);return new THREE.Group()}
-  if(sp===1)return new THREE.Group();if(sp>9)return null;const g=mkOrb(sp);g.scale.setScalar(3.6);return g}
+  if(sp===1)return new THREE.Group();if(sp>9)return null;if(sp===0||sp===2)return mkComet(sp);const g=mkOrb(sp);g.scale.setScalar(3.6);return g}
 function trail(sp,x,y,z){burst(x,y,z,sp===0?(Math.random()<.5?0xff6a1a:0xffd24a):SPC[sp],3,1.8,.45,.85,sp===0?-3:sp===2?20:sp===5?2:0);if(sp===0&&Math.random()<.2)smoke(x,y,z,1,.9,.3,0x555555);if(sp===5&&Math.random()<.3)burst(x,y,z,0xffffff,1,2,.4,.15,-1);if(sp===8&&Math.random()<.3)burst(x,y,z,0xffffff,1,3,.3,.12,0)}
 function hit(sp,c,x,z){const col=sp>=0?SPC[sp]:c;boom(x,1.8,z,col,2.8*(sp>=0?([4.2,0,2,0,0,1.6,0,0,2.2,0][sp]||2):2));
   if(sp===0)scorch(x,z,4.2);else if(sp===2||sp===5)puddle(x,z,sp===2?4:3.4,sp===5);else if(sp===8)dust(x,.4,z)}
