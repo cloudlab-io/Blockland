@@ -85,7 +85,7 @@ const FRONT_SETS = [{ n: 'Cataclysm', col: '#ff8a3a' }, { n: 'Storm', col: '#4ab
 const LATE_SETS = [{ n: 'Rapid Fire', col: '#ff9a3a' }, { n: 'Deadeye', col: '#ffe24a' }, { n: 'Bloodlust', col: '#ff4a6a' }, { n: 'Piercing', col: '#6ab4ff' }];
 SPELLS.push(
   // ---- SET 1: RAPID FIRE (attack speed / DPS, orange) ----
-  { n: 'Quickdraw', ic: '💨', k: 'flash', late: 'quick', cd: 12, mp: 45, dist: 5, as: [.40, .006], dur: 4, col: 0xffa13a, d: 'Roll 5m toward the aim and gain +40% (+0.6%/level) attack speed for 4s. Your only escape.', lv: 1 },
+  { n: 'Quickdraw', ic: '💨', k: 'flash', late: 'quick', cd: 12, mp: 45, dist: 8, as: [.40, .006], dur: 4, col: 0xffa13a, d: 'Roll 8m toward the aim and gain +40% (+0.6%/level) attack speed for 4s. Your only escape.', lv: 1 },
   { n: 'Barrage', ic: '🎆', k: 'lbuf', late: 'multi', cd: 16, mp: 60, dur: 4, multi: [.5, .004], col: 0xff7a2a, d: 'For 4s each basic attack also hits up to 2 other enemies near the target for 50% (+0.4%/level) damage. Unlocks at level 2.', lv: 2 },
   { n: 'Bullet Storm', ic: '🌀', k: 'lbuf', late: 'storm', cd: 90, mp: 110, dur: 6, as: [.70, .005], ms: 20, col: 0xffc06a, d: 'ULTIMATE. 6s of +70% (+0.5%/level) attack speed and +20% move speed. Unlocks at level 6.', lv: 6 },
   // ---- SET 2: DEADEYE (critical, yellow) ----
@@ -93,9 +93,9 @@ SPELLS.push(
   { n: 'Headshot', ic: '☠️', k: 'line', late: 'head', cd: 9, mp: 65, rng: 44, w: 1.0, spd: 90, dmg: [20, 6], byLvl: 1, ad: 1.0, ty: 'p', forceCrit: 1, col: 0xfff08a, d: 'Sniper bolt that always CRITS: 20 + 6/level + 100% AD, multiplied by your crit damage. Stops at the first enemy. Unlocks at level 2.', lv: 2 },
   { n: 'Deadeye', ic: '👁️', k: 'lbuf', late: 'dead', cd: 90, mp: 100, dur: 6, crit: [.25, 0], critd: .5, col: 0xffd000, d: 'ULTIMATE. 6s: +25% crit chance, +50% crit damage, and every crit cuts all your cooldowns by 1s. Unlocks at level 6.', lv: 6 },
   // ---- SET 3: BLOODLUST (lifesteal, crimson) ----
-  { n: 'Bloodthirst', ic: '🩸', k: 'lbuf', late: 'thirst', cd: 13, mp: 50, dur: 5, ls: [.15, .002], col: 0xff4a6a, d: 'For 5s your basic attacks heal for +15% (+0.2%/level) of damage dealt.', lv: 1 },
+  { n: 'Bloodthirst', ic: '🩸', k: 'lbuf', late: 'thirst', cd: 11, mp: 50, dur: 5, ls: [.25, .003], col: 0xff4a6a, d: 'For 5s your basic attacks heal for +25% (+0.3%/level) of damage dealt.', lv: 1 },
   { n: 'Siphon Shot', ic: '🧛', k: 'line', late: 'siphon', cd: 10, mp: 60, rng: 40, w: 1.2, spd: 80, dmg: [15, 5], byLvl: 1, ad: .7, ty: 'p', lsAll: 1, col: 0xd02050, d: 'Bolt for 15 + 5/level + 70% AD. You heal for 100% of the damage dealt (33% vs minions and monsters). Unlocks at level 2.', lv: 2 },
-  { n: 'Crimson Pact', ic: '🩸', k: 'lbuf', late: 'pact', cd: 100, mp: 100, dur: 6, ls: [.20, 0], shMax: .25, col: 0xa00030, d: 'ULTIMATE. 6s: +20% lifesteal and healing beyond full HP becomes a shield (up to 25% max HP). Unlocks at level 6.', lv: 6 },
+  { n: 'Crimson Pact', ic: '🩸', k: 'lbuf', late: 'pact', cd: 80, mp: 100, dur: 6, ls: [.30, 0], shMax: .25, col: 0xa00030, d: 'ULTIMATE. 6s: +30% lifesteal and healing beyond full HP becomes a shield (up to 25% max HP). Unlocks at level 6.', lv: 6 },
   // ---- SET 4: PIERCING (raw damage, blue) ----
   { n: 'Piercing Arrow', ic: '🏹', k: 'line', late: 'pierce', cd: 8, mp: 55, rng: 46, w: 1.1, spd: 90, dmg: [25, 7], byLvl: 1, ad: 1.0, ty: 'p', pierce: 1, col: 0x6ab4ff, d: 'Arrow that passes through EVERYTHING: 25 + 7/level + 100% AD to every enemy in the line.', lv: 1 },
   { n: 'Sunder', ic: '🔨', k: 'lbuf', late: 'sunder', cd: 14, mp: 50, dur: 6, col: 0x9ac8ff, d: 'For 6s your basic attacks shred 8% armor per hit (stacks 5x, 4s). Unlocks at level 2.', lv: 2 },
@@ -130,7 +130,7 @@ const ROLES = [
 const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1 };
 for (const c of CH) c.sk = SPELLS;
 const WOUND_CAP = .4, WOUND_DUR = 3, PURIFY_DUR = 3;   // counter items: max 40% cut, lasts 3s (set WOUND_DUR = 2 for a shorter wound); Purify blocks new wounds for PURIFY_DUR
-const FXK = ['arcward', 'hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead'];
+const FXK = ['arcward', 'hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead', 'ovsh'];
 const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Vital Draught', '🧪', 50, {}, 'use', 'Drink: heal 120 over 6s.'],
   ['Spark Tome', '📘', 435, { ap: 20 }, 'magic', ''],
@@ -192,11 +192,11 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Windstring Bow', '🏹', 900, { as: .30 }, 'marksman', 'ATTACK SPEED: +30% attack speed.'],
   ['Hawkeye Lens', '🔭', 1100, { ad: 15, crit: .20 }, 'marksman', 'CRIT: +20% critical strike chance (crits deal 175% damage).'],
   ["Hunter's Quiver", '🎒', 1000, { ad: 40 }, 'marksman', 'DAMAGE: +40 attack damage.'],
-  ['Bloodletter Fang', '🩸', 1300, { ad: 30, lvamp: .18 }, 'marksman', 'LIFESTEAL: basic attacks heal for 18% of damage dealt.'],
+  ['Bloodletter Fang', '🩸', 1300, { ad: 30, lvamp: .20, ovsh: 1 }, 'marksman', 'LIFESTEAL: basic attacks heal for 20% of damage dealt. Healing beyond full HP becomes a small shield (up to 10% max HP).'],
   ['Phantom Bowstring', '🎻', 1900, { as: .30, crit: .20, ms: .3 }, 'marksman', 'GHOST: +30% attack speed, +20% crit, and a little move speed.'],
   ["Executioner's Sight", '🎯', 2300, { ad: 55, crit: .15, critd: .25 }, 'marksman', 'EXECUTE: crits deal +25% extra damage (200% total).'],
   ['Sunder Tips', '🗡️', 1800, { ad: 35, apen: .25 }, 'marksman', 'PENETRATION: your basic attacks and spells ignore 25% of enemy armor.'],
-  ['Crimson Fletching', '🧵', 2000, { ad: 35, as: .20, lvamp: .14 }, 'marksman', 'BLOODSTRING: balanced damage, attack speed and 14% lifesteal.'],
+  ['Crimson Fletching', '🧵', 2000, { ad: 35, as: .20, lvamp: .16, ovsh: 1 }, 'marksman', 'BLOODSTRING: balanced damage, attack speed and 16% lifesteal. Healing beyond full HP becomes a small shield (up to 10% max HP).'],
   ['Skyfall Longbow', '🌠', 2600, { ad: 65, as: .15, bloom: 1 }, 'marksman', 'LATE BLOOM+: +2 bonus attack damage per level (at level 15 that is +30 AD).'],
   ["Deadeye's Monocle", '🧐', 2800, { ad: 50, crit: .20, cdr: .10, dead: 1 }, 'marksman', 'DEADEYE: every critical strike reduces all your spell cooldowns by 0.5s.'],
   ["Warden's Lantern", '🏮', 2100, { ap: 55, hp: 200, cdr: .06, warden: 1 }, 'support', 'WARDEN: Binding Light roots 0.4s longer; Rescue Pull and Divine Intervention recharge 15% faster.'],
@@ -860,10 +860,11 @@ class Game {
     }
   }
   lsRate(h) { const m = h.mk || {}, t = this.t, lo = (h.role === 'late' || h.role === 'front') && h.hp < h.maxhp * .5 ? 1.5 : 1; return ((h.fx && h.fx.lvamp) || 0) * lo +   // marksmen: lifesteal from items is +50% stronger below 50% HP
-      (m.lU > t ? m.lV : 0) + (m.pU > t ? .20 : 0) + (h.fb && h.fb.until > t ? h.fb.ls : 0); }
+      (m.lU > t ? m.lV : 0) + (m.pU > t ? .30 : 0) + (h.fb && h.fb.until > t ? h.fb.ls : 0); }
   lsHeal(h, v) {   // lifesteal heal; Crimson Pact turns overheal into a shield
     if (v <= 0) return; const m = h.mk || {};
-    if (m.pU > this.t) { const over = v - (h.maxhp - h.hp); if (over > 0) { const cap = h.maxhp * .25, cur = h.sh[1] > this.t ? h.sh[0] : 0; h.sh = [Math.min(cap, cur + over * this.shRed(h)), this.t + 3]; } }
+    const pact = m.pU > this.t, itemShield = !pact && h.fx && h.fx.ovsh;   // Crimson Pact: up to 25% max HP; lifesteal items (Bloodletter Fang / Crimson Fletching): up to 10%
+    if (pact || itemShield) { const over = v - (h.maxhp - h.hp); if (over > 0) { const cap = h.maxhp * (pact ? .25 : .10), cur = h.sh[1] > this.t ? h.sh[0] : 0; h.sh = [Math.min(cap, cur + over * this.shRed(h)), this.t + 3]; } }
     this.heal(h, v);
   }
   onCrit(h) {   // Deadeye (ult) and Deadeye's Monocle: crits shave cooldowns
@@ -1209,7 +1210,7 @@ class Game {
     const lb = h.role === 'late', ps = lb ? Math.max(c.ps || 0, 70) : c.ps, d = hyp(e.x - h.x, e.z - h.z), delay = ps ? d / ps : .12;
     this.emit({ k: 'at', a: h.id, b: e.id, ps, c: h.ch, x: r1(h.x), z: r1(h.z), ar: lb ? 1 : 0, cr: crit ? 1 : 0 }, h.x, h.z, h.team);
     const bfx = h.fx || {}; let blade = 0; if (bfx.blade && h.blade > this.t && !e.kind) { blade = h.ap * bfx.blade; h.blade = 0; }
-    this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = this.dealDmg(h, e, dmg, 'p'); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls * (e.cls === 'h' || e.kind ? 1 : .8)); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
+    this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = this.dealDmg(h, e, dmg, 'p'); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
         if (mk.mU > this.t && !e.kind) { let n = 0; for (const f of this.foes(h.team)) { if (n >= 2) break; if (f === e || f.kind || f.hp <= 0 || f.dead || hyp(f.x - e.x, f.z - e.z) > 8) continue; n++; this.dealDmg(h, f, dmg * mk.mV, 'p', { noref: 1 }); this.sfx('multi', f.x, f.z, h.team, { x2: r1(e.x), z2: r1(e.z) }); } }                  // Barrage
         if (mk.shU > this.t && !e.kind) { const sh = e.shred && e.shred.until > this.t ? e.shred.n : 0; e.shred = { n: Math.min(5, sh + 1), until: this.t + 4 }; } }                                          // Sunder
       if (dd > 0 && !e.kind && e.hp > 0) {
