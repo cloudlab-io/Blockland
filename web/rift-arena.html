@@ -407,7 +407,7 @@ function onNet(m){
     case 'defs':DEF=m;showDesc();break;
     case 'full':$('mstat').textContent='Server full.';break;
     case 'pg':pingMs=Math.round(performance.now()-m.c);break;
-    case 'hi':lastHi=performance.now();myId=m.id;myTeam=m.team;myCh=m.ch;myRole=m.rl||'mage';SB=({support:12,late:24,front:36})[myRole]||0;MAP=m.map;window.__TD=m.td||[];buildWorld(m.blds);startGame();resumed=true;break;
+    case 'hi':try{BL.clearAll()}catch(e){}lastHi=performance.now();myId=m.id;myTeam=m.team;myCh=m.ch;myRole=m.rl||'mage';SB=({support:12,late:24,front:36})[myRole]||0;MAP=m.map;window.__TD=m.td||[];buildWorld(m.blds);startGame();resumed=true;break;
     case 's':onSnap(m);break;
     case 'ro':ro=m;if($('score').style.display==='flex')renderScore();if(m.final)onFinal(m);break;
     case 'ev':if(m.k==='gold'){floatTxt(m.x,m.z,'+'+m.v+'g','#ffd24a',16);tone(900,.08,'sine',.05,1300)}else if(m.k==='msg')hint(m.s);break;
@@ -1189,6 +1189,7 @@ function renderScore(){if(!ro)return;const rows=ro.rows;let h='';
     rows.filter(r=>r[2]===team).forEach(r=>{h+=`<tr class="${team?'r':'b'}${r[0]===myId?' me':''}"><td>${DEF.ch[r[3]].n[0]}</td><td>${esc(r[1])}</td><td>${r[4]}</td><td>${r[5]}/${r[6]}/${r[7]}</td><td>${r[8]}</td><td>${r[9].filter(x=>x!=null).map(x=>DEF.items[x][1]).join('')}</td><td class="gold">${r[10]}</td></tr>`})}
   $('stb').innerHTML=h}
 function showOver(m){
+  try{BL.clearAll()}catch(e){}
   const first=!fin.shown;fin.shown=true;fin.done=true;fin.on=false;ended=true;document.body.classList.add('fin','fin2');$('finbanner').className='';
   const win=m.w===myTeam,ov=$('ov');$('over').style.display='flex';ov.textContent=win?'VICTORY':'DEFEAT';ov.style.color=win?'#6ab4ff':'#ff6a5a';
   const T=Math.floor(m.T||0);$('ovs').textContent=(m.w?'Red':'Blue')+' team destroyed the enemy Nexus  ·  match time '+Math.floor(T/60)+':'+String(T%60).padStart(2,'0');
@@ -1777,7 +1778,7 @@ function mkTornado(m){
  g.position.set(m.x,H(m.x,m.z),m.z);S.add(g);
  return{g,layers,deb,mats,dm,body,skirt,bs,ss,x:m.x,z:m.z,tx:m.x,tz:m.z,age:0,st:0,vic:0,eng:0,end:null,sT:0,HT,ph:Math.random()*6}}
 function tnTick(dt){const uK=ptK(),lum=1-.55*NI;for(const [id,t] of TNS){
-  t.age+=dt;let fade=1;
+  t.age+=dt;if(t.end==null&&t.age>12)t.end=0;let fade=1;
   if(t.end!=null){t.end+=dt;fade=1-t.end/.8;if(fade<=0){S.remove(t.g);disposeFx(t.g);TNS.delete(id);continue}}
   if(t.st==1){const q=t.vic==myId?pos:(remotes.get(t.vic)?remotes.get(t.vic).g.position:null);if(q){t.tx=q.x;t.tz=q.z}}
   const k=1-Math.exp(-dt*(t.st?18:12));t.x+=(t.tx-t.x)*k;t.z+=(t.tz-t.z)*k;t.eng+=((t.st?1:0)-t.eng)*Math.min(1,dt*5);
@@ -1803,7 +1804,7 @@ function tnTick(dt){const uK=ptK(),lum=1-.55*NI;for(const [id,t] of TNS){
    const hf=u.h/HT,r=TPROF(hf)*u.rr+.35+hf*hf*1.6;d.position.set(Math.cos(u.a)*r-u.h*a1,u.h,Math.sin(u.a)*r+u.h*a2);d.rotation.x+=dt*6;d.rotation.y+=dt*4.5;d.visible=grow>.6&&fade>.3}
   const dd=Math.hypot(t.x-pos.x,t.z-pos.z);if(dd<16)shkv=Math.max(shkv,(1-dd/16)*.16);
   if((t.sT-=dt)<=0){t.sT=.45;wind(.9,.16,260,620,t.x,t.z,1.1);tone(95+Math.random()*30,60,.5,'sawtooth',.035,t.x,t.z)}}}
-function onTn0(m){const t=mkTornado(m);TNS.set(m.id,t);castRing(m.x,m.z,0xcfe8ff);burst(m.x,H(m.x,m.z)+1,m.z,0xcdbf9a,14,6,.7,.4,-1);sfx('cast',10,m.x,m.z);wind(1,.2,300,900,m.x,m.z,1);
+function onTn0(m){killTnVis(m.id);const t=mkTornado(m);TNS.set(m.id,t);castRing(m.x,m.z,0xcfe8ff);burst(m.x,H(m.x,m.z)+1,m.z,0xcdbf9a,14,6,.7,.4,-1);sfx('cast',10,m.x,m.z);wind(1,.2,300,900,m.x,m.z,1);
  if(m.o!=myId){const r=remotes.get(m.o);if(r)r.ca={sp:10,t:0,acc:0}}}
 
 // ----- black hole -----
@@ -1878,7 +1879,9 @@ function mkBH(m){
  for(let i=0;i<300;i++)b.gs.push({r:core+Math.random()*(R*1.15-core),th:Math.random()*6.28,h:(Math.random()-.5)*1.8,sz:.2+Math.random()*.3});
  for(let i=0;i<260;i++)b.ds.push({r:core+Math.random()*(R*3.4-core),th:Math.random()*6.28,h:.2+Math.random()*4.5,sz:.35+Math.random()*.6});
  S.add(g);return b}
-function onBh(m){const b=mkBH(m);BHS.set(m.id,b);
+function killBhVis(id){const o=BHS.get(id);if(!o)return;S.remove(o.g);disposeFx(o.g);if(o.crack){S.remove(o.crack);disposeFx(o.crack)}BHS.delete(id)}
+function killTnVis(id){const o=TNS.get(id);if(!o)return;S.remove(o.g);disposeFx(o.g);TNS.delete(id)}
+function onBh(m){killBhVis(m.id);const b=mkBH(m);BHS.set(m.id,b);
  castRing(m.x,m.z,0x9a5cff);
  for(let i=0;i<10;i++)setTimeout(()=>{const a=Math.random()*6.28;inward(m.x+Math.cos(a)*3,b.y0+1.5,m.z+Math.sin(a)*3,0xb890ff)},i*60);
  tone(70,28,1.4,'sawtooth',.28,m.x,m.z);tone(900,60,1.1,'sine',.12,m.x,m.z);wind(2.2,.3,60,140,m.x,m.z,.7);
@@ -1888,7 +1891,7 @@ function onBhx(m){const b=BHS.get(m.id);if(!b||b.dying!=null)return;b.dying=0;b.
 const lerp3=(o,i,a,b,t)=>{o[i]=a[0]+(b[0]-a[0])*t;o[i+1]=a[1]+(b[1]-a[1])*t;o[i+2]=a[2]+(b[2]-a[2])*t};
 function bhTick(dt){const uK=ptK(),lum=1-.6*NI;let pullU=0,lead=null;
  for(const [id,b] of BHS){
-  b.age+=dt;let fk=0;if(b.dying!=null){b.dying+=dt;fk=Math.min(1,b.dying/b.fade);b.flash=Math.max(0,b.flash-dt*3);if(b.dying>=b.fade+.3){S.remove(b.g);disposeFx(b.g);S.remove(b.crack);disposeFx(b.crack);BHS.delete(id);continue}}
+  b.age+=dt;if(b.dying==null&&b.age>14){b.dying=0;b.flash=0}let fk=0;if(b.dying!=null){b.dying+=dt;fk=Math.min(1,b.dying/b.fade);b.flash=Math.max(0,b.flash-dt*3);if(b.dying>=b.fade+.3){S.remove(b.g);disposeFx(b.g);S.remove(b.crack);disposeFx(b.crack);BHS.delete(id);continue}}
   const grow=smt(0,.55,b.age),vis=grow*(b.dying!=null?1-smt(0,1,fk):1),shr=b.dying!=null?1-.4*smt(0,1,fk):1,RR=b.R,core=b.c,cx=b.x,cz=b.z,alive=b.dying==null;
   if(!lead||alive)lead=b;
   b.ms.uniforms.uT.value=b.age;b.ms.uniforms.uGrow.value=b.mu.uniforms.uGrow.value=Math.max(.01,grow*shr);b.ms.uniforms.uFade.value=b.mu.uniforms.uFade.value=vis;
@@ -1956,7 +1959,7 @@ function beamStart(e){const bl=Math.hypot(e.dx,e.dz)||1;const m={id:'b'+e.id+'_'
   if(P.dark||P.cons){bb.sky=P.dark?planetsFor(bb):constsFor(bb);S.add(bb.sky)}
   BM.set(m.id,bb);castRing(m.x,m.z,P.fl);
   setTimeout(()=>{const b=BM.get(m.id);if(!b)return;[b.tele,b.glow,b.orb,b.rg].forEach(o=>{S.remove(o);disposeFx(o)});BM.delete(m.id);addFx(b.rune,.5,k=>{b.rune.material.opacity=.85*(1-k)});fireBeam(b)},m.d*1000)}
-function projGroup(sp,pid,x,z){if(sp===10){const t=mkTornado({x,z});TNS.set('t'+pid,t);TRN[pid]=t;castRing(x,z,0xcfe8ef);burst(x,1,z,0xcdbf9a,14,6,.7,.4,-1);return new THREE.Group()}
+function projGroup(sp,pid,x,z){if(sp===10){killTnVis('t'+pid);delete TRN[pid];const t=mkTornado({x,z});TNS.set('t'+pid,t);TRN[pid]=t;castRing(x,z,0xcfe8ef);burst(x,1,z,0xcdbf9a,14,6,.7,.4,-1);return new THREE.Group()}
   if(sp===1)return new THREE.Group();if(sp>9)return null;if(sp===0||sp===2)return mkComet(sp);const g=mkOrb(sp);g.scale.setScalar(3.6);return g}
 function trail(sp,x,y,z){burst(x,y,z,sp===0?(Math.random()<.5?0xff6a1a:0xffd24a):SPC[sp],3,1.8,.45,.85,sp===0?-3:sp===2?20:sp===5?2:0);if(sp===0&&Math.random()<.2)smoke(x,y,z,1,.9,.3,0x555555);if(sp===5&&Math.random()<.3)burst(x,y,z,0xffffff,1,2,.4,.15,-1);if(sp===8&&Math.random()<.3)burst(x,y,z,0xffffff,1,3,.3,.12,0)}
 function hit(sp,c,x,z){const col=sp>=0?SPC[sp]:c;boom(x,1.8,z,col,2.8*(sp>=0?([4.2,0,2,0,0,1.6,0,0,2.2,0][sp]||2):2));
@@ -1978,7 +1981,7 @@ function tick(dt){myId=RIFT.id;const me=RIFT.ent.h[myId];if(me&&me.x!==null){pos
   for(const pid in TRN){const t=TRN[pid],e=RIFT.ent.p[pid];if(e){t.tx=e.x;t.tz=e.z}else{t.gone=(t.gone||0)+dt;let v=null;for(const k in RIFT.ent.h){const h=RIFT.ent.h[k];if(h.fl&256&&Math.hypot(h.x-t.x,h.z-t.z)<9){v=h;break}}
     if(v){t.st=1;t.vic=v.id;t.tx=v.x;t.tz=v.z}else if(t.gone>.25&&t.end==null){t.end=0;delete TRN[pid]}}}
   tnTick(dt);bhTick(dt)}
-return {S,castFx:castFx2,projGroup,trail,hit,zoneNew,zoneUpd,zoneEnd,trapNew,trapEnd,bhNew,bhEnd,tick,skinSet,get skin(){return skinI},colIdx,boom,burst,tornEnd(pid){const t=TRN[pid];if(t){t.gone=t.gone||0}}};
+return {S,castFx:castFx2,projGroup,trail,hit,zoneNew,zoneUpd,zoneEnd,trapNew,trapEnd,bhNew,bhEnd,tick,skinSet,get skin(){return skinI},colIdx,boom,burst,tornEnd(pid){const t=TRN[pid];if(t){t.gone=t.gone||0}},clearAll(){for(const id of[...TNS.keys()])killTnVis(id);for(const id of[...BHS.keys()])killBhVis(id);for(const k in TRN)delete TRN[k];for(const k in BHR)delete BHR[k]}};
 
 })({get id(){return myId},ent});
 
