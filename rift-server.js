@@ -279,8 +279,8 @@ const MON = {   // name: [hp, dmg, range, rate, radius, speed, gold, xp, buff]
   krugB: [1800, 55, 3.5, 1.5, 1.7, 3.8, 60, 80], krug: [700, 22, 3, 1.3, 1.1, 3.8, 30, 45],
   wispB: [1400, 38, 6, 1.1, 1.1, 5.5, 60, 90, 'swift'], wisp: [450, 16, 5, 1, .7, 5.5, 20, 35],      // Wisp Grove: ranged sprites, buff = SWIFT
   golemB: [2100, 58, 3.5, 1.5, 1.7, 3.8, 75, 120, 'vigor'], golem: [800, 24, 3, 1.3, 1.1, 3.8, 28, 45], // Stone Golems, buff = VIGOR
-  treantB: [2300, 62, 3.5, 1.5, 1.8, 3.6, 85, 130], treant: [850, 26, 3, 1.3, 1.1, 3.6, 30, 48],        // Thornback Grove: tough tree guardians
-  spiderB: [1200, 42, 3, 1.0, 1.2, 5.5, 55, 85], spider: [420, 17, 2.5, .9, .8, 6, 18, 30],             // Venom Nest: fast, fragile spiders
+  treantB: [2300, 62, 3.5, 1.5, 1.8, 3.6, 85, 130, 'bark'], treant: [850, 26, 3, 1.3, 1.1, 3.6, 30, 48],        // Thornback Grove: tough tree guardians
+  spiderB: [1200, 42, 3, 1.0, 1.2, 5.5, 55, 85, 'venom'], spider: [420, 17, 2.5, .9, .8, 6, 18, 30],             // Venom Nest: fast, fragile spiders
   dragon: [5000, 85, 8, 1.8, 3, 4, 100, 300, 'dragon'], drovalt: [9500, 125, 9, 2, 4, 4, 300, 600, 'drovalt'],
 };
 const CAMP_COMP = {
@@ -590,11 +590,12 @@ class Game {
     const lvHp = 50 * Math.max(0, h.lvl - 6), itemHp = 10 * majorN;    // +50 max HP every level from 7, +10 max HP per major magic / effect item
     h.maxhp = Math.round((c.hp[0] + c.hp[1] * L + s.hp + lvHp + itemHp) * (1 + .03 * this.drag[h.team]));
     h.maxmp = Math.round(c.mp[0] + c.mp[1] * L + s.mp);
-    h.ap = Math.round((s.ap + bonusAp) * (1 + s.apPct)); h.ad = (c.ad[0] + c.ad[1] * L + s.ad + (B.dv > this.t ? DV.buffDmg : 0)) * dm * (B.red > this.t ? 1.12 : 1);
+    h.ap = Math.round((s.ap + bonusAp) * (1 + s.apPct)); h.ad = (c.ad[0] + c.ad[1] * L + s.ad + (B.dv > this.t ? DV.buffDmg : 0)) * dm * (B.red > this.t ? 1.12 : 1) * (B.venom > this.t ? 1.10 : 1);   // VENOM: +10% attack damage
     if (h.role === 'late') h.ad += 3 * L + (h.lvl > 10 ? 5 * (h.lvl - 10) : 0);                    // LATE BLOOM passive: scales hard with level
     if (fx.bloom) h.ad += 2 * fx.bloom * h.lvl;                                                  // Skyfall Longbow
     if (fx.m2ap) h.ap += Math.round(h.maxmp * fx.m2ap);   // Archmage Diadem: MANA FLOW
-    h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = (c.ms + s.ms) * (B.swift > this.t ? 1.25 : 1);   // SWIFT: +25% move speed
+    h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = (c.ms + s.ms) * (B.swift > this.t ? 1.25 : 1);
+    if (B.bark > this.t) { h.ar += 20; h.mr += 20; }   // BARK: +20 armor and magic resist   // SWIFT: +25% move speed
      h.hpr = 1.2 + L * .35 + s.hpr; h.mpr = 2.2 + L * .22 + (B.blue > this.t ? 3 : 0) + (B.vigor > this.t ? h.maxmp * .012 : 0);   // VIGOR: +1.5% max HP and +1.2% max mana per second
     if (B.vigor > this.t) h.hpr += h.maxhp * .015;
     if (h.role === 'support') { h.maxhp = Math.round(h.maxhp * 1.3); h.ar += 14 + L * 1.6; h.mr += 14 + L * 1.6; h.hpr += 1.8; }   // supports are sturdier: +30% HP, extra armor / magic resist, faster regen
@@ -761,7 +762,7 @@ class Game {
       if (killer) { killer.cs++; this.give(killer, d[6], u.x, u.z); this.addXp(killer, d[7]); }
       const buff = d[8];
       if (buff && killer) {
-        if (buff === 'blue' || buff === 'red' || buff === 'swift' || buff === 'vigor') { killer.buffs[buff] = this.t + (buff === 'swift' || buff === 'vigor' ? MINI_BUFF_S : 120); killer.dirty = true; this.emit({ k: 'buff', id: killer.id, b: buff }, killer.x, killer.z, killer.team); }
+        if (buff === 'blue' || buff === 'red' || buff === 'swift' || buff === 'vigor' || buff === 'bark' || buff === 'venom') { killer.buffs[buff] = this.t + (buff === 'swift' || buff === 'vigor' || buff === 'bark' || buff === 'venom' ? MINI_BUFF_S : 120); killer.dirty = true; this.emit({ k: 'buff', id: killer.id, b: buff }, killer.x, killer.z, killer.team); }
         if (buff === 'dragon') { this.drag[st] = Math.min(4, this.drag[st] + 1); for (const h of this.heroes) { if (h.team === st) { h.dirty = true; if (h !== killer) this.give(h, 50, u.x, u.z); } } this.ann('dragon', { w: st, n: this.drag[st] }); }
         if (buff === 'drovalt') { for (const h of this.heroes) if (h.team === st && h !== killer) this.give(h, 150, u.x, u.z); this.startDrovalt(st); }
       }
@@ -1228,7 +1229,7 @@ class Game {
     const gwk = h.gw && h.gw.until > t ? 1 - h.gw.v : 1; h.hp = Math.min(h.maxhp, h.hp + h.hpr * dt * gwk); h.mp = Math.min(h.maxmp, h.mp + h.mpr * dt);
     if (h.pot > t) h.hp = Math.min(h.maxhp, h.hp + 120 / 6 * dt * gwk);
     this.regenBase(h, dt);
-    for (const b of ['blue', 'red', 'dv', 'swift', 'vigor']) if (h.buffs[b] && h.buffs[b] <= t) { delete h.buffs[b]; h.dirty = true; }
+    for (const b of ['blue', 'red', 'dv', 'swift', 'vigor', 'bark', 'venom']) if (h.buffs[b] && h.buffs[b] <= t) { delete h.buffs[b]; h.dirty = true; }
     if (h.rc > 0) { h.rc -= dt; if (h.rc <= 0) { h.rc = 0; const f = FOUNT[h.team]; this.emit({ k: 'tp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); h.x = f[0] + rnd(-3, 3); h.z = f[1] + rnd(-3, 3); h.path = []; h.chase = 0; this.emit({ k: 'tp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } }
     if (h.bot) this.botAI(h, dt); else if (h.joinTip && this.t >= h.joinTip.t) { this.tell(h, h.joinTip.s); h.joinTip = null; }
     h.atkT = Math.max(0, h.atkT - dt);
