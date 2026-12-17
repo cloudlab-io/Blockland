@@ -629,7 +629,7 @@ function buildWorld(blds){
   window.__BUSHL=[];for(const b of MAP.bushes){if(b[3])continue;window.__BUSHL.push(b);continue;const g=new THREE.Group();for(let i=0;i<11;i++){const a=i*2.4,rr2=b[2]*(.2+.7*((i*37%10)/10));g.add(mesh(G.sph,MB(i%2?0x2f9a3a:0x45b850,{transparent:true,opacity:.93}),b[2]*.42,b[2]*.34,b[2]*.42,Math.cos(a)*rr2,b[2]*.3,Math.sin(a)*rr2))}
     for(let i=0;i<5;i++){const a=i*1.3;g.add(mesh(G.sph,MBB([0xff8ac8,0xffe45a,0xffffff][i%3]),.18,.18,.18,Math.cos(a)*b[2]*.5,b[2]*.55,Math.sin(a)*b[2]*.5))}g.position.set(b[0],0,b[1]);world.add(g)}
   // jungle camps: ritual circles with standing stones
-  for(const c of MAP.camps){const big=c[0]==='drovalt'||c[0]==='dragon',col=c[0]==='drovalt'?0x9a4aff:c[0]==='dragon'?0xff7a2a:c[0]==='blue'?0x3a8cff:c[0]==='red'?0xff4a3a:c[0]==='sprites'?0x40ffc8:c[0]==='golems'?0xe0a050:0xd8c070,R0=big?10:5.5,RS=big?.001:R0;
+  for(const c of MAP.camps){const big=c[0]==='drovalt'||c[0]==='dragon',col=c[0]==='drovalt'?0x9a4aff:c[0]==='dragon'?0xff7a2a:c[0]==='blue'?0x3a8cff:c[0]==='red'?0xff4a3a:c[0]==='sprites'?0x40ffc8:c[0]==='golems'?0xe0a050:c[0]==='treants'?0x5ac040:c[0]==='spiders'?0xb050e0:0xd8c070,R0=big?10:5.5,RS=big?.001:R0;
     const m=mesh(G.disc,MBB(col,{transparent:true,opacity:.26}),RS,RS,1);m.rotation.x=-Math.PI/2;m.position.set(c[1],.17,c[2]);world.add(m);
     const rr2=mesh(G.ring,MBB(col,{transparent:true,opacity:.65,side:THREE.DoubleSide}),RS,RS,1);rr2.rotation.x=-Math.PI/2;rr2.position.set(c[1],.19,c[2]);world.add(rr2);
     const n=big?12:6;for(let i=0;i<n;i++){const a=i/n*6.283;if(big&&nestArc(c[1],c[2],c[1]+Math.cos(a),c[2]+Math.sin(a))<.5)continue;const px=c[1]+Math.cos(a)*(R0+1.2),pz=c[2]+Math.sin(a)*(R0+1.2),h=big?3.2+rnd()*2:1.4+rnd()*.8;world.add(mesh(G.box,MB(0x7a7e86),big?1.1:.7,h,big?1.1:.7,px,h/2,pz),mesh(G.oct,MBB(col),.22,.3,.22,px,h+.4,pz))}
@@ -692,8 +692,8 @@ function mkMinion(kd,team){const g=new THREE.Group(),c=TEAMC[team];
   else if(kd===0)g.add(mesh(G.box,MB(0x888890),.08,.9*s,.08,.5*s,.9*s,0));
   else g.add(mesh(G.cone,MB(c),.55*s,.7*s,.55*s,0,1.8*s,0));
   g.add(shadow(.7*s));return g}
-const MCOL={sentinel:0x3a7aff,sentry:0x6aa0ff,bramble:0xd04a2a,cinder:0xff8a4a,gromp:0x4a9a3a,wolfB:0x808890,wolf:0xa0a8b0,raptorB:0xc0a040,raptor:0xe0c860,krugB:0x7a6a5a,krug:0x9a8a7a,dragon:0xff7a2a,drovalt:0x9a3aff,wispB:0x40ffc8,wisp:0x8affdc,golemB:0xb08040,golem:0xc89a60};
-const MSZ={sentinel:1.5,sentry:.7,bramble:1.5,cinder:.7,gromp:1.5,wolfB:1.1,wolf:.7,raptorB:1,raptor:.65,krugB:1.5,krug:.9,dragon:3.2,drovalt:4.2,wispB:1.1,wisp:.6,golemB:1.5,golem:.9};
+const MCOL={sentinel:0x3a7aff,sentry:0x6aa0ff,bramble:0xd04a2a,cinder:0xff8a4a,gromp:0x4a9a3a,wolfB:0x808890,wolf:0xa0a8b0,raptorB:0xc0a040,raptor:0xe0c860,krugB:0x7a6a5a,krug:0x9a8a7a,dragon:0xff7a2a,drovalt:0x9a3aff,wispB:0x40ffc8,wisp:0x8affdc,golemB:0xb08040,golem:0xc89a60,treantB:0x5a7a34,treant:0x7a9a4a,spiderB:0x4a2a60,spider:0x6a4a80};
+const MSZ={sentinel:1.5,sentry:.7,bramble:1.5,cinder:.7,gromp:1.5,wolfB:1.1,wolf:.7,raptorB:1,raptor:.65,krugB:1.5,krug:.9,dragon:3.2,drovalt:4.2,wispB:1.1,wisp:.6,golemB:1.5,golem:.9,treantB:1.7,treant:1,spiderB:1.2,spider:.7};
 function mkMon(t){const g=new THREE.Group(),s=MSZ[t]||1,c=MCOL[t]||0x888888;
   g.add(mesh(G.sph,MB(c),s,s*.9,s,0,s*.9,0));g.add(mesh(G.sph,MBB(0xffee66),s*.12,s*.12,s*.12,s*.35,s*1.2,s*.75),mesh(G.sph,MBB(0xffee66),s*.12,s*.12,s*.12,-s*.35,s*1.2,s*.75));
   if(t==='dragon'||t==='drovalt'){for(const sd of[-1,1]){const w=mesh(G.cone,MB(c),s*.4,s*1.4,s*.15,sd*s*.9,s*1.6,-s*.3);w.rotation.z=sd*-.7;g.add(w)}g.add(mesh(G.cone,MB(c),s*.3,s*.8,s*.3,0,s*2.0,s*.5));g.add(mesh(G.cone,MB(c),s*.9,s*1.8,s*.9,0,s*.8,-s*1.0).rotateX(-1.2));
@@ -1295,7 +1295,7 @@ function drawFogAndMap(){
   mmx.strokeStyle='#a38d5c';mmx.lineWidth=7*k;mmx.lineJoin='round';for(const n in (window.T2MM2?{}:MAP.lanes)){mmx.beginPath();MAP.lanes[n].forEach((p,i)=>i?mmx.lineTo(X(p[0]),X(p[1])):mmx.moveTo(X(p[0]),X(p[1])));mmx.stroke()}
   mmx.fillStyle='#2f8a3a';for(const b of (window.T2MM2?[]:MAP.bushes)){mmx.beginPath();mmx.arc(X(b[0]),X(b[1]),b[2]*k*.8,0,6.3);mmx.fill()}
   mmx.fillStyle='#555a60';for(const r of (window.T2MM2?[]:MAP.rocks)){mmx.fillRect(X(r[0])-1,X(r[1])-1,2,2)}
-  for(const cp of MAP.camps){mmx.fillStyle=cp[0]==='drovalt'?'#b060ff':cp[0]==='dragon'?'#ff9a3a':cp[0]==='sprites'?'#40ffc8':cp[0]==='golems'?'#e0a050':'#d0c070';mmx.beginPath();mmx.arc(X(cp[1]),X(cp[2]),cp[0]==='drovalt'||cp[0]==='dragon'?4:2.5,0,6.3);mmx.fill()}
+  for(const cp of MAP.camps){mmx.fillStyle=cp[0]==='drovalt'?'#b060ff':cp[0]==='dragon'?'#ff9a3a':cp[0]==='sprites'?'#40ffc8':cp[0]==='golems'?'#e0a050':cp[0]==='treants'?'#5ac040':cp[0]==='spiders'?'#b050e0':'#d0c070';mmx.beginPath();mmx.arc(X(cp[1]),X(cp[2]),cp[0]==='drovalt'||cp[0]==='dragon'?4:2.5,0,6.3);mmx.fill()}
   for(const id in bldObjs){const b=bldObjs[id];if(!b.alive)continue;mmx.fillStyle=b.team?'#ff5a4a':'#4a9cff';const s=b.kind==='n'?9:b.kind==='i'?6:5;mmx.fillRect(X(b.x)-s/2,X(b.z)-s/2,s,s)}
   for(const id in ent.m){const e=ent.m[id];mmx.fillStyle=e.team?'#ff7a6a':'#7ab4ff';mmx.fillRect(X(e.x)-1.5,X(e.z)-1.5,3,3)}
   for(const id in ent.j){const e=ent.j[id];mmx.fillStyle='#e0c060';mmx.fillRect(X(e.x)-1.5,X(e.z)-1.5,3,3)}
@@ -1454,6 +1454,16 @@ function mkMon(t){
     eye(.18,1.55,.4,.09,0x104030);eye(-.18,1.55,.4,.09,0x104030)}
   else if(t==='golem'||t==='golemB'){const m=MB(c,{flatShading:true}),cr=MBB(0xffb040);A(mesh(G.dod,m,.9*s,1*s,.8*s,0,1*s,0),mesh(G.dod,m,.5*s,.5*s,.5*s,0,1.9*s,.1*s),mesh(G.dod,m,.4*s,.7*s,.4*s,.95*s,1.1*s,0),mesh(G.dod,m,.4*s,.7*s,.4*s,-.95*s,1.1*s,0));
     for(const x of[-.35,.35])A(mesh(G.oct,cr,.14*s,.42*s,.14*s,x*s,1.4*s,.7*s));A(mesh(G.oct,cr,.2*s,.5*s,.2*s,0,2.05*s,-.3*s));eye(.16,1.95,.5,.08,0xff7a20);eye(-.16,1.95,.5,.08,0xff7a20)}
+  else if(t==='treant'||t==='treantB'){const m=MB(c,{flatShading:true}),bark=MB(0x4a3220,{flatShading:true}),lf=MB(t==='treantB'?0x3a9a30:0x5ab040,{flatShading:true});
+    A(mesh(G.cyl,bark,.55*s,1.5*s,.55*s,0,.75*s,0),mesh(G.dod,m,.85*s,.8*s,.8*s,0,1.7*s,0),mesh(G.dod,lf,.9*s,.55*s,.9*s,0,2.4*s,0),mesh(G.dod,lf,.55*s,.4*s,.55*s,.45*s,2.65*s,.2*s));
+    for(const x of[-1,1]){const arm=mesh(G.cyl,bark,.17*s,1.1*s,.17*s,x*.75*s,1.5*s,0);arm.rotation.z=x*.45;A(arm)}
+    if(t==='treantB')for(const x of[-.35,.35])A(mesh(G.cone,bark,.12*s,.5*s,.12*s,x*s,2.95*s,0));
+    eye(.2,1.85,.6,.09,0xffd040);eye(-.2,1.85,.6,.09,0xffd040)}
+  else if(t==='spider'||t==='spiderB'){const m=MB(c,{flatShading:true}),leg=MB(0x2a1a38);
+    A(mesh(G.sph,m,.6*s,.5*s,.8*s,0,.7*s,-.45*s),mesh(G.sph,m,.4*s,.35*s,.4*s,0,.65*s,.35*s));
+    for(const x of[-1,1])for(let i=0;i<4;i++){const z=(i-1.5)*.28,l=mesh(G.cyl,leg,.05*s,.95*s,.05*s,x*.6*s,.5*s,z*s);l.rotation.z=x*(.9+(i%2)*.25);A(l)}
+    if(t==='spiderB')A(mesh(G.sph,MBB(0xd040ff),.22*s,.22*s,.22*s,0,.95*s,-.9*s));
+    for(const x of[-.12,.12])eye(x,.78,.65,.07,0xff3070)}
   else{A(mesh(G.sph,MB(c),s,s*.9,s,0,s*.9,0));eye(.35,1.2,.75,.12);eye(-.35,1.2,.75,.12)}
   g.add(shadow(1.2*s));return g}
 // per-element signature FX layered on top of the generic cast effects
@@ -6618,7 +6628,7 @@ function buildMM(){
   // lane-side cliff walls
   c.fillStyle='rgba(40,42,48,.9)';for(const r of MAP.rocks){c.beginPath();c.arc(X(r[0]),X(r[1]),Math.max(1.3,r[2]*.55*k),0,6.3);c.fill()}c.fillStyle='rgba(150,155,165,.55)';for(const r of MAP.rocks){c.beginPath();c.arc(X(r[0])-.6,X(r[1])-.6,Math.max(.7,r[2]*.28*k),0,6.3);c.fill()}
   // camps / pits
-  for(const cp of MAP.camps){const big=cp[0]==='dragon'||cp[0]==='drovalt',col=cp[0]==='drovalt'?'176,96,255':cp[0]==='dragon'?'255,154,58':'224,200,110';c.beginPath();c.arc(X(cp[1]),X(cp[2]),(big?9:5.2)*k,0,6.3);c.fillStyle='rgba('+(big?'20,14,28':col)+','+(big?.7:.22)+')';c.fill();c.strokeStyle='rgba('+col+',.9)';c.lineWidth=big?2.4:1.3;c.stroke()}
+  for(const cp of MAP.camps){const big=cp[0]==='dragon'||cp[0]==='drovalt',col=cp[0]==='drovalt'?'176,96,255':cp[0]==='dragon'?'255,154,58':cp[0]==='treants'?'90,192,64':cp[0]==='spiders'?'176,80,224':cp[0]==='sprites'?'64,255,200':cp[0]==='golems'?'224,160,80':'224,200,110';c.beginPath();c.arc(X(cp[1]),X(cp[2]),(big?9:5.2)*k,0,6.3);c.fillStyle='rgba('+(big?'20,14,28':col)+','+(big?.7:.22)+')';c.fill();c.strokeStyle='rgba('+col+',.9)';c.lineWidth=big?2.4:1.3;c.stroke()}
   // groves (dense trees / boulders) + plain bushes
   for(const b of MAP.bushes){if(b[3]===3)continue;const lf=b[0]-b[1]<0;c.beginPath();c.arc(X(b[0]),X(b[1]),b[2]*k*(b[3]?1:.9),0,6.3);
     if(b[3]===2){c.fillStyle='rgba(120,118,126,.8)';c.fill();c.strokeStyle='rgba(30,30,36,.8)'}else if(!b[3]){c.fillStyle='rgba(120,220,90,.85)';c.fill();c.strokeStyle='rgba(20,70,20,.8)'}else{c.fillStyle=lf?'rgba(36,104,44,.55)':'rgba(62,36,66,.55)';c.fill();c.strokeStyle=lf?'rgba(150,230,120,.9)':'rgba(190,120,200,.9)'}c.lineWidth=1.3;c.stroke()}
