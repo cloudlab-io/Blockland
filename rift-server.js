@@ -38,6 +38,7 @@ const CH = [
     { n: 'Haste', ic: '🍃', k: 'buff', cd: 14, mp: 55, r: 8, ms: [30, 3], col: 0x9affd0, d: 'Grant nearby allies speed.' },
     { n: 'Radiance', ic: '🌟', k: 'self', cd: 70, mp: 110, r: 14, heal: [150, 50], hap: .6, dmg: [110, 40], ap: .5, ty: 'm', col: 0xffffff, d: 'Heal allies and sear enemies around you.' }] },
 ];
+CH.push({ n: 'Ancient Feather', role: 'Phoenix Jungler', col: 0xff7a1a, rng: 9, ms: 6.9, hp: [540, 88], mp: [300, 40], ad: [52, 3.4], ar: [24, 3.5], mr: [28, 1.3], ai: 1.0, ps: 34, sk: [] });
 
 // ---- shared spell book (every champion uses the same 12 spells; switch pages to reach them) ----
 const SPELLS = [
@@ -79,8 +80,8 @@ SPELLS.push(
 // ---- LATE BLOOM (marksman) spell book: 4 sets x 3 buttons (indices 24..35). Almost everything enhances the basic attack.
 // Passive LATE BLOOM: +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level, so you are weak early and carry late.
 const LB = 24, LATE_RANGE = 8;
-const FT = 36;   // Front (fighter) spell book: indices 36..47
-const ROLE_BASE = { mage: 0, support: SUP, late: LB, front: FT };
+const FT = 36, JG = 48;   // Front (fighter) spell book: indices 36..47
+const ROLE_BASE = { mage: 0, support: SUP, late: LB, front: FT, jungle: JG };
 const FRONT_SETS = [{ n: 'Cataclysm', col: '#ff8a3a' }, { n: 'Storm', col: '#4ab0ff' }, { n: 'Bastion', col: '#ffd24a' }, { n: 'Warbringer', col: '#ff4a4a' }];
 const LATE_SETS = [{ n: 'Rapid Fire', col: '#ff9a3a' }, { n: 'Deadeye', col: '#ffe24a' }, { n: 'Bloodlust', col: '#ff4a6a' }, { n: 'Piercing', col: '#6ab4ff' }];
 SPELLS.push(
@@ -120,14 +121,37 @@ SPELLS.push(
   { n: 'Shockwave', ic: '🌊', k: 'line', cd: 9, mp: 55, rng: 26, w: 5.2, spd: 40, pierce: 1, dmg: [45, 12], ad: .45, ap: .45, split: 1, slow: [35, 1.5], vamp: .35, col: 0xd03a3a, d: 'A wide wave that passes through every enemy: 45 + 12/level + 45% AD + 45% AP and a 35% slow. Heals 35% of damage dealt per target. Unlocks at level 2.', lv: 2 },
   { n: 'Seismic Slam', ic: '💥', k: 'circle', cd: 80, mp: 130, rng: 26, r: 15, delay: .9, dmg: [150, 30], ad: .8, ap: .8, split: 1, air: 1.2, vamp: .50, crack: 1, col: 0xa02020, d: 'ULTIMATE. Smash the ground at the aimed spot after a short delay: 150 + 30/level + 80% AD + 80% AP in a huge area, throws enemies airborne for 1.2s and cracks the earth. Heals 50% of damage dealt. Unlocks at level 6.', lv: 6 },
 );
+// ============================================================ JUNGLE: ANCIENT FEATHER (the Phoenix) - 12 spells, 4 sets (indices 48..59)
+// Hybrid fighter: every spell deals half physical / half magic damage (split:1). Jungle role only; the Phoenix can only be played as the Jungler.
+// OBJECTIVES: the Jungler deals +50% damage to jungle monsters, the Dragon and Drovalt; every other role deals 28% less to them.
+const JG_OBJ = 1.5, OTHER_OBJ = .72, PH_CH = 5;
+const JG_SETS = [{ n: 'Burst', col: '#ff7a1a' }, { n: 'Blessings', col: '#ffd24a' }, { n: 'Fire', col: '#ff4a3a' }, { n: 'Vision', col: '#c8a0ff' }];
+SPELLS.push(
+  // ---- SET 1: BURST (orange) ----
+  { n: 'Fire Dance', ic: '🔥', k: 'jfd', jg: 'fd', cd: 11, mp: 60, rng: 38, r: 3, orb: 8, dmg: [12, 3], ad: .08, ap: .10, vamp: .06, burn: [5, 1, .04, .06, 3], col: 0xff7a1a, lv: 1, d: 'Press once: 5 fireballs orbit you (8s). Press again and AIM: they fly to the enemy, monster or objective near the aim point (38m range). Each hits for 12 + 3/level + 8% AD + 10% AP, then burns for 3s.' },
+  { n: 'Splash', ic: '💦', k: 'jspl', jg: 'spl', cd: 14, mp: 70, rng: 26, ang: .5, dmg: [40, 8], ad: .35, ap: .40, vamp: .06, stunH: 2, stunO: 3, col: 0xffa23a, lv: 2, d: 'Splash a long fire cone (26m, curved front). Damage 40 + 8/level + 35% AD + 40% AP and STUN: 3s on monsters, minions and objectives, 2s on champions.' },
+  { n: 'Phoenix Song', ic: '🎵', k: 'jsong', jg: 'song', cd: 24, mp: 100, rng: 28, r: 6, waves: 5, gap: .55, spd: 14, dmg: [6, 1.2], ad: .05, ap: .07, heal: [5, 1], hap: .08, col: 0xffc04a, lv: 3, d: 'Send 5 wide circular fire waves (12m across) forward. Enemies inside burn every 0.5s (6 + 1.2/level + 5% AD + 7% AP); allies (and you) inside are healed. Each unit is hit at most twice per second.' },
+  // ---- SET 2: BLESSINGS (gold) ----
+  { n: 'Flock', ic: '🕊️', k: 'jflock', jg: 'flock', cd: 26, mp: 60, dur: 6, ms: 50, col: 0xffe27a, lv: 1, d: 'Take flight for 6s: +50% move speed and you leave a trail of fire.' },
+  { n: 'Shield', ic: '🛡️', k: 'jshd', jg: 'shd', cd: 20, mp: 70, dur: 5, sh: [60, 15], ad: .30, ap: .50, dr: .15, res: [18, 2], col: 0xffd24a, lv: 2, d: 'Gain a shield for 5s (60 + 15/level + 30% AD + 50% AP), 15% less damage taken and bonus armor AND magic resist (18 + 2/level).' },
+  { n: 'Shell', ic: '🥚', k: 'jshell', jg: 'shell', cd: 70, mp: 120, dur: 5, heal: .30, lr: 7.5, ldmg: [14, 3], lad: .10, lap: .12, col: 0xff9a2a, lv: 5, d: 'Turn into an egg for 5s: untouchable, immune to every spell and crowd control, restore 30% max HP. You cannot move or act. A lava pool burns enemies who step inside (14 + 3/level per 0.5s).' },
+  // ---- SET 3: FIRE (red) ----
+  { n: 'Fire Set', ic: '🟧', k: 'jrect', jg: 'rect', cd: 16, mp: 90, rng: 30, rw: 9, rl: 20, delay: .6, dmg: [45, 9], ad: .30, ap: .40, vamp: .06, root: .8, col: 0xff6a2a, lv: 3, d: 'AIM a rectangle (9m x 20m, range 30m). After 0.6s everything inside is swept onto the middle line, damaged (45 + 9/level + 30% AD + 40% AP) and rooted for 0.8s.' },
+  { n: 'Phoenix Laser', ic: '🔆', k: 'jlaser', jg: 'laser', cd: 12, mp: 80, rng: 42, w: 1.5, spd: 90, dmg: [50, 9], ad: .35, ap: .45, vamp: .06, col: 0xff3a2a, lv: 1, d: 'Fire a laser from above your head slanting down into the ground ahead. It sweeps 42m forward and damages every enemy once: 50 + 9/level + 35% AD + 45% AP.' },
+  { n: 'Phoenix Call', ic: '🐦‍🔥', k: 'jcall', jg: 'call', cd: 100, mp: 160, rng: 40, r: 6, r2: 15, T: 1.6, wspd: 48, wmax: 330, dmg: [160, 32], ad: .60, ap: .80, col: 0xff5a1a, lv: 6, d: 'ULTIMATE. A great fire Phoenix dives from the sky onto the aimed spot (40m). Epicenter (6m) = full damage 160 + 32/level + 60% AD + 80% AP, 60% in a 15m ring, and shockwaves cross the ENTIRE map for 5% damage to every enemy.' },
+  // ---- SET 4: VISION (violet) ----
+  { n: 'Phoenix Clone', ic: '👥', k: 'jclone', jg: 'clone', cd: 24, mp: 90, rng: 30, dur: 10, hp: .40, col: 0xc8a0ff, lv: 2, d: 'Place a clone of yourself (30m). It can be targeted and basic-attacks enemies for 10s. Its HP bar looks full but it has only 40% of your max HP.' },
+  { n: 'Magma Flow', ic: '🌋', k: 'jmagma', jg: 'magma', cd: 18, mp: 100, rl: 30, rw: 10, dur: 5, sweep: .5, dmg: [14, 3], ad: .12, ap: .16, vamp: .04, col: 0xff4a1a, lv: 3, d: 'AIM a wide magma strip (10m x 30m) flowing out of you. The ground burns for 5s: enemies inside take 14 + 3/level (+12% AD, +16% AP) every 0.5s.' },
+  { n: 'Phoenix Souls', ic: '👻', k: 'jswarm', jg: 'swarm', cd: 110, mp: 150, rng: 140, num: 20, life: 12, atk: 10, per: 5, spd: 22, dmg: [3, .6], ad: .04, ap: .05, vamp: 0, col: 0xd8b0ff, lv: 6, d: 'ULTIMATE. Send 20 ghostly Phoenix clones 140m across the map (half of it). They grant vision where they pass, swarm any enemy they meet (max 5 per enemy, no overlap) and throw fireballs for 10s, then roam and fade after 12s.' }
+);
 const ROLES = [
   { id: 'support', n: 'Support', ic: '💚', ok: 1, sub: 'Heal · Shield · Enchant · Warden', d: 'Keeps the team alive. 3 buttons + a set switch = 4 sets (Healer, Shielder, Enchanter, Warden) and the Soul Link passive. Long range, tanky, and most spells are aimed on the ground. Scales with level, AP, Heal Power and Cooldown Reduction.' },
   { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 1, sub: 'Marksman', d: 'Marksman. Weak early, deadly late: 12 spells that supercharge your basic attacks (Rapid Fire, Deadeye, Bloodlust, Piercing).' },
   { id: 'mage', n: 'Mage', ic: '🔮', ok: 1, sub: 'Spell damage', d: 'Burst and control with the 12 magic spells. PASSIVE: Arcane Reserve (+15% HP, bonus resists, faster mana regen) and Arcane Surge (each spell hit on a champion stacks +3% spell damage, max 5 for 5s, and refunds 2% mana).' },
   { id: 'front', n: 'Front', ic: '⚔️', ok: 1, sub: 'Fighter · Tank', d: 'Tanky bruiser. 12 spells in 4 sets (Cataclysm, Storm, Bastion, Warbringer): leaps, pulls, a hurricane, a shield cylinder and an orb form. All spell damage is half physical (AD) and half magic (AP), and most spells heal you. PASSIVE: Unbreakable Heal (spell hits on champions heal 1.5% of your max HP, up to 3 times per second) and item vamp / lifesteal is +50% stronger below 50% HP.' },
-  { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 0, sub: 'Jungler', d: 'Jungler. Coming soon.' },
+  { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 1, sub: 'Jungler', d: 'Jungler: only the Ancient Feather (Phoenix) can play it. Hybrid AD / AP, +50% damage to jungle monsters, the Dragon and Drovalt (every other role deals 28% less to them). 12 spells in 4 sets: Burst, Blessings, Fire and Vision.' },
 ];
-const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1 };
+const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1, jungle: 1 };
 // Front spell indices resolved by name (the old bot code used hard-coded numbers that had drifted: Orb Form, Hurricane and Seismic Slam were never cast)
 const FS = (() => { const o = {}; for (let i = FT; i < FT + 12; i++) o[SPELLS[i].n] = i; return { leap: o['Titan Leap'], well: o['Gravity Well'], hur: o['Hurricane'], cyl: o['Bulwark Cylinder'], shock: o['Static Shock'], orb: o['Orb Form'], roar: o["Challenger's Roar"], iron: o['Iron Will'], colo: o['Colossus'], hook: o['Chain Hook'], wave: o['Shockwave'], slam: o['Seismic Slam'] }; })();
 // ---- SMART ROLE FILL: every team slot owns a fixed role + lane (no jungle yet, so TOP has two fighters).
@@ -135,7 +159,7 @@ const FS = (() => { const o = {}; for (let i = FT; i < FT + 12; i++) o[SPELLS[i]
 // A real player takes the slot that matches the role they picked; bots play every other slot with its own role.
 const SLOT_ROLE = ['mage', 'front', 'late', 'support', 'front'], SLOT_LANE = ['mid', 'top', 'bot', 'bot', 'top'];
 const ROLE_CH = { mage: [0, 1, 4], front: [3, 2], late: [1, 0], support: [4] };                       // base champions that suit each role (CH: 0 Pyra, 1 Glacia, 2 Volt, 3 Terra, 4 Lumi)
-const LANE_TIP = { mage: 'MID lane (mage vs mage)', front: 'TOP lane (fighter vs fighter, your fighter partner is a bot)', late: 'BOT lane as the marksman (your bot support follows you)', support: 'BOT lane as the support (your bot marksman is your partner)' };
+const LANE_TIP = { jungle: 'JUNGLE as the Ancient Feather: clear camps, take the Dragon and Drovalt, ambush lanes', mage: 'MID lane (mage vs mage)', front: 'TOP lane (fighter vs fighter, your fighter partner is a bot)', late: 'BOT lane as the marksman (your bot support follows you)', support: 'BOT lane as the support (your bot marksman is your partner)' };
 for (const c of CH) c.sk = SPELLS;
 const WOUND_CAP = .4, WOUND_DUR = 3, PURIFY_DUR = 3;   // counter items: max 40% cut, lasts 3s (set WOUND_DUR = 2 for a shorter wound); Purify blocks new wounds for PURIFY_DUR
 const FXK = ['arcward', 'hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead', 'ovsh'];
@@ -254,7 +278,7 @@ const BOT_BUILDS = {
 
 
 // ============================================================ map
-const LANE_W = 17;   // was 16 originally, 19 last round: a small widening only; the road the client draws, the walkable lane and every lane-side clearance follow it
+const LANE_W = 16;
 const LANES = {
   mid: [[-108, 108], [-72, 72], [-36, 36], [0, 0], [36, -36], [72, -72], [108, -108]],
   top: [[-125, 96], [-125, 50], [-125, -20], [-125, -80], [-112, -112], [-80, -125], [-20, -125], [50, -125], [96, -125]],
@@ -279,8 +303,6 @@ const MON = {   // name: [hp, dmg, range, rate, radius, speed, gold, xp, buff]
   krugB: [1800, 55, 3.5, 1.5, 1.7, 3.8, 60, 80], krug: [700, 22, 3, 1.3, 1.1, 3.8, 30, 45],
   wispB: [1400, 38, 6, 1.1, 1.1, 5.5, 60, 90, 'swift'], wisp: [450, 16, 5, 1, .7, 5.5, 20, 35],      // Wisp Grove: ranged sprites, buff = SWIFT
   golemB: [2100, 58, 3.5, 1.5, 1.7, 3.8, 75, 120, 'vigor'], golem: [800, 24, 3, 1.3, 1.1, 3.8, 28, 45], // Stone Golems, buff = VIGOR
-  treantB: [2300, 62, 3.5, 1.5, 1.8, 3.6, 85, 130, 'bark'], treant: [850, 26, 3, 1.3, 1.1, 3.6, 30, 48],        // Thornback Grove: tough tree guardians
-  spiderB: [1200, 42, 3, 1.0, 1.2, 5.5, 55, 85, 'venom'], spider: [420, 17, 2.5, .9, .8, 6, 18, 30],             // Venom Nest: fast, fragile spiders
   dragon: [5000, 85, 8, 1.8, 3, 4, 100, 300, 'dragon'], drovalt: [9500, 125, 9, 2, 4, 4, 300, 600, 'drovalt'],
 };
 const CAMP_COMP = {
@@ -289,11 +311,10 @@ const CAMP_COMP = {
   raptors: [['raptorB', 0, 0], ['raptor', 3, 2], ['raptor', -3, 2], ['raptor', 0, 4]], krugs: [['krugB', 0, 0], ['krug', 3, 2]],
   dragon: [['dragon', 0, 0]], drovalt: [['drovalt', 0, 0]],
   sprites: [['wispB', 0, 0], ['wisp', 3, 2], ['wisp', -3, 2], ['wisp', 0, 4]], golems: [['golemB', 0, 0], ['golem', 3, 2], ['golem', -3, 2]],
-  treants: [['treantB', 0, 0], ['treant', 3, 2], ['treant', -3, 2]], spiders: [['spiderB', 0, 0], ['spider', 3, 2], ['spider', -3, 2], ['spider', 0, 4]],
 };
 const MINI_BUFF_S = 30, MINI_RESP_S = 90;   // SWIFT / VIGOR last 30s; the new camps come back 90s after they are cleared
-const CAMP_RESP = { blue: 300, red: 300, gromp: 100, wolves: 100, raptors: 100, krugs: 100, dragon: 240, drovalt: 300, sprites: MINI_RESP_S, golems: MINI_RESP_S, treants: MINI_RESP_S, spiders: MINI_RESP_S };
-const CAMP_FIRST = { blue: 20, red: 20, gromp: 20, wolves: 20, raptors: 20, krugs: 20, dragon: 150, drovalt: 360, sprites: 45, golems: 45, treants: 45, spiders: 45 };
+const CAMP_RESP = { blue: 300, red: 300, gromp: 100, wolves: 100, raptors: 100, krugs: 100, dragon: 240, drovalt: 300, sprites: MINI_RESP_S, golems: MINI_RESP_S };
+const CAMP_FIRST = { blue: 20, red: 20, gromp: 20, wolves: 20, raptors: 20, krugs: 20, dragon: 150, drovalt: 360, sprites: 45, golems: 45 };
 // Drovalt Dragon: after it is slain it hovers over the killer's base and flaps its wings 3 times. Each flap sends a curved magic wave across the whole map.
 //   flap 1 (+10s) : enemies (heroes + minions) lose 18% of CURRENT hp + 120
 //   flap 2 (+30s) : allies (heroes + minions) heal 45% of MISSING hp + 200, allied heroes restore 30% of MISSING mana
@@ -332,11 +353,11 @@ const riverGap = (x, z) => { const t0 = (x + z) / SQ2, i0 = Math.max(0, Math.flo
   RG_HW = bw; return Math.sqrt(best) - bw; };
 const ROCKS = [];
 // DOTA-STYLE MAP: no cliff-rock walls lining the lanes, no bushes, no stone groves, no reed / lily cover. The jungle is open ground with ISLES OF TREES (hiding groves) and the lanes between them.
-const LANE_ROCKS = true, PLAIN_COVER = true;
+const LANE_ROCKS = false, PLAIN_COVER = false;
 (function buildMap() {
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * CS - GO + 1, z = j * CS - GO + 1; if (Math.abs(x) > 146 || Math.abs(z) > 146) grid[j * GN + i] = 1; }
   for (const [ln, poly] of (LANE_ROCKS ? Object.entries(LANES) : [])) {
-    const half = LANE_W / 2 + 3.7;   // rock wall now stands at the FOOT of the jungle slope (the client's slope starts 14.2m from the lane centre); was LANE_W/2 + 2.4
+    const half = LANE_W / 2 + 2.4;
     for (let i = 0, k = 0; i < poly.length - 1; i++) {
       const [ax, az] = poly[i], [bx, bz] = poly[i + 1], L = hyp(bx - ax, bz - az), n = Math.max(1, Math.round(L / 6)), dx = (bx - ax) / L, dz = (bz - az) / L;
       for (let s = 0; s < n; s++, k++) {
@@ -483,54 +504,28 @@ const need = l => 200 + 90 * l;
 // ---- extra jungle camps: two new camp kinds, each placed 4x (point / mirror symmetric) in CLEAR jungle: away from the river, lanes, bases, rocks, trees / stones / bushes and other camps ----
 (function buildExtraCamps() {
   let a = 918273; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))], placed = [];
-  // fellOk = true (the two newest camps): trees are NOT an obstacle, the trees in the way are cleared and replanted elsewhere afterwards; the river must stay >= 26m away
-  const okAt = (px, pz, rl, fellOk) => {
+  const okAt = (px, pz, rl) => {
     if (Math.abs(px) > 128 || Math.abs(pz) > 128) return false;
-    if (riverGap(px, pz) < (fellOk ? 26 - rl : 20 - rl)) return false;                                   // never near the river
+    if (riverGap(px, pz) < 20 - rl) return false;                                                    // never near the river
     for (const n of NEX) if (hyp(px - n[0], pz - n[1]) < 55) return false;
     for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + 14 - rl) return false;
-    for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < (fellOk ? 30 - rl : 24 - rl)) return false;
-    for (const b of BUSHES) { if (fellOk && (b[3] === 1 || b[3] === 3)) continue; if (hyp(px - b[0], pz - b[1]) < b[2] + 9 - rl) return false; }   // trees, stone groves, reeds: not reduced or overlapped
+    for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < 24 - rl) return false;
+    for (const b of BUSHES) if (hyp(px - b[0], pz - b[1]) < b[2] + 9 - rl) return false;            // trees, stone groves, reeds: not reduced or overlapped
     for (const r of ROCKS) if (hyp(px - r[0], pz - r[1]) < r[2] + 8 - rl) return false;
     for (let k = 0; k < 8; k++) if (blockedAt(px + Math.cos(k * .785) * 7, pz + Math.sin(k * .785) * 7)) return false;
     return !blockedAt(px, pz);
   };
-  for (const kind of ['sprites', 'golems', 'treants', 'spiders']) {
-    const fellOk = kind === 'treants' || kind === 'spiders'; let done = false;
-    for (let rl = 0; rl <= 6 && !done; rl += (fellOk ? 2 : 3)) for (let tries = 0; tries < (fellOk ? 120000 : 30000) && !done; tries++) {
+  for (const kind of ['sprites', 'golems']) {
+    let done = false;
+    for (let rl = 0; rl <= 6 && !done; rl += 3) for (let tries = 0; tries < 30000 && !done; tries++) {
       const x = (rn() * 2 - 1) * 125, z = (rn() * 2 - 1) * 125; if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18) continue;
       const imgs = mk.map(f => f([x, z]).map(v => Math.round(v * 10) / 10));
-      if (!imgs.every(([px, pz]) => okAt(px, pz, rl, fellOk))) continue;
-      if (imgs.some(([px, pz]) => placed.some(q => hyp(px - q[0], pz - q[1]) < (fellOk ? 34 - rl : 28)))) continue;
+      if (!imgs.every(([px, pz]) => okAt(px, pz, rl))) continue;
+      if (imgs.some(([px, pz]) => placed.some(q => hyp(px - q[0], pz - q[1]) < 28))) continue;
       for (const [px, pz] of imgs) { CAMPS.push([kind, px, pz]); placed.push([px, pz]); }
       done = true; console.log('extra camp', kind, imgs.map(p => p.join(',')).join(' | '));
     }
     if (!done) console.log('extra camp NOT placed:', kind);
-  }
-  // ---- replace the trees: every tree / grove that stands in the way of the Treant or Spider camps is cleared, then the same number of tree sets is replanted in free spots elsewhere ----
-  const CLEAR = 9.5, fresh = CAMPS.filter(c => c[0] === 'treants' || c[0] === 'spiders'), lost = { 1: 0, 3: 0 };
-  for (let i = BUSHES.length - 1; i >= 0; i--) { const b = BUSHES[i]; if ((b[3] === 1 || b[3] === 3) && fresh.some(c => hyp(b[0] - c[1], b[1] - c[2]) < b[2] + CLEAR)) { lost[b[3]]++; BUSHES.splice(i, 1); } }
-  const nearFresh = (px, pz, r) => fresh.some(c => hyp(px - c[1], pz - c[2]) < r + CLEAR + 2);
-  for (const type of [1, 3]) {
-    const sets = Math.ceil(lost[type] / 4); let got = 0, a2 = 555000 + type; const rn2 = () => (a2 = (a2 * 16807) % 2147483647) / 2147483647;
-    for (let tries = 0, rx = 0; tries < 120000 && got < sets; tries++) {
-      if (tries && tries % 40000 === 0) rx += type === 1 ? 3 : 2;   // nothing free? relax the spacing a little (rocks and lanes still respected)
-      const x = (rn2() * 2 - 1) * 135, z = (rn2() * 2 - 1) * 135, r = type === 1 ? 6.5 + rn2() * 3.5 - rx * .5 : 3.2;
-      if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18 || blockedAt(x, z)) continue;
-      const imgs = mk.map(f => f([x, z])); let bad = false;
-      for (const [px, pz] of imgs) {
-        if (blockedAt(px, pz) || riverGap(px, pz) < 4.5 || nearFresh(px, pz, r)) bad = true;
-        if (hyp(px - NEX[0][0], pz - NEX[0][1]) < 48 || hyp(px - NEX[1][0], pz - NEX[1][1]) < 48) bad = true;
-        for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + r + (type === 1 ? 10 : 3.5) - rx) bad = true;
-        for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < r + (type === 1 ? 10 : 9) - rx) bad = true;
-        for (const rk of ROCKS) if (hyp(px - rk[0], pz - rk[1]) < rk[2] + r + 1.5) bad = true;
-        for (const b of BUSHES) if (hyp(px - b[0], pz - b[1]) < b[2] + r + (type === 1 ? 4 : b[3] === 3 ? 9 : 3.5) - rx * .5) bad = true;
-      }
-      for (let i = 0; i < 4 && !bad; i++) for (let j = i + 1; j < 4; j++) if (hyp(imgs[i][0] - imgs[j][0], imgs[i][1] - imgs[j][1]) < 14) bad = true;
-      if (bad) continue; got++;
-      for (const [px, pz] of imgs) BUSHES.push([Math.round(px), Math.round(pz), Math.round(r * 10) / 10, type]);
-    }
-    console.log('trees cleared for new camps: type', type, 'x', lost[type], '-> replanted', got * 4);
   }
 })();
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
@@ -543,7 +538,7 @@ const TREE_REGROW = 20, TREE_IDX = [];
 const TREE_HITS = 3, TREE_HITS_GROVE = 4, TREE_WINDOW = 6;
 BUSHES.forEach((b, i) => { if (b[3] === 1 || b[3] === 3) TREE_IDX.push(i); });
 const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
-const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0 })), sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG });
+const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG });
 
 class Game {
   constructor(id) {
@@ -551,7 +546,7 @@ class Game {
   }
   reset() {
     this.t = 0; this.clk = this.clk || 0; this.phase = 'lobby'; this.pre = PRE; this.nid = 1; this.winner = -1; this.endT = 0; this.tk = 0;
-    this.minions = []; this.mons = []; this.blds = []; this.pj = []; this.zn = []; this.q = []; this.traps = []; this.bhs = []; this.vorts = []; this.dots = []; this.camps = []; this.spawnQ = [];
+    this.minions = []; this.mons = []; this.blds = []; this.pj = []; this.zn = []; this.q = []; this.traps = []; this.bhs = []; this.vorts = []; this.dots = []; this.jfx = []; this.jdots = []; this.jtrail = []; this.camps = []; this.spawnQ = [];
     this.wave = 0; this.nextWave = 20; this.kills = [0, 0]; this.drag = [0, 0]; this.dvBuff = [0, 0]; this.dvs = []; this.dws = []; this.firstBlood = false; this.msg = [[], []];
     this.vs = [[], []]; this.goldT = 0; this.heroes = []; this.auras = []; this.domes = []; this.springs = []; this.grCd = [];
     { const prev = this.tdead; this.tdead = new Map(); this.deadB = new Set(); this.thit = new Map(); this.curSid = 0; if (prev) for (const i of prev.keys()) for (const t of [0, 1]) this.msg[t].push({ k: 'tg', i }); }
@@ -592,43 +587,49 @@ class Game {
     const lvHp = 50 * Math.max(0, h.lvl - 6), itemHp = 10 * majorN;    // +50 max HP every level from 7, +10 max HP per major magic / effect item
     h.maxhp = Math.round((c.hp[0] + c.hp[1] * L + s.hp + lvHp + itemHp) * (1 + .03 * this.drag[h.team]));
     h.maxmp = Math.round(c.mp[0] + c.mp[1] * L + s.mp);
-    h.ap = Math.round((s.ap + bonusAp) * (1 + s.apPct)); h.ad = (c.ad[0] + c.ad[1] * L + s.ad + (B.dv > this.t ? DV.buffDmg : 0)) * dm * (B.red > this.t ? 1.12 : 1) * (B.venom > this.t ? 1.10 : 1);   // VENOM: +10% attack damage
+    h.ap = Math.round((s.ap + bonusAp) * (1 + s.apPct)); h.ad = (c.ad[0] + c.ad[1] * L + s.ad + (B.dv > this.t ? DV.buffDmg : 0)) * dm * (B.red > this.t ? 1.12 : 1);
     if (h.role === 'late') h.ad += 3 * L + (h.lvl > 10 ? 5 * (h.lvl - 10) : 0);                    // LATE BLOOM passive: scales hard with level
     if (fx.bloom) h.ad += 2 * fx.bloom * h.lvl;                                                  // Skyfall Longbow
     if (fx.m2ap) h.ap += Math.round(h.maxmp * fx.m2ap);   // Archmage Diadem: MANA FLOW
-    h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = (c.ms + s.ms) * (B.swift > this.t ? 1.25 : 1);
-    if (B.bark > this.t) { h.ar += 20; h.mr += 20; }   // BARK: +20 armor and magic resist   // SWIFT: +25% move speed
+    h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = (c.ms + s.ms) * (B.swift > this.t ? 1.25 : 1);   // SWIFT: +25% move speed
      h.hpr = 1.2 + L * .35 + s.hpr; h.mpr = 2.2 + L * .22 + (B.blue > this.t ? 3 : 0) + (B.vigor > this.t ? h.maxmp * .012 : 0);   // VIGOR: +1.5% max HP and +1.2% max mana per second
     if (B.vigor > this.t) h.hpr += h.maxhp * .015;
     if (h.role === 'support') { h.maxhp = Math.round(h.maxhp * 1.3); h.ar += 14 + L * 1.6; h.mr += 14 + L * 1.6; h.hpr += 1.8; }   // supports are sturdier: +30% HP, extra armor / magic resist, faster regen
     if (h.role === 'mage') { h.maxhp = Math.round(h.maxhp * 1.15); h.mr += 6 + L * 1; h.ar += 4 + L * .8; h.mpr += 1.6 + L * .2; }   // MAGE passive ARCANE RESERVE: +15% HP, a little armor / MR, faster mana regen
     if (h.role === 'front') { h.maxhp = Math.round(h.maxhp * 1.25); h.ar += 8 + L * 1.4; h.mr += 8 + L * 1.4; h.hpr += 1.5; h.mpr += 1.2 + L * .2; }   // FRONT passive UNBREAKABLE: +25% HP, extra armor / MR, regen
+    if (h.role === 'jungle') {   // ANCIENT FLAME passive: hybrid fighter, flexible health. Level 10 = INFERNO FORM (on fire): a bit more of everything
+      const inf = h.lvl >= 10; h.maxhp = Math.round(h.maxhp * (1.18 + (inf ? .07 : 0))); h.ap += 10 + 5 * L; h.ar += 6 + L * 1.3; h.mr += 6 + L * 1.3; h.hpr += 1.6; h.mpr += 1 + L * .18;
+      if (inf) { h.ad *= 1.06; h.ap = Math.round(h.ap * 1.06) + 12; h.ms0 *= 1.03; h.hpr += 1.2; }
+    }
     if (h.fb && h.fb.until > this.t) { h.ad *= 1 + h.fb.adP; h.ap = Math.round(h.ap * (1 + h.fb.apP)); }   // Colossus
     h.cdr = Math.min(.4, s.cdr + (B.blue > this.t ? .1 : 0)); h.mpen = s.mpen; h.dmgMul = dm * (B.red > this.t ? 1.1 : 1);
     if (h.hp > h.maxhp) h.hp = h.maxhp; h.dirty = false;
   }
   addHuman(p, name, ch, role) {
     role = ROLE_OK[role] ? role : 'mage';
+    if (role === 'jungle') ch = PH_CH; else if (ch === PH_CH) role = 'jungle';   // the Phoenix is jungle only, jungle is Phoenix only
     const cnt = [0, 0]; for (const h of this.heroes) if (h.p) cnt[h.team]++;
     let team = cnt[0] <= cnt[1] ? 0 : 1;
     const botsOf = tm => this.heroes.filter(q => q.team === tm && q.bot).sort((a, b) => a.slot - b.slot);
     if (!botsOf(team).length) team = 1 - team;
     // take the bot slot whose role matches the pick (so the bots keep covering all the OTHER roles); otherwise any free bot slot
     const pool = botsOf(team);
-    const h = pool.find(q => SLOT_ROLE[q.slot] === role) || pool[0];
+    const h = (role === 'jungle' ? pool.find(q => q.slot === 4) : null) || pool.find(q => SLOT_ROLE[q.slot] === role) || pool[0];
     if (!h) return null;
     h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.role = role; h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = SLOT_LANE[h.slot]; h.items = []; h.buffs = {}; h.dirty = true; this.calc(h);
     h.hp = h.maxhp; h.mp = h.maxmp;
     h.joinTip = { t: this.t + 2.5, s: 'You play the ' + LANE_TIP[role] + '. Bots cover the other roles.' };
     return h;
   }
-  dropHuman(p) { const h = p.hero; if (!h) return; h.p = null; h.bot = true; h.role = SLOT_ROLE[h.slot]; h.lane = SLOT_LANE[h.slot]; h.joinTip = null; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
+  dropHuman(p) { const h = p.hero; if (!h) return; h.p = null; h.bot = true; h.role = SLOT_ROLE[h.slot]; if (h.ch === PH_CH) h.ch = 3; h.fd = null; h.egg = null; h.inv = 0; h.noAtk = 0; h.lane = SLOT_LANE[h.slot]; h.joinTip = null; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
   // ---------- vision ----------
   prepVision() {
     for (const t of [0, 1]) this.vs[t].length = 0;
     for (const h of this.heroes) if (!h.dead) this.vs[h.team].push([h.x, h.z, 24]);
     for (const m of this.minions) this.vs[m.team].push([m.x, m.z, 17]);
     for (const b of this.blds) if (b.alive) this.vs[b.team].push([b.x, b.z, b.kind === 't' ? 20 : 16]);
+    for (const f of this.jfx) if (f.k === 'sw') for (const c of f.cl) this.vs[f.team].push([c.x, c.z, 13]);   // Phoenix Souls see for the team
+    for (const q of this.jtrail) this.vs[q[2]].push([q[0], q[1], 11]);
   }
   // Hero hits reveal BOTH ways: the unit that was hit is revealed to the attacker's team, and the attacker is revealed to the team that was hit.
   reveal(tgt, srcTeam, secs = REVEAL_SECS) { if (!tgt || tgt.team == null || tgt.team === srcTeam) return; if (!tgt.rev) tgt.rev = [0, 0]; tgt.rev[srcTeam] = Math.max(tgt.rev[srcTeam], this.t + secs); }
@@ -692,13 +693,14 @@ class Game {
       for (const [key, nm] of [['gw', 'gw'], ['sbk', 'sb']]) { const v = Math.min(WOUND_CAP, src.fx[key] || 0); if (v > 0) { const was = tgt[nm] && tgt[nm].until > this.t && tgt[nm].v >= v; tgt[nm] = { until: this.t + WOUND_DUR, v }; if (!was) this.sfx('wound', tgt.x, tgt.z, src.team, { id: tgt.id, w: nm }); } } }
     if (src && src.cls === 'h' && tgt.team != null) this.reveal(src, tgt.team);              // the attacker is shown to whoever it hit
     if (tgt.kind === 'i' || tgt.kind === 't' || tgt.kind === 'n') { tgt.lastHit = this.t; }
-    let res = ty === 'm' ? (tgt.mr || 0) + (tgt.mrBuf && tgt.mrBuf.until > this.t ? tgt.mrBuf.v : 0) : ty === 'p' ? (tgt.ar || 0) : 0;   // Lastlight Longbow: bonus MR
+    let res = ty === 'm' ? (tgt.mr || 0) + (tgt.mrBuf && tgt.mrBuf.until > this.t ? tgt.mrBuf.v : 0) : ty === 'p' ? (tgt.ar || 0) + (tgt.arBuf && tgt.arBuf.until > this.t ? tgt.arBuf.v : 0) : 0;   // Lastlight Longbow: bonus MR
     if (ty === 'm' && src && src.mpen) res *= 1 - src.mpen;
     if (ty === 'p' && tgt.shred && tgt.shred.until > this.t) res *= 1 - Math.min(.4, tgt.shred.n * .08);   // Sunder: stacking armor shred
     if (ty === 'p' && src && src.fx && src.fx.apen) res *= 1 - Math.min(.6, src.fx.apen);                 // Sunder Tips: armor penetration
     if (ty === 'm' && tgt.melt && tgt.melt[1] > this.t) res *= 1 - tgt.melt[0];      // Inferno Brand: MELT
     if (tgt.kind === 'n' && this.blds.some(q => q.team === tgt.team && q.kind === 'i' && q.alive)) amt *= .65;   // nexus aegis: any standing inhibitor shields the nexus
     amt *= 100 / (100 + Math.max(0, res)); if (src && src.dmgMul) amt *= src.dmgMul;
+    if (tgt.cls === 'j' && src && src.cls === 'h') amt *= src.role === 'jungle' ? JG_OBJ : OTHER_OBJ;   // OBJECTIVES: the Jungler hits jungle monsters / Dragon / Drovalt harder, everybody else softer
     if (ty === 'm' && src && src.role === 'mage' && src.arc && src.arc.until > this.t) amt *= 1 + .03 * src.arc.n;   // Arcane Surge
     if (src && src.curse && src.curse.until > this.t) amt *= 1 - src.curse.v;                       // Weakening Curse: cursed units deal less damage
     if (tgt.cls === 'h' && this.domes.length && src && src.team != null && src.team !== tgt.team && src.x != null && (ty === 'p' || ty === 'm'))
@@ -754,6 +756,7 @@ class Game {
       return;
     }
     if (u.cls === 'm') {      // minion
+      if (u.clone) { const ci = this.minions.indexOf(u); if (ci >= 0) this.minions.splice(ci, 1); this.sfx('ph_clone_end', u.x, u.z, u.team, { id: u.id, dead: 1 }); return; }
       const idx = this.minions.indexOf(u); if (idx >= 0) this.minions.splice(idx, 1);
       if (killer) { killer.cs++; this.give(killer, [20, 15, 50, 40][u.kd] * (1 + this.wave * .015), u.x, u.z); }
       this.xpTo(1 - u.team, u.x, u.z, [60, 45, 90, 90][u.kd] * (1 + this.wave * .02), 32);
@@ -764,7 +767,7 @@ class Game {
       if (killer) { killer.cs++; this.give(killer, d[6], u.x, u.z); this.addXp(killer, d[7]); }
       const buff = d[8];
       if (buff && killer) {
-        if (buff === 'blue' || buff === 'red' || buff === 'swift' || buff === 'vigor' || buff === 'bark' || buff === 'venom') { killer.buffs[buff] = this.t + (buff === 'swift' || buff === 'vigor' || buff === 'bark' || buff === 'venom' ? MINI_BUFF_S : 120); killer.dirty = true; this.emit({ k: 'buff', id: killer.id, b: buff }, killer.x, killer.z, killer.team); }
+        if (buff === 'blue' || buff === 'red' || buff === 'swift' || buff === 'vigor') { killer.buffs[buff] = this.t + (buff === 'swift' || buff === 'vigor' ? MINI_BUFF_S : 120); killer.dirty = true; this.emit({ k: 'buff', id: killer.id, b: buff }, killer.x, killer.z, killer.team); }
         if (buff === 'dragon') { this.drag[st] = Math.min(4, this.drag[st] + 1); for (const h of this.heroes) { if (h.team === st) { h.dirty = true; if (h !== killer) this.give(h, 50, u.x, u.z); } } this.ann('dragon', { w: st, n: this.drag[st] }); }
         if (buff === 'drovalt') { for (const h of this.heroes) if (h.team === st && h !== killer) this.give(h, 150, u.x, u.z); this.startDrovalt(st); }
       }
@@ -800,6 +803,7 @@ class Game {
     if (ab.k === 'hurr' && h.hur) { if (this.t - h.hur.t0 > .5) this.endHur(h); return; }   // toggle off
     if (ab.k === 'orb' && h.orb) { if (this.t - h.orb.t0 > .4) this.endOrb(h); return; }
     if (h.chan) { if (h.chan.k === 'drain' && h.chan.i === i) this.redirectDrain(h, ax, az); return; }   // channeling: only the Life Drainer redirect press is allowed
+    if (ab.jg) { this.jgCast(h, i, ab, ax, az); return; }
     if (h.cd[i] > this.t || h.mp < ab.mp) return;
     if (h.noAtk > this.t) { this.tell(h, 'Divine Intervention: you cannot cast while invincible.'); return; }
     if (h.lvl < (ab.lv || 1)) { if (h.p) this.to(h.p, { t: 'ev', k: 'msg', s: ab.n + ' unlocks at level ' + ab.lv }); return; }
@@ -1161,7 +1165,7 @@ class Game {
     for (const m of this.minions.slice()) this.tickMinion(m, dt);
     for (const m of this.mons.slice()) this.tickMon(m, dt);
     for (const b of this.blds) if (b.kind === 't' && b.alive) this.tickTurret(b, dt);
-    this.tickProj(dt); this.tickTrees(); this.tickTraps(dt); this.tickDrovalt(dt); this.tickSup(dt);
+    this.tickProj(dt); this.tickJg(dt); this.tickTrees(); this.tickTraps(dt); this.tickDrovalt(dt); this.tickSup(dt);
     for (let i = this.zn.length - 1; i >= 0; i--) { const z = this.zn[i]; z.t -= dt; if (z.t <= 0) { this.zn.splice(i, 1); this.applyArea(z.o, z.x, z.z, z.ab, z.dmg);
         if (z.isEcho) this.emit({ k: 'trg', x: r1(z.x), z: r1(z.z), r: z.r, c: z.ab.col }, z.x, z.z);
         else if (z.ab.echo) this.zn.push({ id: this.nid++, team: z.team, o: z.o, x: z.x, z: z.z, r: z.r * 1.3, t: .9, dmg: z.dmg * z.ab.echo, ty: z.ty, ab: Object.assign({}, z.ab, { stun: 0, kb: 0, slow: null, echo: 0 }), isEcho: true }); } }
@@ -1231,13 +1235,13 @@ class Game {
     const gwk = h.gw && h.gw.until > t ? 1 - h.gw.v : 1; h.hp = Math.min(h.maxhp, h.hp + h.hpr * dt * gwk); h.mp = Math.min(h.maxmp, h.mp + h.mpr * dt);
     if (h.pot > t) h.hp = Math.min(h.maxhp, h.hp + 120 / 6 * dt * gwk);
     this.regenBase(h, dt);
-    for (const b of ['blue', 'red', 'dv', 'swift', 'vigor', 'bark', 'venom']) if (h.buffs[b] && h.buffs[b] <= t) { delete h.buffs[b]; h.dirty = true; }
+    for (const b of ['blue', 'red', 'dv', 'swift', 'vigor']) if (h.buffs[b] && h.buffs[b] <= t) { delete h.buffs[b]; h.dirty = true; }
     if (h.rc > 0) { h.rc -= dt; if (h.rc <= 0) { h.rc = 0; const f = FOUNT[h.team]; this.emit({ k: 'tp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); h.x = f[0] + rnd(-3, 3); h.z = f[1] + rnd(-3, 3); h.path = []; h.chase = 0; this.emit({ k: 'tp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } }
     if (h.bot) this.botAI(h, dt); else if (h.joinTip && this.t >= h.joinTip.t) { this.tell(h, h.joinTip.s); h.joinTip = null; }
     h.atkT = Math.max(0, h.atkT - dt);
     if (h.chan) { if (h.stun > t || h.kb || h.air > t) this.breakChan(h); else { this.tickChan(h, dt); return; } }   // channels hold you still; stun / knockback breaks them
     if (h.kb) { this.stepKb(h, dt); return; }
-    if (h.stun > t || h.root > t) { return; }
+    if (h.stun > t || h.root > t || (h.egg && h.egg.until > t)) { return; }
     const hf = h.fx || {}, ms = (h.ms0 + (hf.outms && t - h.lastDmg > 5 ? hf.outms : 0) + (h.haste[1] > t ? h.ms0 * h.haste[0] / 100 : 0)) * (h.slow[1] > t ? 1 - h.slow[0] / 100 * (1 - (hf.slowres || 0)) : 1) * 1;   // Phase Boots: SPRINT, Windrunner Greaves: STEADY
     if (h.dash) {
       const d = h.dash, st = Math.min(d.left, d.spd * dt); const ok = stepMove(h, d.dx, d.dz, st); d.left -= st;
@@ -1272,7 +1276,7 @@ class Game {
     const lb = h.role === 'late', ps = lb ? Math.max(c.ps || 0, 70) : c.ps, d = hyp(e.x - h.x, e.z - h.z), delay = ps ? d / ps : .12;
     this.emit({ k: 'at', a: h.id, b: e.id, ps, c: h.ch, x: r1(h.x), z: r1(h.z), ar: lb ? 1 : 0, cr: crit ? 1 : 0 }, h.x, h.z, h.team);
     const bfx = h.fx || {}; let blade = 0; if (bfx.blade && h.blade > this.t && !e.kind) { blade = h.ap * bfx.blade; h.blade = 0; }
-    this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = this.dealDmg(h, e, dmg, 'p'); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
+    this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = h.role === 'jungle' ? this.dealDmg(h, e, dmg * .6, 'p') + (e.hp > 0 && !e.dead ? this.dealDmg(h, e, dmg * .4 + h.ap * .12, 'm') : 0) : this.dealDmg(h, e, dmg, 'p'); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
         if (mk.mU > this.t && !e.kind) { let n = 0; for (const f of this.foes(h.team)) { if (n >= 2) break; if (f === e || f.kind || f.hp <= 0 || f.dead || hyp(f.x - e.x, f.z - e.z) > 8) continue; n++; this.dealDmg(h, f, dmg * mk.mV, 'p', { noref: 1 }); this.sfx('multi', f.x, f.z, h.team, { x2: r1(e.x), z2: r1(e.z) }); } }                  // Barrage
         if (mk.shU > this.t && !e.kind) { const sh = e.shred && e.shred.until > this.t ? e.shred.n : 0; e.shred = { n: Math.min(5, sh + 1), until: this.t + 4 }; } }                                          // Sunder
       if (dd > 0 && !e.kind && e.hp > 0) {
@@ -1356,6 +1360,7 @@ class Game {
     }
   }
   tickMinion(m, dt) {
+    if (m.clone) { this.tickClone(m, dt); return; }
     if (m.kb) { this.stepKb(m, dt); return; }
     if (m.stun > this.t || m.root > this.t) return; m.atkT = Math.max(0, m.atkT - dt);
     let tg = m.tg ? this.byId(m.tg) : null; if (tg && (tg.dead || tg.alive === false || tg.hp <= 0 || hyp(tg.x - m.x, tg.z - m.z) > 14 || (tg.kind && !this.targetable(tg)))) tg = null;
@@ -1583,13 +1588,13 @@ class Game {
     }
   }
   // ---------- outbound ----------
-  hv(h) { return [h.id, h.team, h.ch, r1(h.x), r1(h.z), Math.round(h.hp), h.maxhp, h.lvl, (h.dead ? 1 : 0) | (h.rc > 0 ? 2 : 0) | (h.stun > this.t ? 4 : 0) | (h.slow[1] > this.t ? 8 : 0) | (h.hz ? 16 : 0) | (h.sh[1] > this.t && h.sh[0] > 0 ? 32 : 0) | (h.haste[1] > this.t ? 64 : 0) | (h.dash ? 128 : 0) | (h.air > this.t ? 256 : 0) | (h.root > this.t ? 512 : 0) | (h.inv > this.t ? 1024 : 0) | (h.chan ? 2048 : 0) | (h.curse && h.curse.until > this.t ? 4096 : 0) | (h.hur ? 8192 : 0) | (h.orb ? 16384 : 0) | (h.fb && h.fb.until > this.t ? 32768 : 0), r1(h.f), h.mp ? Math.round(h.mp) : 0, h.maxmp, h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0]; }   // last value = current shield amount
+  hv(h) { return [h.id, h.team, h.ch, r1(h.x), r1(h.z), Math.round(h.hp), h.maxhp, h.lvl, (h.dead ? 1 : 0) | (h.rc > 0 ? 2 : 0) | (h.stun > this.t ? 4 : 0) | (h.slow[1] > this.t ? 8 : 0) | (h.hz ? 16 : 0) | (h.sh[1] > this.t && h.sh[0] > 0 ? 32 : 0) | (h.haste[1] > this.t ? 64 : 0) | (h.dash ? 128 : 0) | (h.air > this.t ? 256 : 0) | (h.root > this.t ? 512 : 0) | (h.inv > this.t ? 1024 : 0) | (h.chan ? 2048 : 0) | (h.curse && h.curse.until > this.t ? 4096 : 0) | (h.hur ? 8192 : 0) | (h.orb ? 16384 : 0) | (h.fb && h.fb.until > this.t ? 32768 : 0) | (h.fd ? 65536 : 0) | (h.egg && h.egg.until > this.t ? 131072 : 0) | (h.flock > this.t ? 262144 : 0), r1(h.f), h.mp ? Math.round(h.mp) : 0, h.maxmp, h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0]; }   // last value = current shield amount
   snapshot() {
     if (this.phase !== 'play') this.prepVision(); const out = [];
     for (const team of [0, 1]) {
       const H = [], M = [], J = [], P = [];
       for (const h of this.heroes) if (h.team === team || (!h.dead && this.seen(team, h.x, h.z, h))) H.push(this.hv(h));
-      for (const m of this.minions) if (m.team === team || this.seen(team, m.x, m.z, m)) M.push([m.id, m.kd, m.team, r1(m.x), r1(m.z), Math.round(m.hp), Math.round(m.maxhp), r1(m.f)]);
+      for (const m of this.minions) if (m.team === team || this.seen(team, m.x, m.z, m)) M.push([m.id, m.kd, m.team, r1(m.x), r1(m.z), Math.round(m.clone ? m.maxhp : m.hp), Math.round(m.maxhp), r1(m.f)]);
       for (const m of this.mons) if (this.seen(team, m.x, m.z, m, true)) J.push([m.id, m.type, r1(m.x), r1(m.z), Math.round(m.hp), Math.round(m.maxhp), r1(m.f), m.tg ? 1 : 0]);
       for (const p of this.pj) if (!(p.wait > 0) && !p.beam && (p.team === team || this.seen(team, p.x, p.z))) P.push([p.id, p.c, p.i, r1(p.x), r1(p.z), r1(p.dx), r1(p.dz), p.team]);
       const TR = this.traps.filter(x => x.team === team).map(x => [x.id, r1(x.x), r1(x.z), x.r, this.t >= x.arm ? 1 : 0]);
@@ -1597,7 +1602,16 @@ class Game {
       const DW = this.dws.filter(w => !(w.delay > 0)).map(w => [w.kind, w.team, r1(w.x), r1(w.z), r1(w.r)]);
       const DG = this.dvs.filter(d => d.team === team || this.seen(team, d.x, d.z)).map(d => [d.id, d.team, r1(d.x), r1(d.z), d.n, r1(this.t - d.t0)]);
       const DM = this.domes.filter(d => d.team === team || this.seen(team, d.x, d.z)).map(d => [d.id, r1(d.x), r1(d.z), r1(d.r), r1(Math.max(0, d.until - this.t)), d.team]);
-      out.push({ H, M, J, P, TR, BH, DW, DG, DM });
+      const PX = [], SW = [];
+      for (const f of this.jfx) {
+        const own = f.team === team;
+        if (f.k === 'fb') { if (own || this.seen(team, f.x, f.z)) PX.push([f.id, 1, r1(f.x), r1(f.z), f.q, f.wait > 0 ? 1 : 0, f.team, f.o.id]); }
+        else if (f.k === 'wv') { if (own || this.seen(team, f.x, f.z)) PX.push([f.id, 2, r1(f.x), r1(f.z), f.ab.r, 0, f.team]); }
+        else if (f.k === 'lv') { if (own || this.seen(team, f.x, f.z)) PX.push([f.id, 3, r1(f.x), r1(f.z), f.r, r1(Math.max(0, f.until - this.t)), f.team, r1(this.t - f.t0)]); }
+        else if (f.k === 'mg') { if (own || this.seen(team, f.x + f.dx * f.len / 2, f.z + f.dz * f.len / 2)) PX.push([f.id, 4, r1(f.x), r1(f.z), r1(f.dx * 1000) / 1000, r1(f.dz * 1000) / 1000, f.len, f.wid, r1(this.t - f.t0), r1(Math.max(0, f.until - this.t)), f.team]); }
+        else if (f.k === 'sw') for (const c of f.cl) { if (own || this.seen(team, c.x, c.z)) SW.push([c.id, r1(c.x), r1(c.z), r1(c.f), c.st, c.tg ? r1(c.tg.x) : 0, c.tg ? r1(c.tg.z) : 0, Math.round((c.op === undefined ? 1 : c.op) * 100) / 100, f.team]); }
+      }
+      out.push({ H, M, J, P, TR, BH, DW, DG, DM, PX, SW });
     }
     return out;
   }
@@ -1607,8 +1621,8 @@ class Game {
     const zn = this.zn.length ? this.zn.map(z => [z.id, r1(z.x), r1(z.z), z.r, r1(z.t), z.team, SPELLS.indexOf(z.ab)]) : null;
     for (const p of this.players.values()) {
       const h = p.hero; if (!h) continue; const s = snaps[h.team];
-      const me = { hp: Math.round(h.hp), sh: h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0, mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), hu: h.hur ? 1 : 0, gr: h.grit && h.grit.until > this.t ? h.grit.n : 0, cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, as: Math.round((this.asMul(h) - 1) * 100), cr: Math.round(this.critCh(h) * 100), ls: Math.round(this.lsRate(h) * 100), hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
-      const o = { t: 's', T: r1(this.t), ph: this.phase, pre: r1(this.pre), h: s.H, m: s.M, j: s.J, p: s.P, me, ev: this.msg[h.team].length ? this.msg[h.team] : undefined, bd: bl || undefined, zn: zn || undefined, tr: s.TR.length ? s.TR : undefined, bh: s.BH.length ? s.BH : undefined, dw: s.DW.length ? s.DW : undefined, dg: s.DG.length ? s.DG : undefined, dm: s.DM.length ? s.DM : undefined, kl: this.kills };
+      const me = { hp: Math.round(h.hp), sh: h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0, mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), hu: h.hur ? 1 : 0, fd: h.fd ? r1(Math.max(0, h.fd.until - this.t)) : 0, gr: h.grit && h.grit.until > this.t ? h.grit.n : 0, cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, as: Math.round((this.asMul(h) - 1) * 100), cr: Math.round(this.critCh(h) * 100), ls: Math.round(this.lsRate(h) * 100), hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
+      const o = { t: 's', T: r1(this.t), ph: this.phase, pre: r1(this.pre), h: s.H, m: s.M, j: s.J, p: s.P, me, ev: this.msg[h.team].length ? this.msg[h.team] : undefined, bd: bl || undefined, zn: zn || undefined, tr: s.TR.length ? s.TR : undefined, bh: s.BH.length ? s.BH : undefined, dw: s.DW.length ? s.DW : undefined, dg: s.DG.length ? s.DG : undefined, dm: s.DM.length ? s.DM : undefined, px: s.PX.length ? s.PX : undefined, sw: s.SW.length ? s.SW : undefined, kl: this.kills };
       this.to(p, o);
     }
     this.msg[0] = []; this.msg[1] = [];
@@ -1619,6 +1633,262 @@ class Game {
     for (const p of this.players.values()) this.to(p, { t: 'ro', rows, final: final === false ? 0 : this.phase === 'end' ? 1 : 0, w: this.winner, T: r1(this.t) });
   }
 }
+
+// ============================================================ JUNGLE (Phoenix) runtime
+const jLL = (e, cx, cz, dx, dz) => { const rx = e.x - cx, rz = e.z - cz; return [rx * dx + rz * dz, -rx * dz + rz * dx]; };   // [along, across] of a unit relative to an origin + direction
+Object.assign(Game.prototype, {
+  jUnits(team, withB) { const a = this.heroes.filter(h => h.team !== team && !h.dead).concat(this.minions.filter(m => m.team !== team), this.mons); if (withB) for (const b of this.blds) if (b.team !== team && b.alive && this.targetable(b)) a.push(b); return a; },
+  jRad(e) { return e.kind ? (e.r || 2) : (e.rad || .8); },
+  jDmg(h, ab, k) { const d = k || ab.dmg; return d[0] + d[1] * (h.lvl - 1) + (ab.ad || 0) * h.ad + (ab.ap || 0) * h.ap; },
+  jHit(h, e, ab, d, o) { if (!e || e.hp <= 0 || e.dead || e.alive === false) return; this.hitEffects(h, e, { split: 1, vamp: ab.vamp || 0 }, d, o || {}); },
+  jStun(h, e, ab) {                                   // heroes get the shorter stun, everything else the full one
+    if (e.kind || e.hp <= 0 || e.dead) return; const t = this.t;
+    if (e.cls === 'h') { if (e.ccImm > t || e.inv > t) return; e.stun = Math.max(e.stun || 0, t + ab.stunH); e.path = []; e.dash = null; e.kb = null; if (e.chan) this.breakChan(e); }
+    else e.stun = Math.max(e.stun || 0, t + ab.stunO);
+  },
+  jTarget(h, ax, az, R, pick) {                        // the enemy champion / minion / monster / objective nearest to the aim point
+    let best = null, bs = 1e9;
+    for (const e of this.jUnits(h.team, true)) {
+      if (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e)) continue;
+      if (e.cls === 'm' && !this.seen(h.team, e.x, e.z, e)) continue;
+      if (e.cls === 'j' && !this.seen(h.team, e.x, e.z, e, true)) continue;
+      if (hyp(e.x - h.x, e.z - h.z) > R + 4) continue;
+      const d = hyp(e.x - ax, e.z - az) - this.jRad(e); if (d > pick) continue;
+      const sc = d - (e.cls === 'h' ? 2.5 : 0); if (sc < bs) { bs = sc; best = e; }
+    }
+    return best;
+  },
+  jBurn(h, e, ab) {                                    // damage over time (3s), refreshed when re-applied
+    if (!ab.burn || e.hp <= 0 || e.dead) return; const b = ab.burn, t = this.t;
+    let d = this.jdots.find(q => q.e === e && q.o === h && q.ab === ab);
+    const dps = b[0] + b[1] * (h.lvl - 1) + b[2] * h.ad + b[3] * h.ap;
+    if (d) { d.until = t + b[4]; d.dps = dps; } else this.jdots.push({ o: h, e, ab, until: t + b[4], dps, acc: 0 });
+  },
+  // ---------- casting ----------
+  jgCast(h, i, ab, ax, az) {
+    const t = this.t, g = ab.jg;
+    if (h.lvl < (ab.lv || 1)) { this.tell(h, ab.n + ' unlocks at level ' + ab.lv); return; }
+    if (h.egg && h.egg.until > t) return;
+    if (g === 'fd' && h.fd) { this.fdLaunch(h, i, ab, ax, az); return; }       // second press = launch (no extra mana)
+    if (h.cd[i] > t || h.mp < ab.mp) return;
+    if (h.noAtk > t) { this.tell(h, 'You cannot cast while invincible.'); return; }
+    let dx = ax - h.x, dz = az - h.z, dl = hyp(dx, dz); if (dl < .01) { dx = Math.cos(h.f); dz = Math.sin(h.f); dl = 1; } dx /= dl; dz /= dl;
+    const L = h.lvl - 1, fxs = h.fx || {}, cdMul = (1 - h.cdr);
+    const spend = (cdOn = true) => { h.mp -= ab.mp; if (fxs.mref) h.mp = Math.min(h.maxmp, h.mp + ab.mp * fxs.mref); if (cdOn) h.cd[i] = t + ab.cd * cdMul; h.rc = 0; h.f = Math.atan2(dz, dx); };
+    const cast = () => this.emit({ k: 'cast', sk: 0, id: h.id, i, c: h.ch, x: r1(h.x), z: r1(h.z), dx: Math.round(dx * 1000) / 1000, dz: Math.round(dz * 1000) / 1000 }, h.x, h.z, h.team);
+    switch (g) {
+      case 'fd': { spend(false); h.fd = { i, ab, t0: t, until: t + ab.orb }; this.sfx('ph_fd_on', h.x, h.z, h.team, { id: h.id, c: ab.col, dur: ab.orb }); cast(); break; }
+      case 'spl': {
+        spend(); const cx = h.x, cz = h.z, dmg = this.jDmg(h, ab), R = ab.rng, a0 = Math.atan2(dz, dx);
+        this.sfx('ph_spl', cx, cz, h.team, { id: h.id, dx: r1(dx * 1000) / 1000, dz: r1(dz * 1000) / 1000, R, a: ab.ang, c: ab.col });
+        this.q.push({ t: t + .3, fn: () => {
+          for (const e of this.jUnits(h.team, true)) {
+            const rx = e.x - cx, rz = e.z - cz, d = hyp(rx, rz), rad = this.jRad(e); if (d > R + rad || d < .01) continue;
+            let da = Math.abs(Math.atan2(rz, rx) - a0); if (da > Math.PI) da = 2 * Math.PI - da; if (da > ab.ang + Math.atan2(rad, d)) continue;
+            this.jHit(h, e, ab, dmg, { ox: cx, oz: cz }); this.jStun(h, e, ab);
+            if (!e.kind) this.sfx('ph_stun', e.x, e.z, h.team, { id: e.id, d: e.cls === 'h' ? ab.stunH : ab.stunO });
+          }
+        } });
+        cast(); break;
+      }
+      case 'song': { spend(); this.jfx.push({ k: 'sg', o: h, ab, team: h.team, dx, dz, x: h.x, z: h.z, n: 0, nt: t, last: new Map(), id: this.nid++ }); this.sfx('ph_song', h.x, h.z, h.team, { id: h.id, c: ab.col, dx: r1(dx * 1000) / 1000, dz: r1(dz * 1000) / 1000 }); cast(); break; }
+      case 'flock': { spend(); h.haste = [Math.max(h.haste[1] > t ? h.haste[0] : 0, ab.ms), t + ab.dur]; h.flock = t + ab.dur; this.sfx('ph_flock', h.x, h.z, h.team, { id: h.id, c: ab.col, dur: ab.dur }); cast(); break; }
+      case 'shd': {
+        spend(); const v = (ab.sh[0] + ab.sh[1] * L + ab.ad * h.ad + ab.ap * h.ap) * this.shMul(h);
+        this.giveShield(h, v, ab.dur); h.dr = { v: ab.dr, until: t + ab.dur }; const res = ab.res[0] + ab.res[1] * L;
+        h.mrBuf = { v: res, until: t + ab.dur }; h.arBuf = { v: res, until: t + ab.dur };
+        this.sfx('ph_shd', h.x, h.z, h.team, { id: h.id, c: ab.col, dur: ab.dur }); cast(); break;
+      }
+      case 'shell': {
+        spend(); const u = t + ab.dur; h.egg = { until: u, x: h.x, z: h.z }; h.inv = Math.max(h.inv, u); h.noAtk = Math.max(h.noAtk, u); h.ccImm = Math.max(h.ccImm, u + .05);
+        h.stun = 0; h.root = 0; h.air = 0; h.kb = null; h.slow = [0, 0]; h.bn = null; h.curse = null; h.melt = null; h.path = []; h.chase = 0; h.dir = null; h.dash = null; h.chan = null; h.hur = null;
+        h.hot = { until: u, rate: ab.heal * h.maxhp / ab.dur, tk: 0 };
+        this.jfx.push({ k: 'lv', id: this.nid++, o: h, ab, team: h.team, x: h.x, z: h.z, r: ab.lr, t0: t, until: u + .6, tk: 0 });
+        this.sfx('ph_shell', h.x, h.z, h.team, { id: h.id, c: ab.col, dur: ab.dur, r: ab.lr }); cast(); break;
+      }
+      case 'rect': {
+        spend(); const R = Math.min(dl, ab.rng), cx = h.x + dx * R, cz = h.z + dz * R, dmg = this.jDmg(h, ab), len = ab.rl, wid = ab.rw;
+        this.sfx('ph_rect', cx, cz, h.team, { dx: r1(dx * 1000) / 1000, dz: r1(dz * 1000) / 1000, len, wid, T: ab.delay, c: ab.col });
+        this.q.push({ t: t + ab.delay, fn: () => {
+          for (const e of this.jUnits(h.team, false)) {
+            const [lo, la] = jLL(e, cx, cz, dx, dz), rad = this.jRad(e); if (Math.abs(lo) > len / 2 + rad * .5 || Math.abs(la) > wid / 2 + rad * .5) continue;
+            if (e.cls === 'h' && (e.inv > this.t || e.ccImm > this.t)) continue;
+            if (Math.abs(la) > .15) { const sg = la > 0 ? 1 : -1; e.kb = { dx: sg * dz, dz: -sg * dx, left: Math.abs(la) }; if (e.cls === 'h') { e.path = []; e.dash = null; } }
+            this.jHit(h, e, ab, dmg, { ox: cx, oz: cz }); if (e.cls === 'h') { e.root = Math.max(e.root || 0, this.t + ab.root); } else if (!e.kind) e.root = Math.max(e.root || 0, this.t + ab.root);
+          }
+          this.sfx('ph_rect_go', cx, cz, h.team, { dx: r1(dx * 1000) / 1000, dz: r1(dz * 1000) / 1000, len, wid, c: ab.col });
+        } });
+        cast(); break;
+      }
+      case 'laser': { spend(); this.jfx.push({ k: 'ls', id: this.nid++, o: h, ab, team: h.team, x: h.x, z: h.z, dx, dz, front: 0, prev: -2, dmg: this.jDmg(h, ab), hit: new Set() }); this.sfx('ph_laser', h.x, h.z, h.team, { id: h.id, dx: r1(dx * 1000) / 1000, dz: r1(dz * 1000) / 1000, len: ab.rng, w: ab.w, spd: ab.spd, c: ab.col }); cast(); break; }
+      case 'call': {
+        spend(); const R = Math.min(dl, ab.rng), cx = h.x + dx * R, cz = h.z + dz * R;
+        this.jfx.push({ k: 'pc', id: this.nid++, o: h, ab, team: h.team, x: cx, z: cz, T: ab.T, dmg: this.jDmg(h, ab) });
+        this.emit({ k: 'sup', f: 'ph_call', x: r1(cx), z: r1(cz), r: ab.r, r2: ab.r2, T: ab.T, c: ab.col, fx: r1(h.x), fz: r1(h.z), ws: ab.wspd, wm: ab.wmax, all: 1 }); cast(); break;
+      }
+      case 'clone': {
+        spend(); const R = Math.min(dl, ab.rng), cx = h.x + dx * R, cz = h.z + dz * R;
+        for (const c of this.minions.slice()) if (c.clone && c.o === h) { const ix = this.minions.indexOf(c); if (ix >= 0) this.minions.splice(ix, 1); this.sfx('ph_clone_end', c.x, c.z, c.team, { id: c.id }); }
+        let px = cx, pz = cz; if (blockedAt(px, pz)) { const c = nearestFree(cellOf(px), cellOf(pz)); if (c) { px = c[0] * CS - GO + 1; pz = c[1] * CS - GO + 1; } }
+        const hp = Math.max(60, h.maxhp * ab.hp);
+        this.minions.push({ id: this.nid++, cls: 'm', kd: 4, clone: 1, o: h, team: h.team, ln: 'mid', path: [], wp: 0, x: px, z: pz, hp, maxhp: hp, dmg: 0, range: 9, ar: h.ar * .6, mr: h.mr * .6, spd: 0, atkT: .4, tg: 0, f: h.f, rad: 1.1, stun: 0, until: t + ab.dur, ab, ap0: h.ap, ad0: h.ad });
+        this.sfx('ph_clone', px, pz, h.team, { c: ab.col, x2: r1(h.x), z2: r1(h.z) }); cast(); break;
+      }
+      case 'magma': { spend(); this.jfx.push({ k: 'mg', id: this.nid++, o: h, ab, team: h.team, x: h.x, z: h.z, dx, dz, len: ab.rl, wid: ab.rw, t0: t, until: t + ab.sweep + ab.dur, tk: 0, dmg: this.jDmg(h, ab) }); cast(); break; }
+      case 'swarm': {
+        spend(); const rows = [1, 2, 3, 4, 5, 5], cl = []; let q = 0;
+        rows.forEach((n, r) => { for (let k = 0; k < n; k++) cl.push({ id: this.nid++, row: r, lo: -r * 3, la: (k - (n - 1) / 2) * 2.6 + (r % 2 ? .0 : 1.2), x: h.x, z: h.z, f: Math.atan2(dz, dx), st: 0, tg: null, ang: 0, atkT: Math.random() * .9, slot: 0, until: 0, ph: Math.random() * 6.28, wx: 0, wz: 0 }); });
+        this.jfx.push({ k: 'sw', id: this.nid++, o: h, ab, team: h.team, x0: h.x, z0: h.z, dx, dz, t0: t, until: t + ab.life, cl, trT: 0, tgCount: new Map() });
+        this.sfx('ph_swarm', h.x, h.z, h.team, { id: h.id, dx: r1(dx * 1000) / 1000, dz: r1(dz * 1000) / 1000, c: ab.col }); cast(); break;
+      }
+    }
+  },
+  fdLaunch(h, i, ab, ax, az) {
+    const t = this.t; if (t - h.fd.t0 < .3) return;
+    const tg = this.jTarget(h, ax, az, ab.rng, 6); let px, pz;
+    if (tg) { px = tg.x; pz = tg.z; } else { const dx = ax - h.x, dz = az - h.z, l = hyp(dx, dz) || 1, m = Math.min(l, ab.rng); px = h.x + dx / l * m; pz = h.z + dz / l * m; }
+    h.cd[i] = t + ab.cd * (1 - h.cdr); h.fd = null; h.f = Math.atan2(pz - h.z, px - h.x); const dmg = this.jDmg(h, ab);
+    for (let q = 0; q < 5; q++) this.jfx.push({ k: 'fb', id: this.nid++, o: h, ab, team: h.team, q, wait: q * .13 + .05, x: h.x, z: h.z, tg, px, pz, dmg, spd: 40, life: 3 });
+    this.sfx('ph_fd_go', h.x, h.z, h.team, { id: h.id, c: ab.col });
+    this.emit({ k: 'cast', sk: 0, id: h.id, i, c: h.ch, x: r1(h.x), z: r1(h.z), dx: Math.cos(h.f), dz: Math.sin(h.f) }, h.x, h.z, h.team);
+  },
+  // ---------- per-tick simulation ----------
+  tickJg(dt) {
+    const t = this.t;
+    for (const h of this.heroes) {
+      if (h.fd && (h.dead || h.fd.until <= t)) { if (!h.dead) h.cd[h.fd.i] = Math.max(h.cd[h.fd.i], t + h.fd.ab.cd * (1 - h.cdr) * .55); h.fd = null; }
+      if (h.egg && (h.dead || h.egg.until <= t)) { h.egg = null; this.sfx('ph_shell_end', h.x, h.z, h.team, { id: h.id }); }
+    }
+    for (let i = this.jdots.length - 1; i >= 0; i--) {
+      const d = this.jdots[i]; if (t > d.until || d.e.dead || d.e.hp <= 0 || d.e.alive === false || d.o.dead) { this.jdots.splice(i, 1); continue; }
+      d.acc += dt; if (d.acc >= .5) { d.acc -= .5; this.dealDmg(d.o, d.e, d.dps * .5 / 2, 'p', { noref: 1 }); if (d.e.hp > 0) this.dealDmg(d.o, d.e, d.dps * .5 / 2, 'm', { noref: 1 }); }
+    }
+    for (let i = this.jfx.length - 1; i >= 0; i--) { const f = this.jfx[i], fn = this['jt_' + f.k]; if (fn && fn.call(this, f, dt, t)) this.jfx.splice(i, 1); }
+    for (let i = this.jtrail.length - 1; i >= 0; i--) if (this.jtrail[i][3] <= t) this.jtrail.splice(i, 1);
+  },
+  jt_fb(f, dt, t) {                                     // Fire Dance fireballs
+    const h = f.o; if (h.dead && f.wait > 0) return true;
+    if (f.wait > 0) { f.wait -= dt; f.x = h.x; f.z = h.z; if (f.wait > 0) return false; const a = f.q / 5 * 6.2832 + t * 3; f.x = h.x + Math.cos(a) * 1.8; f.z = h.z + Math.sin(a) * 1.8; }
+    f.life -= dt; if (f.life <= 0) return true;
+    let tx = f.px, tz = f.pz; const tg = f.tg; if (tg && tg.hp > 0 && !tg.dead && tg.alive !== false) { tx = tg.x; tz = tg.z; f.px = tx; f.pz = tz; }
+    const dx = tx - f.x, dz = tz - f.z, d = hyp(dx, dz), st = f.spd * dt, reach = (tg && tg.hp > 0 ? this.jRad(tg) : 0) + .8;
+    if (d <= reach + st) {
+      const ab = f.ab; this.sfx('ph_fb_hit', tx, tz, f.team, { c: ab.col });
+      if (tg && tg.hp > 0 && !tg.dead && tg.alive !== false) { this.jHit(h, tg, ab, f.dmg); this.jBurn(h, tg, ab); }
+      else for (const e of this.jUnits(f.team, true)) if (hyp(e.x - tx, e.z - tz) < ab.r + this.jRad(e)) { this.jHit(h, e, ab, f.dmg, { ox: tx, oz: tz }); this.jBurn(h, e, ab); }
+      return true;
+    }
+    f.x += dx / d * st; f.z += dz / d * st; return false;
+  },
+  jt_sg(f, dt, t) {                                     // Phoenix Song spawner
+    const ab = f.ab; if (f.o.dead) return true;
+    if (t >= f.nt) { f.nt += ab.gap; const n = f.n++; this.jfx.push({ k: 'wv', id: this.nid++, o: f.o, ab, team: f.team, x: f.o.x + f.dx * 3, z: f.o.z + f.dz * 3, dx: f.dx, dz: f.dz, left: ab.rng, tk: 0, last: f.last, dmg: this.jDmg(f.o, ab), heal: (ab.heal[0] + ab.heal[1] * (f.o.lvl - 1) + ab.hap * f.o.ap) * this.sMul(f.o) }); }
+    return f.n >= ab.waves;
+  },
+  jt_wv(f, dt, t) {                                     // one circular fire wave
+    const ab = f.ab, h = f.o, st = Math.min(f.left, ab.spd * dt); f.x += f.dx * st; f.z += f.dz * st; f.left -= st; f.tk += dt;
+    if (f.tk >= .25) {
+      f.tk = 0;
+      for (const e of this.jUnits(f.team, false)) {
+        if (hyp(e.x - f.x, e.z - f.z) > ab.r + this.jRad(e)) continue; if (t - (f.last.get(e.id) || 0) < .48) continue; f.last.set(e.id, t); this.jHit(h, e, ab, f.dmg);
+      }
+      for (const a of this.heroes) { if (a.team !== f.team || a.dead || hyp(a.x - f.x, a.z - f.z) > ab.r + .8) continue; const k = 'a' + a.id; if (t - (f.last.get(k) || 0) < .48) continue; f.last.set(k, t); this.heal(a, f.heal, h); }
+    }
+    return f.left <= .01 || h.dead;
+  },
+  jt_lv(f, dt, t) {                                     // Shell lava pool
+    f.tk += dt; if (f.tk >= .5) {
+      f.tk = 0; const ab = f.ab, dmg = this.jDmg(f.o, { dmg: ab.ldmg, ad: ab.lad, ap: ab.lap });
+      for (const e of this.jUnits(f.team, false)) if (hyp(e.x - f.x, e.z - f.z) < f.r + this.jRad(e)) this.jHit(f.o, e, ab, dmg);
+    }
+    return t >= f.until;
+  },
+  jt_ls(f, dt, t) {                                     // laser sweep
+    const ab = f.ab, h = f.o, a = f.front; f.front = Math.min(ab.rng, a + ab.spd * dt);
+    for (const e of this.jUnits(f.team, true)) {
+      if (f.hit.has(e.id)) continue; const [lo, la] = jLL(e, f.x, f.z, f.dx, f.dz), rad = this.jRad(e);
+      if (lo < 1 - rad || lo > f.front + rad || Math.abs(la) > ab.w + rad) continue;
+      f.hit.add(e.id); this.jHit(h, e, ab, f.dmg, { ox: f.x, oz: f.z }); this.sfx('ph_fb_hit', e.x, e.z, f.team, { c: ab.col });
+    }
+    return f.front >= ab.rng;
+  },
+  jt_pc(f, dt, t) {                                     // Phoenix Call: dive, impact, map-wide shockwave
+    f.T -= dt; if (f.T > 0) return false; const ab = f.ab, h = f.o, D = f.dmg;
+    for (const e of this.jUnits(f.team, true)) {
+      const d = hyp(e.x - f.x, e.z - f.z) - this.jRad(e); if (d > ab.r2) continue;
+      if (e.hp > 0 && !e.dead) this.dealDmgHybrid(h, e, d <= ab.r ? D : D * .6);
+    }
+    this.jfx.push({ k: 'sx', id: this.nid++, o: h, ab, team: f.team, x: f.x, z: f.z, rad: 0, hit: new Set(), D: D * .05 });
+    return true;
+  },
+  jt_sx(f, dt, t) {                                     // the shockwave crossing the whole map (5% of epicenter damage)
+    const ab = f.ab, a = f.rad; f.rad += ab.wspd * dt;
+    for (const e of this.jUnits(f.team, false)) { if (f.hit.has(e.id)) continue; const d = hyp(e.x - f.x, e.z - f.z); if (d > f.rad + this.jRad(e)) continue; f.hit.add(e.id); if (e.hp > 0 && !e.dead) this.dealDmgHybrid(f.o, e, f.D); }
+    return f.rad >= ab.wmax;
+  },
+  dealDmgHybrid(h, e, amt) { const a = this.dealDmg(h, e, amt / 2, 'p'); if (e.hp > 0 && !e.dead) this.dealDmg(h, e, amt / 2, 'm'); return a; },
+  jt_mg(f, dt, t) {                                     // magma strip
+    const ab = f.ab; f.tk += dt; if (f.tk >= .5) {
+      f.tk = 0; const reach = Math.min(f.len, (t - f.t0) * f.len / ab.sweep);
+      for (const e of this.jUnits(f.team, false)) { const [lo, la] = jLL(e, f.x, f.z, f.dx, f.dz), rad = this.jRad(e); if (lo < -rad || lo > reach + rad || Math.abs(la) > f.wid / 2 + rad) continue; this.jHit(f.o, e, ab, f.dmg); }
+    }
+    return t >= f.until;
+  },
+  tickClone(m, dt) {
+    const t = this.t, h = m.o; if (t >= m.until || h.dead) { const ix = this.minions.indexOf(m); if (ix >= 0) this.minions.splice(ix, 1); this.sfx('ph_clone_end', m.x, m.z, m.team, { id: m.id }); return; }
+    if (m.stun > t) return; m.atkT = Math.max(0, m.atkT - dt);
+    let tg = m.tg ? this.byId(m.tg) : null; if (tg && (tg.dead || tg.hp <= 0 || tg.alive === false || hyp(tg.x - m.x, tg.z - m.z) > m.range + 3 || (tg.kind && !this.targetable(tg)))) tg = null;
+    if (!tg || this.tk % 6 === m.id % 6) {
+      let best = null, bd = 1e9;
+      for (const e of this.heroes) if (e.team !== m.team && !e.dead && this.seen(m.team, e.x, e.z, e)) { const d = hyp(e.x - m.x, e.z - m.z); if (d < m.range + 1 && d < bd) { best = e; bd = d; } }
+      if (!best) for (const e of this.minions) if (e.team !== m.team) { const d = hyp(e.x - m.x, e.z - m.z); if (d < m.range && d < bd) { best = e; bd = d; } }
+      if (!best) for (const e of this.mons) { const d = hyp(e.x - m.x, e.z - m.z); if (d < m.range && d < bd) { best = e; bd = d; } }
+      if (!best) for (const e of this.blds) if (e.team !== m.team && e.alive && this.targetable(e)) { const d = hyp(e.x - m.x, e.z - m.z) - e.r; if (d < m.range && d < bd) { best = e; bd = d; } }
+      if (best) tg = best;
+    }
+    m.tg = tg ? tg.id : 0;
+    if (tg && m.atkT <= 0) {
+      m.f = Math.atan2(tg.z - m.z, tg.x - m.x); m.atkT = 1.0 / Math.max(.6, this.asMul(h) * .9);
+      const ad = m.ad0 * .6, ap = m.ap0 * .25, d = hyp(tg.x - m.x, tg.z - m.z), tgt = tg;
+      this.sfx('ph_clone_atk', m.x, m.z, m.team, { x2: r1(tg.x), z2: r1(tg.z), c: m.ab.col });
+      this.q.push({ t: t + d / 34 + .05, fn: () => { if (tgt.hp > 0 && !tgt.dead && tgt.alive !== false && !h.dead) { this.dealDmg(h, tgt, ad, 'p', { noref: 1 }); if (tgt.hp > 0) this.dealDmg(h, tgt, ap + 6 + 1.2 * (h.lvl - 1), 'm', { noref: 1 }); } } });
+    }
+  },
+  jt_sw(f, dt, t) {                                     // Phoenix Souls: 20 ghost clones
+    const ab = f.ab, h = f.o, age = t - f.t0, team = f.team, travel = ab.rng / ab.spd, u = { x: f.dx, z: f.dz }, v = { x: -f.dz, z: f.dx };
+    if (age >= f.until - f.t0 || h.dead) { this.sfx('ph_swarm_end', f.x0 + f.dx * Math.min(ab.rng, age * ab.spd), f.z0 + f.dz * Math.min(ab.rng, age * ab.spd), team, {}); return true; }
+    const along = Math.min(ab.rng, age * ab.spd), cx = f.x0 + u.x * along, cz = f.z0 + u.z * along;
+    // vision trail along the route
+    f.trT -= dt; if (f.trT <= 0 && age < travel) { f.trT = .25; this.jtrail.push([cx, cz, team, t + 3.2]); }
+    // enemy census (seen by the team: the clones are vision sources themselves)
+    const foes = []; for (const e of this.jUnits(team, false)) { if (e.cls === 'j') continue; if (e.cls === 'h' && (e.inv > t)) continue; if (this.seen(team, e.x, e.z, e)) foes.push(e); }
+    const cnt = f.tgCount; cnt.clear();
+    for (const c of f.cl) if (c.st === 1 && c.tg) { if (c.tg.hp <= 0 || c.tg.dead || c.tg.alive === false || t > c.until || (c.tg.cls === 'h' && !this.seen(team, c.tg.x, c.tg.z, c.tg))) { c.st = 0; c.tg = null; } else cnt.set(c.tg.id, (cnt.get(c.tg.id) || 0) + 1); }
+    if (this.tk % 4 === f.id % 4) for (const c of f.cl) {
+      if (c.st !== 0) continue; let best = null, bd = 42;
+      for (const e of foes) { if ((cnt.get(e.id) || 0) >= ab.per) continue; const d = hyp(e.x - c.x, e.z - c.z); if (d < bd) { bd = d; best = e; } }
+      if (best) { const used = f.cl.filter(q => q.st === 1 && q.tg === best).map(q => q.slot); let sl = 0; while (used.includes(sl)) sl++; c.st = 1; c.tg = best; c.until = t + ab.atk; c.slot = sl; cnt.set(best.id, (cnt.get(best.id) || 0) + 1); c.ang = sl / ab.per * 6.2832; }
+    }
+    const fade = Math.max(0, Math.min(1, (f.until - t) / 1.6));
+    for (const c of f.cl) {
+      let gx, gz, sp;
+      if (c.st === 1 && c.tg) {                          // swarm an enemy: ring slots 72 degrees apart, never overlapping
+        c.ang += dt * .9; const e = c.tg, R = this.jRad(e) + 3.2; gx = e.x + Math.cos(c.ang) * R; gz = e.z + Math.sin(c.ang) * R; sp = 30;
+        c.f = Math.atan2(e.z - c.z, e.x - c.x);
+        c.atkT -= dt; if (c.atkT <= 0 && hyp(c.x - gx, c.z - gz) < 3) { c.atkT = .9; const d = this.jDmg(h, ab) * 1; this.jHit(h, e, ab, d, { ox: c.x, oz: c.z }); }
+      } else if (age < travel) {                         // formation march: rows of 1-2-3-4-5-5 in a wedge, wobbling a little
+        const wob = Math.sin(age * 3 + c.ph) * .8; gx = cx + u.x * c.lo + v.x * (c.la + wob); gz = cz + u.z * c.lo + v.z * (c.la + wob); sp = 60;
+        c.f = Math.atan2(u.z, u.x);
+      } else {                                            // reached the far end: roam around it looking for enemies
+        c.wx -= dt; if (c.wx <= 0) { c.wx = 1.2 + Math.random() * 1.6; const a = Math.random() * 6.2832, r = 6 + Math.random() * 18; c.gx = cx + Math.cos(a) * r; c.gz = cz + Math.sin(a) * r; }
+        gx = c.gx; gz = c.gz; sp = 12; c.f = Math.atan2(gz - c.z, gx - c.x);
+      }
+      const dx = gx - c.x, dz = gz - c.z, d = hyp(dx, dz), s = Math.min(d, sp * dt + (c.st === 1 ? d * dt * 3 : 0)); if (d > .01) { c.x += dx / d * s; c.z += dz / d * s; }
+      c.x = clamp(c.x, -147, 147); c.z = clamp(c.z, -147, 147); c.op = fade;
+    }
+    return false;
+  }
+});
 
 // ============================================================ server
 const games = new Map(); let gid = 1, pid = 1;
