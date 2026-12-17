@@ -2206,12 +2206,12 @@ function terrain2(){const _t0=performance.now();
   const tseg=[];trails.forEach(p=>{for(let i=0;i<p.length-1;i++)tseg.push([p[i][0],p[i][1],p[i+1][0],p[i+1][1]])});
   const tdist=(x,z)=>{let d=1e9;for(const s of tseg){const vx=s[2]-s[0],vz=s[3]-s[1];let u=((x-s[0])*vx+(z-s[1])*vz)/(vx*vx+vz*vz+1e-9);u=u<0?0:u>1?1:u;const dx=x-s[0]-vx*u,dz=z-s[1]-vz*u,q=dx*dx+dz*dz;if(q<d)d=q}return Math.sqrt(d)};
   // --- heightfield + splat ---
-  const J=2.5,B=4.3,H=new Float32Array(N*N),SP=new Float32Array(N*N*4),COL=new Float32Array(N*N*3),HB=new Float32Array(N*N),RDN=new Float32Array(N*N),PM=new Float32Array(N*N),DL=new Float32Array(N*N);
+  const J=3.4,B=6.4,H=new Float32Array(N*N),SP=new Float32Array(N*N*4),COL=new Float32Array(N*N*3),HB=new Float32Array(N*N),RDN=new Float32Array(N*N),PM=new Float32Array(N*N),DL=new Float32Array(N*N);
   const campH=new Map();
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const x=x0+i*cell,z=x0+j*cell,k=j*N+i;
     const dl=ldist(x,z),rq=riverQ(x,z),rdn=rq.rd/rq.hw;
     // ramps: where the lane-side rock wall has a gap the lip is a gentle slope
-    let w=2.8;if(dl>6&&dl<18){const rn=rockNear(x,z);w=2.8+7*sstep(3.5,8.5,rn)}
+    let w=5.2;   // Dota map: no cliff rocks, the lane edge is a smooth ledge up to the jungle
     let hj=J*sstep(10.4-w*.5,10.4+w*.5,dl);
     // rolling noise on the plateau (stronger on the dire side)
     const bio=biomeAt(x,z),dire=sstep(-3,3,(x-z)/SQ2-dRiv((x+z)/SQ2));
@@ -6296,12 +6296,81 @@ function groveDress(){
   for(const[bx,bz,r,ty]of B){
     if(ty===3)tree(bx,bz,2.3+q()*.4);
     else if(ty===4){const n=Math.max(8,Math.round(r*r*1.6));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-.8);Lr.push([bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.7+q()*1.5])}}
-    else if(ty===1){const n=Math.max(7,Math.round(r*r*.16));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-1.6);tree(bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.9+q()*.8)}}
+    else if(ty===1){const n=Math.max(14,Math.round(r*r*.42));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-1.2);tree(bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,2.1+q()*1.0)}}
     else{const n=Math.max(6,Math.round(r*1.5));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-1.4);Rk.push([bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.1+q()*1.3])}}}
   if(T.length)buildTrees(T,3.1).forEach(m=>{m.userData.t2=1;m.userData.cover=1;m.userData.tree=1;liftInst(m);world.add(m)});
   if(Rk.length)buildRocks(Rk).forEach(m=>{m.userData.t2=1;m.userData.rock=1;liftInst(m);world.add(m)});
   if(Lr.length){const im=new THREE.InstancedMesh(G.cone,new THREE.MeshLambertMaterial({color:0x58b45a}),Lr.length),o=new THREE.Object3D();Lr.forEach((p,i)=>{o.position.set(p[0],-3.5+p[2]*.5,p[1]);o.scale.set(.2,p[2],.2);o.rotation.set((q()-.5)*.3,q()*6.28,(q()-.5)*.3);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.frustumCulled=false;im.userData.t2=1;im.userData.cover=1;world.add(im)}
 }
+// ===================== lane banners: a pair of emblem banners flanking each lane just before the river shore (one pair per bank) =====================
+// Every lane has its own drawn emblem (no emoji): TOP = crossed blades over a shield, MID = radiant sun-star, BOT = crescent moon over a trident and waves.
+// Cloth colour follows the bank (blue / red); the emblem is gilded.
+const BANNER_KIND={top:'blades',mid:'sun',bot:'moon'};
+function bannerTex(kind,bank){
+  const W=256,H=448,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const pal=bank<0?['#112f6b','#2c6fd2']:['#6e1014','#cf3f33'],GOLD='#f5d27a',DARK='#2a1c06';
+  const shape=()=>{g.beginPath();g.moveTo(0,0);g.lineTo(W,0);g.lineTo(W,H);g.lineTo(W/2,H-92);g.lineTo(0,H);g.closePath()};
+  g.clearRect(0,0,W,H);shape();g.save();g.clip();
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,pal[1]);gr.addColorStop(1,pal[0]);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.globalAlpha=.07;g.fillStyle='#fff';for(let i=0;i<W;i+=16)g.fillRect(i,0,6,H);g.globalAlpha=1;   // cloth weave
+  shape();g.lineWidth=26;g.strokeStyle=GOLD;g.stroke();g.lineWidth=3;g.strokeStyle=DARK;g.stroke();
+  g.restore();
+  g.fillStyle=GOLD;g.fillRect(0,0,W,22);g.fillStyle=DARK;g.fillRect(0,20,W,3);   // top hem
+  g.save();g.translate(W/2,205);g.lineJoin='round';g.lineCap='round';
+  const gild=()=>{g.fillStyle=GOLD;g.strokeStyle=DARK;g.lineWidth=5};
+  if(kind==='blades'){
+    g.beginPath();g.moveTo(-62,-74);g.lineTo(62,-74);g.lineTo(62,8);g.quadraticCurveTo(62,66,0,94);g.quadraticCurveTo(-62,66,-62,8);g.closePath();
+    g.fillStyle='rgba(8,10,30,.6)';g.fill();g.strokeStyle=GOLD;g.lineWidth=9;g.stroke();
+    g.beginPath();g.moveTo(0,-74);g.lineTo(0,94);g.moveTo(-62,-14);g.lineTo(62,-14);g.lineWidth=4;g.strokeStyle='rgba(245,210,122,.55)';g.stroke();
+    for(const s of[-1,1]){g.save();g.rotate(s*.62);gild();
+      g.beginPath();g.moveTo(0,-112);g.lineTo(9,-92);g.lineTo(9,52);g.lineTo(-9,52);g.lineTo(-9,-92);g.closePath();g.fill();g.stroke();   // blade
+      g.beginPath();g.moveTo(0,-104);g.lineTo(0,46);g.lineWidth=2;g.strokeStyle='rgba(42,28,6,.6)';g.stroke();gild();                       // fuller
+      g.fillRect(-28,50,56,11);g.strokeRect(-28,50,56,11);g.fillRect(-5,61,10,28);g.strokeRect(-5,61,10,28);                            // guard + grip
+      g.beginPath();g.arc(0,95,9,0,6.283);g.fill();g.stroke();g.restore()}
+  }else if(kind==='sun'){
+    for(let i=0;i<16;i++){const a=i/16*6.283,L=i%2?78:108,w=i%2?.1:.13;g.beginPath();g.moveTo(Math.cos(a-w)*52,Math.sin(a-w)*52);g.lineTo(Math.cos(a)*L,Math.sin(a)*L);g.lineTo(Math.cos(a+w)*52,Math.sin(a+w)*52);g.closePath();gild();g.fill();g.stroke()}
+    g.beginPath();g.arc(0,0,50,0,6.283);g.fillStyle='rgba(8,10,30,.55)';g.fill();g.strokeStyle=GOLD;g.lineWidth=8;g.stroke();
+    g.beginPath();g.arc(0,0,34,0,6.283);g.lineWidth=3;g.stroke();
+    g.beginPath();g.moveTo(0,-26);g.lineTo(18,0);g.lineTo(0,26);g.lineTo(-18,0);g.closePath();gild();g.fill();g.stroke();
+    g.beginPath();g.arc(0,0,5,0,6.283);g.fillStyle=DARK;g.fill();
+  }else{   // moon: crescent over a trident rising from the waves
+    g.save();g.translate(0,-72);g.scale(.8,.8);g.beginPath();g.moveTo(52.4,36.9);g.arc(0,0,64,.612,5.074,false);g.arc(26,-8,52,-1.636,1.04-6.283,true);g.closePath();gild();g.fill();g.stroke();
+    for(const[sx,sy,r]of[[36,-30,6],[56,-4,4],[24,-58,3.5]]){g.beginPath();g.arc(sx,sy,r,0,6.283);g.fill()}g.restore();
+    g.save();g.translate(0,66);g.scale(.72,.72);gild();g.fillRect(-5,-8,10,100);g.strokeRect(-5,-8,10,100);
+    for(const s of[-1,0,1]){const px=s*27;g.beginPath();if(s){g.moveTo(px-6,-12);g.quadraticCurveTo(px-6,-60,px,-70);g.quadraticCurveTo(px+6,-60,px+6,-12)}else{g.moveTo(-6,-8);g.lineTo(0,-84);g.lineTo(6,-8)}g.closePath();g.fill();g.stroke()}
+    g.beginPath();g.moveTo(-27,-12);g.quadraticCurveTo(-27,6,0,8);g.quadraticCurveTo(27,6,27,-12);g.lineWidth=8;g.strokeStyle=GOLD;g.stroke();g.restore();
+    g.lineWidth=5;g.strokeStyle=GOLD;for(let r=0;r<2;r++){g.beginPath();for(let x=-62;x<=62;x+=4){const y=112+r*17+Math.sin(x*.16+r)*5;x===-62?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}
+  }
+  g.restore();
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function laneBanners(){
+  if(!T2||!T2.ok||!MAP||!MAP.lanes)return;
+  window.__BANSW=[];const SH=7.5,OFF=7.2,PH=11,CW=4.8,CH=8.4,tcache={};
+  const tex=(k,b)=>tcache[k+b]||(tcache[k+b]=bannerTex(k,b));
+  const wood=new THREE.MeshLambertMaterial({color:0x3a2a1a}),gold=new THREE.MeshLambertMaterial({color:0xf0c860,emissive:0x4a3410}),stone=new THREE.MeshLambertMaterial({color:0x8a8c92});
+  for(const ln of['top','mid','bot']){
+    const P=MAP.lanes[ln],S=[];
+    for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/.5)),tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L;
+      for(let s=0;s<n;s++){const x=a[0]+(b[0]-a[0])*s/n,z=a[1]+(b[1]-a[1])*s/n,q=riverQ(x,z);S.push({x,z,tx,tz,out:q.rd-q.hw,p:q.p})}}
+    const spots=[];
+    for(let i=1;i<S.length;i++){const a=S[i-1].out,b=S[i].out;if(a>=SH&&b<SH)spots.push(S[i-1]);if(a<SH&&b>=SH)spots.push(S[i])}
+    for(const sp of spots){const bank=sp.p<0?-1:1,nx=-sp.tz,nz=sp.tx;
+      for(const side of[-1,1]){const x=sp.x+nx*OFF*side,z=sp.z+nz*OFF*side,y=GY(x,z),g=new THREE.Group();g.userData.t2=1;
+        const base=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.4,.9,12),stone);base.position.y=.45;g.add(base);
+        const pole=new THREE.Mesh(new THREE.CylinderGeometry(.2,.26,PH,8),wood);pole.position.y=PH/2+.6;g.add(pole);
+        const bar=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,CW+.8,8),wood);bar.rotation.z=Math.PI/2;bar.position.y=PH-.4;g.add(bar);
+        const top=new THREE.Mesh(new THREE.SphereGeometry(.45,10,8),gold);top.position.y=PH+.9;g.add(top);
+        for(const ex of[-1,1]){const kn=new THREE.Mesh(new THREE.SphereGeometry(.24,8,6),gold);kn.position.set(ex*(CW/2+.4),PH-.4,0);g.add(kn)}
+        const geo=new THREE.PlaneGeometry(CW,CH,6,10),m=new THREE.MeshLambertMaterial({map:tex(BANNER_KIND[ln],bank),alphaTest:.5,side:THREE.DoubleSide,emissive:0x777777,emissiveMap:tex(BANNER_KIND[ln],bank)});
+        const cloth=new THREE.Mesh(geo,m);cloth.position.y=PH-.6-CH/2;g.add(cloth);
+        g.position.set(x,y,z);g.rotation.y=Math.atan2(sp.tx,sp.tz);world.add(g);   // cloth faces along the lane
+        window.__BANSW.push({geo,orig:geo.attributes.position.array.slice(),ph:x*.31+z*.17})}}}
+  if(!window.__BANANIM){window.__BANANIM=1;ANIM.push(t=>{for(const b of window.__BANSW||[]){const p=b.geo.attributes.position.array;
+    for(let i=0;i<p.length;i+=3){const u=(b.orig[i+1]-CH_TOP)/-8.4;p[i+2]=Math.sin(t*2.4+b.ph+u*3.2)*.34*u+Math.sin(t*5.1+b.ph*2+b.orig[i]*.9)*.06*u}b.geo.attributes.position.needsUpdate=true}})}
+}
+const CH_TOP=4.2;
+const __bwBN=buildWorld;buildWorld=function(b){__bwBN(b);try{laneBanners()}catch(e){console.error('banners',e)}};
+
 // 2) Drovalt Dragon: hovers over the killer's base, flaps 3 times; each flap sends a curved magic wave across the whole map.
 const DV_SPEED=62,DV_COL={1:{hex:0xc04aff,css:'#d070ff'},2:{hex:0x4aff9a,css:'#5affa8'},3:{hex:0xff3a2a,css:'#ff6a4a'}};
 const DVX={w:{},d:{},last:0,tex:{}};
