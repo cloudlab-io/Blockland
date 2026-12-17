@@ -128,6 +128,8 @@ const ROLES = [
   { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 0, sub: 'Jungler', d: 'Jungler. Coming soon.' },
 ];
 const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1 };
+// Front spell indices resolved by name (the old bot code used hard-coded numbers that had drifted: Orb Form, Hurricane and Seismic Slam were never cast)
+const FS = (() => { const o = {}; for (let i = FT; i < FT + 12; i++) o[SPELLS[i].n] = i; return { leap: o['Titan Leap'], well: o['Gravity Well'], hur: o['Hurricane'], cyl: o['Bulwark Cylinder'], shock: o['Static Shock'], orb: o['Orb Form'], roar: o["Challenger's Roar"], iron: o['Iron Will'], colo: o['Colossus'], hook: o['Chain Hook'], wave: o['Shockwave'], slam: o['Seismic Slam'] }; })();
 // ---- SMART ROLE FILL: every team slot owns a fixed role + lane (no jungle yet, so TOP has two fighters).
 //   slot 0 = MID mage · slot 1 = TOP fighter · slot 4 = TOP fighter · slot 2 = BOT marksman · slot 3 = BOT support
 // A real player takes the slot that matches the role they picked; bots play every other slot with its own role.
@@ -1370,7 +1372,7 @@ class Game {
   // try a spell: true when it really went off (cooldown started). Spells validate level / mana / cooldown themselves.
   botGo(h, i, x, z, id) {
     const ab = SPELLS[i], t = this.t; if (!ab || h.dead || h.chan || h.cd[i] > t || h.mp < ab.mp || h.lvl < (ab.lv || 1) || h.noAtk > t) return false;
-    const c0 = h.cd[i]; this.cast(h, i, x, z, id | 0); return h.cd[i] !== c0;
+    const c0 = h.cd[i]; this.cast(h, i, x, z, id | 0); const went = h.cd[i] !== c0; if (went) (h.bUse || (h.bUse = {}))[i] = t; return went;
   }
   // role-specific spell use against the nearest visible enemy champion e (distance d)
   botCast(h, e, d) {
@@ -1380,19 +1382,88 @@ class Game {
       if (hpf < .45 && d < 9 && go(24, h.x + (h.x - e.x), h.z + (h.z - e.z))) return;            // Quickdraw away from the enemy
       if (d <= ar + 2) { if (hpf < .55 && go(32)) return; if (go(26) || go(29)) return; if (mana) for (const i of [25, 27, 30, 34]) if (go(i)) return; }   // Crimson Pact / ultimates / buffs
       if (mana) for (const i of [35, 28, 33, 31]) if (inR(i) && go(i)) return;                   // Hail of Arrows, Headshot, Piercing Arrow, Siphon Shot
-    } else if (role === 'front') {  // FIGHTER: leap in, lock down, trade, shield up when hurt
-      if (hpf < .55 && d < 12 && go(39, h.x, h.z, 0)) return;                                    // Bulwark Cylinder around itself
-      if (hpf < .5 && d < 10 && (go(43) || go(42))) return;                                      // Colossus / Iron Will
-      if (d > 10 && d < 23 && hpf > .45 && go(36)) return;                                       // Titan Leap to close the gap
-      if (d < 15 && go(40)) return;                                                              // Static Shock
-      for (const i of [46, 44, 45, 37]) if (inR(i) && go(i)) return;                             // Seismic Slam, Chain Hook, Shockwave, Gravity Well
-      if (d < 9 && go(42)) return;
+    } else if (role === 'front') {  // FIGHTER: full spell-book brain (see botFront)
+      this.botFront(h, e, d);
     } else if (role === 'support') { // supports do their casting in botSupport(); this only runs when no buddy exists
       for (const i of [21, 19]) if (inR(i) && go(i)) return;
     } else {                        // MAGE (unchanged behaviour)
       if (hpf < .5 && d < 16 && h.cd[7] <= t && h.mp >= 55) { this.cast(h, 7, e.x, e.z, e.id); return; }
       for (const i of [9, 4, 0, 1, 2, 5, 10, 8, 3, 11]) { if (inR(i) && go(i)) return; }
     }
+  }
+  // ---------- FRONT (fighter) brain ----------
+  botReady(h, i) { const ab = SPELLS[i]; return !!ab && !h.dead && !h.chan && h.stun <= this.t && h.cd[i] <= this.t && h.mp >= ab.mp && h.lvl >= (ab.lv || 1) && !(h.noAtk > this.t); }
+  frontFoes(h, R) { const o = []; for (const e of this.heroes) if (e.team !== h.team && !e.dead) { const d = hyp(e.x - h.x, e.z - h.z); if (d < R && this.seen(h.team, e.x, e.z, e)) o.push({ e, d }); } return o; }
+  // Scores every ready spell for the situation and casts the best one, so the whole book gets used:
+  // Leap / Chain Hook to engage, Static Shock to lock, Slam on locked or clustered targets, Shockwave through lines,
+  // Gravity Well on groups, Hurricane toggled on in melee, Roar / Cylinder / Iron Will / Colossus to survive.
+  botFront(h, e0, d0) {
+    const t = this.t, S = FS, hpf = h.hp / h.maxhp, mana = h.mp / h.maxmp, rdy = i => this.botReady(h, i), use = h.bUse || {};
+    const foes = this.frontFoes(h, 34); if (!foes.length) return;
+    const allies = this.heroes.filter(a => a !== h && a.team === h.team && !a.dead && hyp(a.x - h.x, a.z - h.z) < 26);
+    const outnum = foes.filter(f => f.d < 22).length > allies.length + 1;
+    // focus target: wounded + squishy + close
+    let tg = null, bs = -1e9;
+    for (const f of foes) { if (f.d > 31) continue; const x = f.e, sc = (1 - x.hp / x.maxhp) * 45 - f.d * .9 + (x.role !== 'front' ? 10 : 0) + (x.stun > t || x.air > t ? 6 : 0); if (sc > bs) { bs = sc; tg = f; } }
+    if (!tg) return;
+    const e = tg.e, d = tg.d, eh = e.hp / e.maxhp, squishy = e.role !== 'front', locked = e.stun > t || e.air > t || e.root > t;
+    const c11 = foes.filter(f => f.d < 11).length, c16 = foes.filter(f => f.d < 16).length, cEn = foes.filter(f => hyp(f.e.x - e.x, f.e.z - e.z) < 11).length;
+    const ccd = h.slow[1] > t || h.root > t || (h.curse && h.curse.until > t), hooked = t - (use[S.hook] || 0) < 1.6;
+    // Hurricane is a toggle: switch it on once the fight is close (it is switched off again in botFrontSafety)
+    if (!h.hur && c16 && mana > .3 && hpf > .25 && rdy(S.hur)) this.botGo(h, S.hur, h.x, h.z, 0);
+    const C = [], add = (i, sc, x, z, id) => { if (sc > 0 && rdy(i)) C.push([i, sc + Math.min(8, (t - (use[i] || 0)) * .25), x === undefined ? e.x : x, z === undefined ? e.z : z, id === undefined ? e.id : id]); };   // + variety bonus: the longer a spell sat unused, the more it is favoured
+    // engage / lock
+    if (d > 9 && d < 22 && hpf > .5 && !(outnum && !allies.length)) add(S.leap, 52 + (eh < .4 ? 18 : 0) + (cEn >= 2 ? 10 : 0));
+    if (d < 15) add(S.shock, 46 + (squishy ? 8 : 0) + (eh < .4 ? 12 : 0) - (locked ? 40 : 0));
+    if (d > 8 && d < 28) add(S.hook, 44 + (squishy ? 18 : 0) + (eh < .4 ? 16 : 0) - (locked ? 15 : 0));
+    if (d < 31) add(S.well, 28 + cEn * 16 + (eh < .35 ? 12 : 0));
+    // damage
+    if (d < 25) {
+      const ux = (e.x - h.x) / (d || 1), uz = (e.z - h.z) / (d || 1); let ln = 0;
+      for (const f of foes) { const px = f.e.x - h.x, pz = f.e.z - h.z, a = px * ux + pz * uz, p = Math.abs(px * uz - pz * ux); if (a > 0 && a < 26 && p < 4) ln++; }
+      add(S.wave, 34 + (ln - 1) * 16);   // Shockwave: better the more enemies stand in the line
+      if (cEn >= 2 || locked || hooked || eh < .35) add(S.slam, 40 + cEn * 20 + (locked ? 30 : 0) + (hooked ? 25 : 0) + (eh < .35 ? 15 : 0));   // Seismic Slam only when it will land
+    }
+    // survive
+    if (c16) add(S.cyl, hpf < .85 ? 30 + (1 - hpf) * 70 + (outnum ? 14 : 0) : 0, h.x, h.z, 0);
+    if (c11) add(S.roar, 26 + (c11 - 1) * 16 + (hpf < .6 ? 14 : 0), h.x, h.z, 0);
+    if (c16 && (hpf < .5 || ccd)) add(S.iron, 48 + (.5 - hpf) * 90 + (ccd ? 25 : 0), h.x, h.z, 0);
+    if (c16 && d < 15 && (c16 >= 2 || hpf < .65)) add(S.colo, 52 + c16 * 8 + (1 - hpf) * 20, h.x, h.z, 0);
+    C.sort((a, b) => b[1] - a[1]);
+    for (let k = 0; k < C.length && k < 3; k++) { const c = C[k]; if (c[1] < 25) break; if (mana < .3 && c[1] < 45) continue; if (this.botGo(h, c[0], c[2], c[3], c[4])) return; }
+  }
+  // FRONT safety, runs every AI tick before anything else: glide home in Orb Form, dodge enemy explosions
+  // (Leap out / Orb / walk out), switch Hurricane off, and Orb out of fights it is losing. Returns true when it took over this tick.
+  botFrontSafety(h, t, f) {
+    const S = FS, hpf = h.hp / h.maxhp;
+    if (h.orb) { h.chase = 0; h.path = [[f[0], f[1]]]; return true; }   // Orb Form: straight line to the fountain, ignores walls, nothing can hit us
+    if (h.dead) return false;
+    if (h.hur) { const any = this.frontFoes(h, 18).length; if (!any || h.mp < h.maxmp * .12) this.cast(h, S.hur, h.x, h.z, 0); }   // storm off: no one near / mana low
+    if (h.stun > t || h.chan) return false;
+    const ms = (h.ms0 || 6.5) * (h.haste[1] > t ? 1 + h.haste[0] / 100 : 1) * (h.slow[1] > t ? 1 - h.slow[0] / 100 : 1), hd = hyp(f[0] - h.x, f[1] - h.z) || 1, hx = (f[0] - h.x) / hd, hz = (f[1] - h.z) / hd;
+    // 1) enemy ground explosions (Meteor, Seismic Slam, Blizzard, Thunder, Hail of Arrows volleys...) about to land on us
+    let hit = null;
+    for (const z of this.zn) { if (z.team === h.team) continue; const dd = hyp(z.x - h.x, z.z - h.z); if (dd > z.r + 1 || z.t > 1.8) continue; if (!hit || z.t < hit.z.t) hit = { z, dd }; }
+    if (hit) {
+      const { z, dd } = hit, ex = dd > .4 ? (h.x - z.x) / dd : hx, ez = dd > .4 ? (h.z - z.z) / dd : hz;
+      let ax = ex + hx * .5, az = ez + hz * .5; const al = hyp(ax, az) || 1; ax /= al; az /= al;   // away from the blast, leaning toward home
+      const need = (z.r + 2 - dd) / ms, heavy = z.dmg >= h.hp * .35, run = () => { h.dir = [ax, az]; h.dirT = this.clk; h.path = []; h.chase = 0; return true; };
+      if (need < z.t - .2) return run();                                                   // enough time: just walk out
+      if (this.botGo(h, S.leap, h.x + ax * 16, h.z + az * 16, 0)) return true;             // too big to walk out of: Titan Leap out of the circle
+      if ((heavy || hpf < .6) && this.botGo(h, S.orb, h.x, h.z, 0)) return true;           // or become an untargetable orb
+      if (heavy) { this.botGo(h, S.iron, h.x, h.z, 0); this.botGo(h, S.cyl, h.x, h.z, 0); }   // soften the hit
+      return run();
+    }
+    // 2) fights we are losing: Orb Form out of it (then the normal low-HP retreat takes over)
+    const foes = this.frontFoes(h, 24); if (!foes.length) return false;
+    const allies = this.heroes.filter(a => a !== h && a.team === h.team && !a.dead && hyp(a.x - h.x, a.z - h.z) < 24).length;
+    const hurt = t - (h.lastDmg || -9) < 1.6, close = foes.filter(q => q.d < 14).length;
+    if (hurt && (hpf < .38 || (hpf < .55 && foes.length >= allies + 2 && close >= 2))) {
+      if (this.botGo(h, S.orb, h.x, h.z, 0)) return true;
+      if (hpf < .3 && close && this.botGo(h, S.leap, h.x + hx * 16, h.z + hz * 16, 0)) return true;   // no orb: Leap toward home
+      this.botGo(h, S.iron, h.x, h.z, 0); this.botGo(h, S.cyl, h.x, h.z, 0);                          // no escape: shield + clear CC
+    }
+    return false;
   }
   // SUPPORT: stays with the marksman, shields / heals the team (hurt allies first), rescues, then pokes with its basic attack and crowd control.
   botSupport(h, t, f) {
@@ -1426,6 +1497,7 @@ class Game {
     const t = this.t; h.aiT = (h.aiT || 0) - dt; if (h.aiT > 0) return; h.aiT = .25;
     const f = FOUNT[h.team], inB = hyp(h.x - f[0], h.z - f[1]) < FR + 6, role = h.role || 'mage';
     h.dir = null;
+    if (role === 'front' && this.botFrontSafety(h, t, f)) return;
     const BB0 = BOT_BUILDS[role] || BOT_BUILD, nextIt = BB0[h.items.length], foeNear = this.heroes.some(e => e.team !== h.team && !e.dead && hyp(e.x - h.x, e.z - h.z) < 38 && this.seen(h.team, e.x, e.z, e));
     if (h.rc > 0) { if (foeNear || inB) h.rc = 0; else { h.chase = 0; h.path = []; return; } }      // channel the recall standing still; an enemy showing up cancels it
     if (!inB && nextIt != null && h.items.length < 6 && h.gold >= ITEMS[nextIt][2] + 50 && !foeNear && t - (h.lastRc || 0) > 45 && h.hp > h.maxhp * .35) { h.lastRc = t; h.rc = 10; h.path = []; h.chase = 0; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); return; }   // enough gold for the next item: recall and shop
