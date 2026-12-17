@@ -279,6 +279,8 @@ const MON = {   // name: [hp, dmg, range, rate, radius, speed, gold, xp, buff]
   krugB: [1800, 55, 3.5, 1.5, 1.7, 3.8, 60, 80], krug: [700, 22, 3, 1.3, 1.1, 3.8, 30, 45],
   wispB: [1400, 38, 6, 1.1, 1.1, 5.5, 60, 90, 'swift'], wisp: [450, 16, 5, 1, .7, 5.5, 20, 35],      // Wisp Grove: ranged sprites, buff = SWIFT
   golemB: [2100, 58, 3.5, 1.5, 1.7, 3.8, 75, 120, 'vigor'], golem: [800, 24, 3, 1.3, 1.1, 3.8, 28, 45], // Stone Golems, buff = VIGOR
+  treantB: [2300, 62, 3.5, 1.5, 1.8, 3.6, 85, 130], treant: [850, 26, 3, 1.3, 1.1, 3.6, 30, 48],        // Thornback Grove: tough tree guardians
+  spiderB: [1200, 42, 3, 1.0, 1.2, 5.5, 55, 85], spider: [420, 17, 2.5, .9, .8, 6, 18, 30],             // Venom Nest: fast, fragile spiders
   dragon: [5000, 85, 8, 1.8, 3, 4, 100, 300, 'dragon'], drovalt: [9500, 125, 9, 2, 4, 4, 300, 600, 'drovalt'],
 };
 const CAMP_COMP = {
@@ -287,10 +289,11 @@ const CAMP_COMP = {
   raptors: [['raptorB', 0, 0], ['raptor', 3, 2], ['raptor', -3, 2], ['raptor', 0, 4]], krugs: [['krugB', 0, 0], ['krug', 3, 2]],
   dragon: [['dragon', 0, 0]], drovalt: [['drovalt', 0, 0]],
   sprites: [['wispB', 0, 0], ['wisp', 3, 2], ['wisp', -3, 2], ['wisp', 0, 4]], golems: [['golemB', 0, 0], ['golem', 3, 2], ['golem', -3, 2]],
+  treants: [['treantB', 0, 0], ['treant', 3, 2], ['treant', -3, 2]], spiders: [['spiderB', 0, 0], ['spider', 3, 2], ['spider', -3, 2], ['spider', 0, 4]],
 };
 const MINI_BUFF_S = 30, MINI_RESP_S = 90;   // SWIFT / VIGOR last 30s; the new camps come back 90s after they are cleared
-const CAMP_RESP = { blue: 300, red: 300, gromp: 100, wolves: 100, raptors: 100, krugs: 100, dragon: 240, drovalt: 300, sprites: MINI_RESP_S, golems: MINI_RESP_S };
-const CAMP_FIRST = { blue: 20, red: 20, gromp: 20, wolves: 20, raptors: 20, krugs: 20, dragon: 150, drovalt: 360, sprites: 45, golems: 45 };
+const CAMP_RESP = { blue: 300, red: 300, gromp: 100, wolves: 100, raptors: 100, krugs: 100, dragon: 240, drovalt: 300, sprites: MINI_RESP_S, golems: MINI_RESP_S, treants: MINI_RESP_S, spiders: MINI_RESP_S };
+const CAMP_FIRST = { blue: 20, red: 20, gromp: 20, wolves: 20, raptors: 20, krugs: 20, dragon: 150, drovalt: 360, sprites: 45, golems: 45, treants: 45, spiders: 45 };
 // Drovalt Dragon: after it is slain it hovers over the killer's base and flaps its wings 3 times. Each flap sends a curved magic wave across the whole map.
 //   flap 1 (+10s) : enemies (heroes + minions) lose 18% of CURRENT hp + 120
 //   flap 2 (+30s) : allies (heroes + minions) heal 45% of MISSING hp + 200, allied heroes restore 30% of MISSING mana
@@ -480,28 +483,52 @@ const need = l => 200 + 90 * l;
 // ---- extra jungle camps: two new camp kinds, each placed 4x (point / mirror symmetric) in CLEAR jungle: away from the river, lanes, bases, rocks, trees / stones / bushes and other camps ----
 (function buildExtraCamps() {
   let a = 918273; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))], placed = [];
-  const okAt = (px, pz, rl) => {
+  // fellOk = true (the two newest camps): trees are NOT an obstacle, the trees in the way are cleared and replanted elsewhere afterwards; the river must stay >= 26m away
+  const okAt = (px, pz, rl, fellOk) => {
     if (Math.abs(px) > 128 || Math.abs(pz) > 128) return false;
-    if (riverGap(px, pz) < 20 - rl) return false;                                                    // never near the river
+    if (riverGap(px, pz) < (fellOk ? 26 - rl : 20 - rl)) return false;                                   // never near the river
     for (const n of NEX) if (hyp(px - n[0], pz - n[1]) < 55) return false;
     for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + 14 - rl) return false;
-    for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < 24 - rl) return false;
-    for (const b of BUSHES) if (hyp(px - b[0], pz - b[1]) < b[2] + 9 - rl) return false;            // trees, stone groves, reeds: not reduced or overlapped
+    for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < (fellOk ? 30 - rl : 24 - rl)) return false;
+    for (const b of BUSHES) { if (fellOk && (b[3] === 1 || b[3] === 3)) continue; if (hyp(px - b[0], pz - b[1]) < b[2] + 9 - rl) return false; }   // trees, stone groves, reeds: not reduced or overlapped
     for (const r of ROCKS) if (hyp(px - r[0], pz - r[1]) < r[2] + 8 - rl) return false;
     for (let k = 0; k < 8; k++) if (blockedAt(px + Math.cos(k * .785) * 7, pz + Math.sin(k * .785) * 7)) return false;
     return !blockedAt(px, pz);
   };
-  for (const kind of ['sprites', 'golems']) {
-    let done = false;
-    for (let rl = 0; rl <= 6 && !done; rl += 3) for (let tries = 0; tries < 30000 && !done; tries++) {
+  for (const kind of ['sprites', 'golems', 'treants', 'spiders']) {
+    const fellOk = kind === 'treants' || kind === 'spiders'; let done = false;
+    for (let rl = 0; rl <= 6 && !done; rl += (fellOk ? 2 : 3)) for (let tries = 0; tries < (fellOk ? 120000 : 30000) && !done; tries++) {
       const x = (rn() * 2 - 1) * 125, z = (rn() * 2 - 1) * 125; if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18) continue;
       const imgs = mk.map(f => f([x, z]).map(v => Math.round(v * 10) / 10));
-      if (!imgs.every(([px, pz]) => okAt(px, pz, rl))) continue;
-      if (imgs.some(([px, pz]) => placed.some(q => hyp(px - q[0], pz - q[1]) < 28))) continue;
+      if (!imgs.every(([px, pz]) => okAt(px, pz, rl, fellOk))) continue;
+      if (imgs.some(([px, pz]) => placed.some(q => hyp(px - q[0], pz - q[1]) < (fellOk ? 34 - rl : 28)))) continue;
       for (const [px, pz] of imgs) { CAMPS.push([kind, px, pz]); placed.push([px, pz]); }
       done = true; console.log('extra camp', kind, imgs.map(p => p.join(',')).join(' | '));
     }
     if (!done) console.log('extra camp NOT placed:', kind);
+  }
+  // ---- replace the trees: every tree / grove that stands in the way of the Treant or Spider camps is cleared, then the same number of tree sets is replanted in free spots elsewhere ----
+  const CLEAR = 9.5, fresh = CAMPS.filter(c => c[0] === 'treants' || c[0] === 'spiders'), lost = { 1: 0, 3: 0 };
+  for (let i = BUSHES.length - 1; i >= 0; i--) { const b = BUSHES[i]; if ((b[3] === 1 || b[3] === 3) && fresh.some(c => hyp(b[0] - c[1], b[1] - c[2]) < b[2] + CLEAR)) { lost[b[3]]++; BUSHES.splice(i, 1); } }
+  const nearFresh = (px, pz, r) => fresh.some(c => hyp(px - c[1], pz - c[2]) < r + CLEAR + 2);
+  for (const type of [1, 3]) {
+    const sets = Math.ceil(lost[type] / 4); let got = 0, a2 = 555000 + type; const rn2 = () => (a2 = (a2 * 16807) % 2147483647) / 2147483647;
+    for (let tries = 0; tries < 40000 && got < sets; tries++) {
+      const x = (rn2() * 2 - 1) * 135, z = (rn2() * 2 - 1) * 135, r = type === 1 ? 6.5 + rn2() * 3.5 : 3.2;
+      if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18 || blockedAt(x, z)) continue;
+      const imgs = mk.map(f => f([x, z])); let bad = false;
+      for (const [px, pz] of imgs) {
+        if (blockedAt(px, pz) || riverGap(px, pz) < 4.5 || nearFresh(px, pz, r)) bad = true;
+        if (hyp(px - NEX[0][0], pz - NEX[0][1]) < 48 || hyp(px - NEX[1][0], pz - NEX[1][1]) < 48) bad = true;
+        for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + r + (type === 1 ? 10 : 3.5)) bad = true;
+        for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < r + (type === 1 ? 10 : 9)) bad = true;
+        for (const b of BUSHES) if (hyp(px - b[0], pz - b[1]) < b[2] + r + (type === 1 ? 4 : b[3] === 3 ? 9 : 3.5)) bad = true;
+      }
+      for (let i = 0; i < 4 && !bad; i++) for (let j = i + 1; j < 4; j++) if (hyp(imgs[i][0] - imgs[j][0], imgs[i][1] - imgs[j][1]) < 14) bad = true;
+      if (bad) continue; got++;
+      for (const [px, pz] of imgs) BUSHES.push([Math.round(px), Math.round(pz), Math.round(r * 10) / 10, type]);
+    }
+    console.log('trees cleared for new camps: type', type, 'x', lost[type], '-> replanted', got * 4);
   }
 })();
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
