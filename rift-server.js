@@ -254,7 +254,7 @@ const BOT_BUILDS = {
 
 
 // ============================================================ map
-const LANE_W = 16;
+const LANE_W = 17;   // was 16 originally, 19 last round: a small widening only; the road the client draws, the walkable lane and every lane-side clearance follow it
 const LANES = {
   mid: [[-108, 108], [-72, 72], [-36, 36], [0, 0], [36, -36], [72, -72], [108, -108]],
   top: [[-125, 96], [-125, 50], [-125, -20], [-125, -80], [-112, -112], [-80, -125], [-20, -125], [50, -125], [96, -125]],
@@ -332,11 +332,11 @@ const riverGap = (x, z) => { const t0 = (x + z) / SQ2, i0 = Math.max(0, Math.flo
   RG_HW = bw; return Math.sqrt(best) - bw; };
 const ROCKS = [];
 // DOTA-STYLE MAP: no cliff-rock walls lining the lanes, no bushes, no stone groves, no reed / lily cover. The jungle is open ground with ISLES OF TREES (hiding groves) and the lanes between them.
-const LANE_ROCKS = 𝚝𝚛𝚞𝚎, PLAIN_COVER = 𝚝𝚛𝚞𝚎;
+const LANE_ROCKS = true, PLAIN_COVER = true;
 (function buildMap() {
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * CS - GO + 1, z = j * CS - GO + 1; if (Math.abs(x) > 146 || Math.abs(z) > 146) grid[j * GN + i] = 1; }
   for (const [ln, poly] of (LANE_ROCKS ? Object.entries(LANES) : [])) {
-    const half = LANE_W / 2 + 2.4;
+    const half = LANE_W / 2 + 3.7;   // rock wall now stands at the FOOT of the jungle slope (the client's slope starts 14.2m from the lane centre); was LANE_W/2 + 2.4
     for (let i = 0, k = 0; i < poly.length - 1; i++) {
       const [ax, az] = poly[i], [bx, bz] = poly[i + 1], L = hyp(bx - ax, bz - az), n = Math.max(1, Math.round(L / 6)), dx = (bx - ax) / L, dz = (bz - az) / L;
       for (let s = 0; s < n; s++, k++) {
@@ -513,16 +513,18 @@ const need = l => 200 + 90 * l;
   const nearFresh = (px, pz, r) => fresh.some(c => hyp(px - c[1], pz - c[2]) < r + CLEAR + 2);
   for (const type of [1, 3]) {
     const sets = Math.ceil(lost[type] / 4); let got = 0, a2 = 555000 + type; const rn2 = () => (a2 = (a2 * 16807) % 2147483647) / 2147483647;
-    for (let tries = 0; tries < 40000 && got < sets; tries++) {
-      const x = (rn2() * 2 - 1) * 135, z = (rn2() * 2 - 1) * 135, r = type === 1 ? 6.5 + rn2() * 3.5 : 3.2;
+    for (let tries = 0, rx = 0; tries < 120000 && got < sets; tries++) {
+      if (tries && tries % 40000 === 0) rx += type === 1 ? 3 : 2;   // nothing free? relax the spacing a little (rocks and lanes still respected)
+      const x = (rn2() * 2 - 1) * 135, z = (rn2() * 2 - 1) * 135, r = type === 1 ? 6.5 + rn2() * 3.5 - rx * .5 : 3.2;
       if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18 || blockedAt(x, z)) continue;
       const imgs = mk.map(f => f([x, z])); let bad = false;
       for (const [px, pz] of imgs) {
         if (blockedAt(px, pz) || riverGap(px, pz) < 4.5 || nearFresh(px, pz, r)) bad = true;
         if (hyp(px - NEX[0][0], pz - NEX[0][1]) < 48 || hyp(px - NEX[1][0], pz - NEX[1][1]) < 48) bad = true;
-        for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + r + (type === 1 ? 10 : 3.5)) bad = true;
-        for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < r + (type === 1 ? 10 : 9)) bad = true;
-        for (const b of BUSHES) if (hyp(px - b[0], pz - b[1]) < b[2] + r + (type === 1 ? 4 : b[3] === 3 ? 9 : 3.5)) bad = true;
+        for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + r + (type === 1 ? 10 : 3.5) - rx) bad = true;
+        for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < r + (type === 1 ? 10 : 9) - rx) bad = true;
+        for (const rk of ROCKS) if (hyp(px - rk[0], pz - rk[1]) < rk[2] + r + 1.5) bad = true;
+        for (const b of BUSHES) if (hyp(px - b[0], pz - b[1]) < b[2] + r + (type === 1 ? 4 : b[3] === 3 ? 9 : 3.5) - rx * .5) bad = true;
       }
       for (let i = 0; i < 4 && !bad; i++) for (let j = i + 1; j < 4; j++) if (hyp(imgs[i][0] - imgs[j][0], imgs[i][1] - imgs[j][1]) < 14) bad = true;
       if (bad) continue; got++;
