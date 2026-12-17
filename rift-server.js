@@ -364,7 +364,7 @@ const CAMPS = (() => { const a = []; for (const [k, x, z] of CAMP_BASE) for (con
     const imgs = mk.map(f => f([x, z])); let bad = false;
     for (const [px, pz] of imgs) {
       if (hyp(px - NEX[0][0], pz - NEX[0][1]) < 48 || hyp(px - NEX[1][0], pz - NEX[1][1]) < 48) bad = true;
-      for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + r + 4) bad = true;
+      for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + r + 10) bad = true;   // v20: wider lane sides (the client draws a tree-lined verge about 15 wide beside each road)
       for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < r + 10) bad = true;
       for (const b of BUSHES) if (hyp(px - b[0], pz - b[1]) < b[2] + r + 4) bad = true;
     }
@@ -603,22 +603,27 @@ class Game {
   // Hero hits reveal BOTH ways: the unit that was hit is revealed to the attacker's team, and the attacker is revealed to the team that was hit.
   reveal(tgt, srcTeam, secs = REVEAL_SECS) { if (!tgt || tgt.team == null || tgt.team === srcTeam) return; if (!tgt.rev) tgt.rev = [0, 0]; tgt.rev[srcTeam] = Math.max(tgt.rev[srcTeam], this.t + secs); }
   inCover(b, x, z) { if (this.deadB.size && this.deadB.has(b)) return false; return (x - b[0]) ** 2 + (z - b[1]) ** 2 < b[2] * b[2]; }
-  seen(team, x, z, e) {
+  // v20 VISION: line of sight is now checked for EVERYTHING (champions, minions, jungle monsters, the Dragon / Drovalt objectives, projectiles, effects).
+  // Before, anything passed without a unit (e = undefined) skipped the wall test, so monsters and objectives could be seen through cliffs and nest walls.
+  // noCover = true: only the wall test (jungle monsters / objectives are not hidden by cover, but they ARE hidden behind rock, cliff and nest walls).
+  seen(team, x, z, e, noCover) {
     if (e && e.rev && e.rev[team] > this.t) return true;                      // revealed by a spell / attack that just connected
-    // 1) line of sight: cliff walls block it completely, so a unit standing behind a wall is hidden (only touching distance is exempt)
-    let ok = false; for (const s of this.vs[team]) { const d2 = (s[0] - x) ** 2 + (s[1] - z) ** 2; if (d2 < s[2] * s[2] && (!e || d2 < 2.25 || lineClear(s[0], s[1], x, z))) { ok = true; break; } }
-    // short grace: a unit that was visible a moment ago stays visible for 0.35 s when it only just slipped out of range / line of sight, so units don't flicker in and out at the edge of vision (cover still hides at once)
-    if (e) { if (ok) (e.vg || (e.vg = [0, 0]))[team] = this.t + .35; else if (e.vg && e.vg[team] > this.t) ok = true; }
+    // 1) line of sight: cliff walls and the stone arc behind the Dragon / Drovalt nests block it completely (only touching distance is exempt)
+    let ok = false; for (const s of this.vs[team]) { const d2 = (s[0] - x) ** 2 + (s[1] - z) ** 2; if (d2 < s[2] * s[2] && (d2 < 2.25 || lineClear(s[0], s[1], x, z))) { ok = true; break; } }
+    // short grace: a unit that was visible a moment ago stays visible for 0.2 s when it only just slipped out of range / line of sight, so units don't flicker in and out at the edge of vision (cover still hides at once)
+    if (e) { if (ok) (e.vg || (e.vg = [0, 0]))[team] = this.t + .2; else if (e.vg && e.vg[team] > this.t) ok = true; }
     if (!ok) return false;
     // 2) cover: anyone standing inside a bush / tree / grove is invisible to the enemy until a hit reveals them,
     //    unless an enemy unit stands in the very same cover (then both sides see each other)
-    if (e) for (const b of BUSHES) if (this.inCover(b, x, z)) {
+    if (e && !noCover) for (const b of BUSHES) if (this.inCover(b, x, z)) {
       if (!GROVE_SHARED_SIGHT) return false;
       for (const s of this.vs[team]) if (this.inCover(b, s[0], s[1])) return true;
       return false;
     }
     return true;
   }
+  // objective monsters (Dragon / Drovalt) can only be hit with a clear line to them: nobody can poke or steal them from behind the nest wall / cliff
+  wallBlocks(src, tgt) { return !!(src && tgt && tgt.cls === 'j' && (tgt.type === 'dragon' || tgt.type === 'drovalt') && hyp(src.x - tgt.x, src.z - tgt.z) > (tgt.rad || 3) + 1.2 && !lineClear(src.x, src.z, tgt.x, tgt.z)); }
   // 0 = in the open, 1 = hidden in cover, 2 = in cover but currently revealed to the enemy (for the HUD)
   hideState(h) { for (const b of BUSHES) if (this.inCover(b, h.x, h.z)) { if (h.rev && h.rev[1 - h.team] > this.t) return 2; for (const v of this.vs[1 - h.team]) if (GROVE_SHARED_SIGHT && this.inCover(b, v[0], v[1])) return 2; return 1; } return 0; }
   // ---------- destructible trees ----------
@@ -651,6 +656,7 @@ class Game {
     if (tgt.dead || tgt.alive === false || tgt.hp <= 0) return 0;
     if (tgt.inv > this.t) return 0;                                                                   // Divine Intervention: INVINCIBLE
     if (tgt.kind && !this.targetable(tgt)) return 0;
+    if (src && src.cls === 'h' && this.wallBlocks(src, tgt)) return 0;                              // v20: no damage / stealing through the nest wall or the river cliff
     if (src && src.cls === 'h' && tgt.cls) this.reveal(tgt, src.team);                       // the target is shown to the attacker
     if (src && src.cls === 'h' && src.fx && tgt.cls === 'h' && (src.fx.gw || src.fx.sbk) && !(tgt.woundImm > this.t)) {   // PURIFY blocks new wounds / shield break              // COUNTER items: wound healing / shields
       for (const [key, nm] of [['gw', 'gw'], ['sbk', 'sb']]) { const v = Math.min(WOUND_CAP, src.fx[key] || 0); if (v > 0) { const was = tgt[nm] && tgt[nm].until > this.t && tgt[nm].v >= v; tgt[nm] = { until: this.t + WOUND_DUR, v }; if (!was) this.sfx('wound', tgt.x, tgt.z, src.team, { id: tgt.id, w: nm }); } } }
@@ -1215,7 +1221,7 @@ class Game {
       const e = this.byId(h.chase); if (!e || e.dead || e.alive === false || e.hp <= 0 || (e.kind && !this.targetable(e)) || (e.team === h.team && e.team != null) || (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e))) { h.chase = 0; }
       else {
         const rng = this.atkRng(h) + (e.kind ? e.r : (e.rad || .8)), d = hyp(e.x - h.x, e.z - h.z); h.f = Math.atan2(e.z - h.z, e.x - h.x);
-        if (d <= rng) { h.path = []; if (h.atkT <= 0 && !(h.noAtk > t)) this.basicAttack(h, e); }
+        if (d <= rng && !this.wallBlocks(h, e)) { h.path = []; if (h.atkT <= 0 && !(h.noAtk > t)) this.basicAttack(h, e); }
         else { h.rc = 0; if (!h.path.length || t - (h.pathT || 0) > .4) { h.path = findPath(h.x, h.z, e.x, e.z); h.pathT = t; } this.follow(h, ms, dt); }
         return;
       }
@@ -1554,7 +1560,7 @@ class Game {
       const H = [], M = [], J = [], P = [];
       for (const h of this.heroes) if (h.team === team || (!h.dead && this.seen(team, h.x, h.z, h))) H.push(this.hv(h));
       for (const m of this.minions) if (m.team === team || this.seen(team, m.x, m.z, m)) M.push([m.id, m.kd, m.team, r1(m.x), r1(m.z), Math.round(m.hp), Math.round(m.maxhp), r1(m.f)]);
-      for (const m of this.mons) if (this.seen(team, m.x, m.z)) J.push([m.id, m.type, r1(m.x), r1(m.z), Math.round(m.hp), Math.round(m.maxhp), r1(m.f), m.tg ? 1 : 0]);
+      for (const m of this.mons) if (this.seen(team, m.x, m.z, m, true)) J.push([m.id, m.type, r1(m.x), r1(m.z), Math.round(m.hp), Math.round(m.maxhp), r1(m.f), m.tg ? 1 : 0]);
       for (const p of this.pj) if (!(p.wait > 0) && !p.beam && (p.team === team || this.seen(team, p.x, p.z))) P.push([p.id, p.c, p.i, r1(p.x), r1(p.z), r1(p.dx), r1(p.dz), p.team]);
       const TR = this.traps.filter(x => x.team === team).map(x => [x.id, r1(x.x), r1(x.z), x.r, this.t >= x.arm ? 1 : 0]);
       const BH = this.bhs.filter(x => x.team === team || this.seen(team, x.x, x.z)).map(x => [x.id, r1(x.x), r1(x.z), x.r, x.core, r1(Math.max(0, x.t0 + x.life - this.t)), x.team, r1(this.t - x.t0)]);
