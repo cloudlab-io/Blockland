@@ -301,7 +301,7 @@ const DV = { t: [10, 30, 60], windup: .8, speed: 62, reach: 430, buffDur: 60, bu
 // Units standing inside a tree/stone grove can only be seen by the enemy for a few seconds after a hero spell/attack connects (either way).
 // true = enemies that stand inside the SAME bush / tree / grove see each other (you are revealed if an enemy is in your cover).
 const GROVE_SHARED_SIGHT = true, REVEAL_SECS = 3;
-const BUSH_HALF = [[-55, -30, 5], [-92, 45, 6], [-30, 10, 4.5], [-14, -14, 4]];
+const BUSH_HALF = [];   // Dota map: no bushes
 
 // ---- static map build (shared by every room) ----
 const GN = 150, CS = 2, GO = 150, grid = new Uint8Array(GN * GN);
@@ -328,9 +328,11 @@ const riverGap = (x, z) => { const t0 = (x + z) / SQ2, i0 = Math.max(0, Math.flo
   for (let i = i0; i <= i1; i++) { const a = RCL[i], b = RCL[i + 1], vx = b[0] - a[0], vz = b[1] - a[1], l2 = vx * vx + vz * vz; let u = ((x - a[0]) * vx + (z - a[1]) * vz) / l2; u = u < 0 ? 0 : u > 1 ? 1 : u; const dx = x - a[0] - vx * u, dz = z - a[1] - vz * u, d = dx * dx + dz * dz; if (d < best) { best = d; bw = a[2] + (b[2] - a[2]) * u; } }
   RG_HW = bw; return Math.sqrt(best) - bw; };
 const ROCKS = [];
+// DOTA-STYLE MAP: no cliff-rock walls lining the lanes, no bushes, no stone groves, no reed / lily cover. The jungle is open ground with ISLES OF TREES (hiding groves) and the lanes between them.
+const LANE_ROCKS = false, PLAIN_COVER = false;
 (function buildMap() {
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * CS - GO + 1, z = j * CS - GO + 1; if (Math.abs(x) > 146 || Math.abs(z) > 146) grid[j * GN + i] = 1; }
-  for (const [ln, poly] of Object.entries(LANES)) {
+  for (const [ln, poly] of (LANE_ROCKS ? Object.entries(LANES) : [])) {
     const half = LANE_W / 2 + 2.4;
     for (let i = 0, k = 0; i < poly.length - 1; i++) {
       const [ax, az] = poly[i], [bx, bz] = poly[i + 1], L = hyp(bx - ax, bz - az), n = Math.max(1, Math.round(L / 6)), dx = (bx - ax) / L, dz = (bz - az) / L;
@@ -356,8 +358,8 @@ const CAMPS = (() => { const a = []; for (const [k, x, z] of CAMP_BASE) for (con
 // ---- hiding groves: dense trees / stone clusters in the jungle (type 1 = trees, 2 = stones). Units inside are hidden unless the enemy has an ally nearby/inside. ----
 (function buildGroves() {
   let a = 424242; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))], list = [];
-  for (let tries = 0, n = 0; tries < 6000 && n < 6; tries++) {
-    const x = (rn() * 2 - 1) * 135, z = (rn() * 2 - 1) * 135, r = 5.5 + rn() * 2.5, type = n % 3 === 2 ? 2 : 1;
+  for (let tries = 0, n = 0; tries < 20000 && n < 8; tries++) {   // 8 isles x 4 symmetries = 32 tree isles
+    const x = (rn() * 2 - 1) * 135, z = (rn() * 2 - 1) * 135, r = 6.5 + rn() * 3.5, type = 1;
     if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18 || blockedAt(x, z)) continue;
     const imgs = mk.map(f => f([x, z])); let bad = false;
     for (const [px, pz] of imgs) {
@@ -372,6 +374,7 @@ const CAMPS = (() => { const a = []; for (const [k, x, z] of CAMP_BASE) for (con
 })();
 // ---- river-bank stone hideouts: mirrored on both sides of the river and both halves of the map ----
 (function riverStones() {
+  if (!PLAIN_COVER) return;   // no stone / reed hideouts on the banks
   const mk = [p => p, neg], spots = [[50, -1, 6.2], [78, -1, 6.4], [113, 1, 6], [113, -1, 6], [19, 1, 5.5], [19, -1, 5.5], [139, 1, 3.6], [139, -1, 3.6], [165, 1, 3.4], [165, -1, 3.4], [23.5, 1, 2.4, 0], [23.5, -1, 2.4, 0], [136, 1, 2.2, 0], [136, -1, 2.2, 0]];   // [t, side, radius, type] type 2 = stone grove, 0 = reeds / bush
   for (const [t, side, r, ty = 2] of spots) {
     const d = dRiv(t), off = hwRiv(t) + r + 3.2, cx = (t + d) / SQ2 + side * off / SQ2, cz = (t - d) / SQ2 - side * off / SQ2, imgs = mk.map(f => f([cx, cz])); let bad = false;
@@ -405,6 +408,7 @@ function inNestWall(x, z) { for (const c of NESTS) { const [d, a] = nestPolar(c,
 // ---- cover INSIDE the river around both objectives (type 2 = stone cluster, type 4 = lily / reed patch). The river bed is walkable now, so these are real ambush spots.
 //   [t relative to the objective, offset across the river, radius, type]; built for the Dragon (t = +63.6) and point-mirrored for Drovalt.
 (function riverCover() {
+  if (!PLAIN_COVER) return;   // no lily / stone cover in the river
   const OBJ_T = 63.6, spots = [[-17, -2.2, 3.2, 2], [-8, 3.0, 3.6, 4], [0, 4.4, 2.8, 4], [7, -3.0, 3.6, 4], [16, 2.2, 3.2, 2], [-1, -4.2, 2.6, 2]];
   for (const [dt, off, r, ty] of spots) {
     const t = OBJ_T + dt, d = dRiv(t), cx = (t + d) / SQ2 + off / SQ2, cz = (t - d) / SQ2 - off / SQ2;
