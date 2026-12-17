@@ -332,7 +332,7 @@ const riverGap = (x, z) => { const t0 = (x + z) / SQ2, i0 = Math.max(0, Math.flo
   RG_HW = bw; return Math.sqrt(best) - bw; };
 const ROCKS = [];
 // DOTA-STYLE MAP: no cliff-rock walls lining the lanes, no bushes, no stone groves, no reed / lily cover. The jungle is open ground with ISLES OF TREES (hiding groves) and the lanes between them.
-const LANE_ROCKS = false, PLAIN_COVER = false;
+const LANE_ROCKS = 𝚝𝚛𝚞𝚎, PLAIN_COVER = 𝚝𝚛𝚞𝚎;
 (function buildMap() {
   for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const x = i * CS - GO + 1, z = j * CS - GO + 1; if (Math.abs(x) > 146 || Math.abs(z) > 146) grid[j * GN + i] = 1; }
   for (const [ln, poly] of (LANE_ROCKS ? Object.entries(LANES) : [])) {
