@@ -607,6 +607,7 @@ class Game {
     this.id = id; this.players = new Map(); this.born = Date.now(); this.idle = 0; this.reset();
   }
   reset() {
+    this.resv = new Map();   // sid -> saved hero (team slot, character, role, items, gold) of a human who disconnected / went AFK, so they can come back to the SAME hero
     this.t = 0; this.clk = this.clk || 0; this.phase = 'lobby'; this.pre = PRE; this.nid = 1; this.winner = -1; this.endT = 0; this.tk = 0;
     this.minions = []; this.mons = []; this.blds = []; this.pj = []; this.zn = []; this.q = []; this.traps = []; this.bhs = []; this.vorts = []; this.dots = []; this.jfx = []; this.jdots = []; this.jtrail = []; this.camps = []; this.spawnQ = [];
     this.wave = 0; this.nextWave = 20; this.kills = [0, 0]; this.drag = [0, 0]; this.dvBuff = [0, 0]; this.dvs = []; this.dws = []; this.firstBlood = false; this.msg = [[], []];
@@ -668,11 +669,23 @@ class Game {
     if (h.hp > h.maxhp) h.hp = h.maxhp; h.dirty = false;
   }
   addHuman(p, name, ch, role) {
+    // RECONNECT: a player who was dropped (AFK / lost connection) gets the very same hero back: same team, same slot, same character and role, same items and gold.
+    const rv = p.sid && this.resv.get(p.sid);
+    if (rv) {
+      this.resv.delete(p.sid); const h = rv.h;
+      if (h.bot && h.rsv === p.sid && !h.p) {
+        h.rsv = null; h.bot = false; h.p = p; p.hero = h; h.name = rv.name; h.ch = rv.ch; h.role = rv.role; h.lane = SLOT_LANE[h.slot]; h.items = rv.items.slice(); h.gold = rv.gold; h.dirty = true; this.calc(h);
+        h.hp = Math.min(h.hp, h.maxhp); h.mp = Math.min(h.mp, h.maxmp);
+        h.joinTip = { t: this.t + 2.5, s: 'Welcome back - you are on your own team again with your items.' };
+        return h;
+      }
+    }
     role = ROLE_OK[role] ? role : 'mage';
     if (role === 'jungle') ch = PH_CH; else if (ch === PH_CH) role = 'jungle';   // the Phoenix is jungle only, jungle is Phoenix only
     const cnt = [0, 0]; for (const h of this.heroes) if (h.p) cnt[h.team]++;
     let team = cnt[0] <= cnt[1] ? 0 : 1;
-    const botsOf = tm => this.heroes.filter(q => q.team === tm && q.bot).sort((a, b) => a.slot - b.slot);
+    if (!this.heroes.some(q => q.bot && !q.rsv)) { for (const q of this.heroes) q.rsv = null; this.resv.clear(); }   // every free slot is held for someone: release the holds rather than refuse a new player
+    const botsOf = tm => this.heroes.filter(q => q.team === tm && q.bot && !q.rsv).sort((a, b) => a.slot - b.slot);
     if (!botsOf(team).length) team = 1 - team;
     // take the bot slot whose role matches the pick (so the bots keep covering all the OTHER roles); otherwise any free bot slot
     const pool = botsOf(team);
@@ -683,7 +696,7 @@ class Game {
     h.joinTip = { t: this.t + 2.5, s: 'You play the ' + LANE_TIP[role] + '. Bots cover the other roles.' };
     return h;
   }
-  dropHuman(p) { const h = p.hero; if (!h) return; h.p = null; h.bot = true; h.role = SLOT_ROLE[h.slot]; if (h.ch === PH_CH) h.ch = 3; h.fd = null; h.egg = null; h.inv = 0; h.noAtk = 0; h.lane = SLOT_LANE[h.slot]; h.joinTip = null; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
+  dropHuman(p, keep) { const h = p.hero; if (!h) return; if (keep && p.sid && this.phase !== 'end') { h.rsv = p.sid; this.resv.set(p.sid, { h, name: h.name, ch: h.ch, role: h.role, items: (h.items || []).slice(), gold: h.gold }); } h.p = null; h.bot = true; h.role = SLOT_ROLE[h.slot]; if (h.ch === PH_CH) h.ch = 3; h.fd = null; h.egg = null; h.inv = 0; h.noAtk = 0; h.lane = SLOT_LANE[h.slot]; h.joinTip = null; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
   // ---------- vision ----------
   prepVision() {
     for (const t of [0, 1]) this.vs[t].length = 0;
@@ -1956,6 +1969,7 @@ Object.assign(Game.prototype, {
 // ============================================================ server
 const games = new Map(); let gid = 1, pid = 1;
 const assign = () => { for (const g of games.values()) if (g.phase !== 'end' && g.heroes.filter(h => h.p).length < MAXH) return g; const g = new Game(gid++); games.set(g.id, g); console.log('Created rift game', g.id); return g; };
+const findResv = sid => { if (!sid) return null; for (const g of games.values()) { const r = g.resv && g.resv.get(sid); if (r && r.h.bot && r.h.rsv === sid && g.phase !== 'end') return { g, r }; } return null; };
 const findSid = sid => { if (!sid) return null; for (const g of games.values()) for (const p of g.players.values()) if (p.sid === sid) return { g, p }; return null; };
 const server = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/plain' }); let pl = 0; for (const g of games.values()) pl += g.players.size; r.end('Rift Arena server running. Games: ' + games.size + ' players: ' + pl); });
 // Snapshots are repetitive JSON and compress ~4-6x. threshold skips tiny messages, level 1 keeps CPU low on free tiers.
@@ -1978,20 +1992,20 @@ wss.on('connection', (ws, req) => {
     if (p && p.ws !== ws) return;
     if (m.t === 'leave' && p) { clearTimeout(p.leaveT); try { game.dropHuman(p); } catch (e) {} p = null; try { ws.close(); } catch (e) {} return; }   // player went back Home
     if (m.t === 'j' && !p) {
-      game = assign(); p = { id: pid++, sid, ws, hero: null }; const name = String(m.n || 'Player').replace(/[<>&]/g, '').slice(0, 16) || 'Player';
+      game = (findResv(sid) || {}).g || assign(); p = { id: pid++, sid, ws, hero: null }; const name = String(m.n || 'Player').replace(/[<>&]/g, '').slice(0, 16) || 'Player';
       const h = game.addHuman(p, name, clamp(m.c | 0, 0, CH.length - 1), String(m.r || 'mage')); if (!h) { ws.send(JSON.stringify({ t: 'full' })); p = null; return; }
       p.lastIn = Date.now(); game.players.set(p.id, p); hello(false); game.sendScore(false); return;
     }
     if (p && p.hero) try { game.onMsg(p, m); } catch (e) { console.error('msg', e); }
   });
-  ws.on('close', () => { if (!p || p.ws !== ws) return; p.ws = null; p.leaveT = setTimeout(() => { if (game.players.get(p.id) === p) game.dropHuman(p); }, GRACE); });
+  ws.on('close', () => { if (!p || p.ws !== ws) return; p.ws = null; p.leaveT = setTimeout(() => { if (game.players.get(p.id) === p) game.dropHuman(p, true); }, GRACE); });
   ws.on('error', () => {});
 });
 setInterval(() => {
   const now = Date.now();
   for (const g of games.values()) for (const p of [...g.players.values()]) {
     if (now - (p.lastIn || now) > AFK_MS) {
-      const w = p.ws; clearTimeout(p.leaveT); try { g.dropHuman(p); } catch (e) { console.error('afk drop', e); }
+      const w = p.ws; clearTimeout(p.leaveT); try { g.dropHuman(p, true); } catch (e) { console.error('afk drop', e); }
       if (w) { try { w.send('{"t":"afk"}'); } catch {} p.ws = null; setTimeout(() => { try { w.terminate(); } catch {} }, 500); }
       console.log('Kicked AFK player', p.id);
     }
