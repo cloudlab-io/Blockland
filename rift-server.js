@@ -123,8 +123,8 @@ SPELLS.push(
 );
 // ============================================================ JUNGLE: ANCIENT FEATHER (the Phoenix) - 12 spells, 4 sets (indices 48..59)
 // Hybrid fighter: every spell deals half physical / half magic damage (split:1). Jungle role only; the Phoenix can only be played as the Jungler.
-// OBJECTIVES: the Jungler deals +50% damage to jungle monsters, the Dragon and Drovalt; every other role deals 28% less to them.
-const JG_OBJ = 1.5, OTHER_OBJ = .72, PH_CH = 5;
+// OBJECTIVES: the Jungler deals +160% damage to jungle camp monsters and +50% to the Dragon and Drovalt; every other role deals 28% less to them.
+const JG_OBJ = 1.5, JG_MON = 2.6, OTHER_OBJ = .72, PH_CH = 5;   // JG_MON: Phoenix damage vs ordinary jungle camp monsters (+160%); JG_OBJ: vs the Dragon / Drovalt (+50%)
 const JG_SETS = [{ n: 'Burst', col: '#ff7a1a' }, { n: 'Blessings', col: '#ffd24a' }, { n: 'Fire', col: '#ff4a3a' }, { n: 'Vision', col: '#c8a0ff' }];
 SPELLS.push(
   // ---- SET 1: BURST (orange) ----
@@ -149,7 +149,7 @@ const ROLES = [
   { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 1, sub: 'Marksman', d: 'Marksman. Weak early, deadly late: 12 spells that supercharge your basic attacks (Rapid Fire, Deadeye, Bloodlust, Piercing).' },
   { id: 'mage', n: 'Mage', ic: '🔮', ok: 1, sub: 'Spell damage', d: 'Burst and control with the 12 magic spells. PASSIVE: Arcane Reserve (+15% HP, bonus resists, faster mana regen) and Arcane Surge (each spell hit on a champion stacks +3% spell damage, max 5 for 5s, and refunds 2% mana).' },
   { id: 'front', n: 'Front', ic: '⚔️', ok: 1, sub: 'Fighter · Tank', d: 'Tanky bruiser. 12 spells in 4 sets (Cataclysm, Storm, Bastion, Warbringer): leaps, pulls, a hurricane, a shield cylinder and an orb form. All spell damage is half physical (AD) and half magic (AP), and most spells heal you. PASSIVE: Unbreakable Heal (spell hits on champions heal 1.5% of your max HP, up to 3 times per second) and item vamp / lifesteal is +50% stronger below 50% HP.' },
-  { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 1, sub: 'Jungler', d: 'Jungler: only the Ancient Feather (Phoenix) can play it. Hybrid AD / AP, +50% damage to jungle monsters, the Dragon and Drovalt (every other role deals 28% less to them). 12 spells in 4 sets: Burst, Blessings, Fire and Vision.' },
+  { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 1, sub: 'Jungler', d: 'Jungler: only the Ancient Feather (Phoenix) can play it. Hybrid AD / AP, +160% damage to jungle monsters and +50% to the Dragon and Drovalt (every other role deals 28% less to them). 12 spells in 4 sets: Burst, Blessings, Fire and Vision.' },
 ];
 const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1, jungle: 1 };
 // Front spell indices resolved by name (the old bot code used hard-coded numbers that had drifted: Orb Form, Hurricane and Seismic Slam were never cast)
@@ -387,7 +387,6 @@ const CAMPS = (() => { const a = []; for (const [k, x, z] of CAMP_BASE) for (con
     if (Math.abs(x - z) < 26 || Math.abs(x + z) < 18 || blockedAt(x, z)) continue;
     const imgs = mk.map(f => f([x, z])); let bad = false;
     for (const [px, pz] of imgs) {
-      if (riverGap(px, pz) < r + 7 || Math.abs(px) > 138 - r || Math.abs(pz) > 138 - r) bad = true;   // trees never stand in / on the river gorge
       if (hyp(px - NEX[0][0], pz - NEX[0][1]) < 48 || hyp(px - NEX[1][0], pz - NEX[1][1]) < 48) bad = true;
       for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + r + 10) bad = true;   // v20: wider lane sides (the client draws a tree-lined verge about 15 wide beside each road)
       for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < r + 10) bad = true;
@@ -492,7 +491,7 @@ const need = l => 200 + 90 * l;
     const imgs = mk.map(f => f([x, z])); let bad = false;
     for (let i = 0; i < 4 && !bad; i++) {
       const [px, pz] = imgs[i];
-      if (hyp(px - NEX[0][0], pz - NEX[0][1]) < 48 || hyp(px - NEX[1][0], pz - NEX[1][1]) < 48 || blockedAt(px, pz) || riverGap(px, pz) < r + 6) bad = true;
+      if (hyp(px - NEX[0][0], pz - NEX[0][1]) < 48 || hyp(px - NEX[1][0], pz - NEX[1][1]) < 48 || blockedAt(px, pz)) bad = true;
       for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + r + 3.5) bad = true;
       for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < r + 9) bad = true;
       for (const b of BUSHES) if (hyp(px - b[0], pz - b[1]) < b[2] + r + (b[3] === 3 ? 9 : 3.5)) bad = true;
@@ -529,41 +528,47 @@ const need = l => 200 + 90 * l;
     if (!done) console.log('extra camp NOT placed:', kind);
   }
 })();
-// ---- CAMP TREE CRESCENTS: every jungle camp sits inside a curved wall of trees. The convex side faces the lanes, the opening faces deep jungle (away from every lane),
-//   so nobody on a lane sees the camp. The trees are SOLID cells (grid = 1): they block walking, pathing and line of sight, so the server's visibility and the client's fog clip behind them.
-const ARCS = [], ARC_R = 9.6, ARC_HALF_OPEN = .72, ARC_TR = 1.9;
-(function buildCampArcs() {
-  const laneD = (x, z) => { let d = 1e9; for (const p of Object.values(LANES)) d = Math.min(d, distPoly(x, z, p)); return d; };
+// ---- NO TREES IN THE RIVER: any grove / single tree whose footprint touches the water or the cliff band is removed (with its 3 mirror images so both halves stay identical) ----
+(function noRiverTrees() {
+  const mk = [p => p, neg, ref2, p => neg(ref2(p))], drop = new Set();
+  for (const b of BUSHES) if ((b[3] === 1 || b[3] === 3) && riverGap(b[0], b[1]) < b[2] + 1.5)
+    for (const f of mk) { const q = f([b[0], b[1]]); for (const o of BUSHES) if (o[3] === b[3] && hyp(o[0] - q[0], o[1] - q[1]) < 1.6) drop.add(o); }
+  for (let i = BUSHES.length - 1; i >= 0; i--) if (drop.has(BUSHES[i])) BUSHES.splice(i, 1);
+  console.log('trees removed from the river zone:', drop.size);
+})();
+// ---- CAMP SCREENS: a short, gently curved arc of 3-4 small stones on the LANE side of each camp near a lane. Stones block movement AND line of sight (they live in ROCKS / grid), so a
+//      champion, minion or turret standing in the lane cannot see the monsters behind them, and anybody can duck behind the stones to hide. The other sides of the camp stay open. ----
+(function buildCampStones() {
+  const SR = 2.2, SCREEN = new Set(['blue', 'red', 'gromp', 'krugs', 'sprites', 'golems']), placed = [];
+  const nearLane = (px, pz) => { let best = 1e9, bp = null;
+    for (const poly of Object.values(LANES)) for (let i = 0; i < poly.length - 1; i++) {
+      const [ax, az] = poly[i], [bx, bz] = poly[i + 1], vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz, u = clamp(l2 ? ((px - ax) * vx + (pz - az) * vz) / l2 : 0, 0, 1), qx = ax + vx * u, qz = az + vz * u, d = hyp(px - qx, pz - qz);
+      if (d < best) { best = d; bp = [qx, qz]; } }
+    return [best, bp]; };
+  const okStone = (x, z, own) => {
+    if (Math.abs(x) > 138 || Math.abs(z) > 138 || blockedAt(x, z) || riverGap(x, z) < SR + 4) return false;      // never in / at the river
+    for (const n of NEX) if (hyp(x - n[0], z - n[1]) < 46) return false;
+    for (const poly of Object.values(LANES)) if (distPoly(x, z, poly) < LANE_W / 2 + SR + 1.5) return false;      // the road itself stays free
+    for (const c of CAMPS) if (c !== own && hyp(x - c[1], z - c[2]) < SR + 8) return false;
+    for (const b of BUSHES) if (hyp(x - b[0], z - b[1]) < b[2] + SR + 1) return false;                              // not on top of trees / groves
+    for (const q of placed) if (hyp(x - q[0], z - q[1]) < 3.6) return false;
+    return true; };
+  let arcs = 0;
   for (const c of CAMPS) {
-    if (c[0] === 'dragon' || c[0] === 'drovalt') continue;
-    const cx = c[1], cz = c[2]; let best = -1e9, bang = 0;
-    for (let k = 0; k < 24; k++) {                          // 24 candidate openings, 15 deg apart (symmetric under the map's mirrors)
-      const ang = k * Math.PI / 12; let sc = 0, bad = false;
-      for (const w of [-.35, 0, .35]) for (let t = 14; t <= 46; t += 4) {
-        const px = cx + Math.cos(ang + w) * t, pz = cz + Math.sin(ang + w) * t;
-        if (Math.abs(px) > 140 || Math.abs(pz) > 140) { sc -= 6; continue; }
-        if (t <= 22 && (riverGap(px, pz) < 4 || blockedAt(px, pz))) bad = true;
-        sc += Math.min(laneD(px, pz), 45) * (w === 0 ? 2 : 1) * (t < 30 ? 1.5 : 1);
-      }
-      if (bad) sc -= 5000;
-      if (sc > best) { best = sc; bang = ang; }
-    }
-    c.arcOpen = bang;
-    const a0 = bang + ARC_HALF_OPEN, span = 2 * Math.PI - 2 * ARC_HALF_OPEN, n = Math.ceil(span * ARC_R / 2.5);
-    for (let i = 0; i <= n; i++) for (const [rr, par] of [[ARC_R, 0], [ARC_R + 1.7, 1]]) {
-      if (par && i % 2) continue;
-      const a = a0 + span * (i + (par ? .5 : 0)) / n, x = r1(cx + Math.cos(a) * rr), z = r1(cz + Math.sin(a) * rr);
-      if (riverGap(x, z) < 4 || distPoly(x, z, LANES.top) < LANE_W / 2 + 1.2 || distPoly(x, z, LANES.mid) < LANE_W / 2 + 1.2 || distPoly(x, z, LANES.bot) < LANE_W / 2 + 1.2) continue;
-      if (Math.abs(x) > 142 || Math.abs(z) > 142 || hyp(x - NEX[0][0], z - NEX[0][1]) < 40 || hyp(x - NEX[1][0], z - NEX[1][1]) < 40) continue;
-      if (ARCS.some(q => hyp(q[0] - x, q[1] - z) < 1.8)) continue;
-      ARCS.push([x, z, r1(par ? 1.7 : 2.1), r1(a)]);
-      for (let j = cellOf(z - ARC_TR - 1); j <= cellOf(z + ARC_TR + 1); j++) for (let ii = cellOf(x - ARC_TR - 1); ii <= cellOf(x + ARC_TR + 1); ii++)
-        if (ii >= 0 && j >= 0 && ii < GN && j < GN && hyp(ii * CS - GO + 1 - x, j * CS - GO + 1 - z) < (par ? ARC_TR - .3 : ARC_TR) + .6 && !grid[j * GN + ii]) grid[j * GN + ii] = 1;
-    }
+    if (!SCREEN.has(c[0])) continue;
+    const [dl, lp] = nearLane(c[1], c[2]); if (dl - LANE_W / 2 > 40) continue;                                       // only camps a lane can actually see
+    const base = Math.atan2(lp[1] - c[2], lp[0] - c[1]);
+    let best = null;
+    for (const R of [10, 9, 8, 7.2]) {                                                                                 // keep the radius that gives the fullest arc (no hole in the middle)
+      const pts = [], half = c[0] === 'sprites' ? 2 : 1.5; for (let k = -half; k <= half; k++) { const a = base + k * .55, x = c[1] + Math.cos(a) * R, z = c[2] + Math.sin(a) * R; if (okStone(x, z, c)) pts.push([r1(x), r1(z)]); }
+      if (pts.length >= 3 && (!best || pts.length > best.length)) best = pts; }
+    if (!best) { console.log('camp screen skipped', c[0], c[1], c[2]); continue; }
+    for (const [x, z] of best) { ROCKS.push([x, z, SR]); placed.push([x, z]);
+      for (let j = cellOf(z - SR - 1); j <= cellOf(z + SR + 1); j++) for (let i = cellOf(x - SR - 1); i <= cellOf(x + SR + 1); i++)
+        if (i >= 0 && j >= 0 && i < GN && j < GN && hyp(i * CS - GO + 1 - x, j * CS - GO + 1 - z) < SR + .6) grid[j * GN + i] = 1; }
+    arcs++;
   }
-  // free the camp itself and its mouth if rounding closed a cell, then drop grove / single trees that overlap a crescent
-  for (let i = BUSHES.length - 1; i >= 0; i--) { const b = BUSHES[i]; if (ARCS.some(q => hyp(q[0] - b[0], q[1] - b[1]) < b[2] + 3.5)) BUSHES.splice(i, 1); }
-  console.log('camp tree crescents:', ARCS.length, 'trees');
+  console.log('camp screens:', arcs, 'arcs,', ROCKS.length, 'stones');
 })();
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
@@ -574,7 +579,7 @@ const TREE_REGROW = 20, TREE_IDX = [];
 // A tree only falls in a real fight: it needs TREE_HITS distinct spell hits (TREE_HITS_GROVE for a grove) inside TREE_WINDOW seconds, AND at least one hit from EACH team, so one side can never clear cover alone.
 const TREE_HITS = 3, TREE_HITS_GROVE = 4, TREE_WINDOW = 6;
 BUSHES.forEach((b, i) => { if (b[3] === 1 || b[3] === 3) TREE_IDX.push(i); });
-const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, arcs: ARCS, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
+const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
 const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG });
 
 class Game {
@@ -691,7 +696,7 @@ class Game {
     return true;
   }
   // objective monsters (Dragon / Drovalt) can only be hit with a clear line to them: nobody can poke or steal them from behind the nest wall / cliff
-  wallBlocks(src, tgt) { return !!(src && tgt && tgt.cls === 'j' && hyp(src.x - tgt.x, src.z - tgt.z) > (tgt.rad || 3) + 1.2 && !lineClear(src.x, src.z, tgt.x, tgt.z)); }
+  wallBlocks(src, tgt) { return !!(src && tgt && tgt.cls === 'j' && (tgt.type === 'dragon' || tgt.type === 'drovalt') && hyp(src.x - tgt.x, src.z - tgt.z) > (tgt.rad || 3) + 1.2 && !lineClear(src.x, src.z, tgt.x, tgt.z)); }
   // 0 = in the open, 1 = hidden in cover, 2 = in cover but currently revealed to the enemy (for the HUD)
   hideState(h) { for (const b of BUSHES) if (this.inCover(b, h.x, h.z)) { if (h.rev && h.rev[1 - h.team] > this.t) return 2; for (const v of this.vs[1 - h.team]) if (GROVE_SHARED_SIGHT && this.inCover(b, v[0], v[1])) return 2; return 1; } return 0; }
   // ---------- destructible trees ----------
@@ -737,7 +742,7 @@ class Game {
     if (ty === 'm' && tgt.melt && tgt.melt[1] > this.t) res *= 1 - tgt.melt[0];      // Inferno Brand: MELT
     if (tgt.kind === 'n' && this.blds.some(q => q.team === tgt.team && q.kind === 'i' && q.alive)) amt *= .65;   // nexus aegis: any standing inhibitor shields the nexus
     amt *= 100 / (100 + Math.max(0, res)); if (src && src.dmgMul) amt *= src.dmgMul;
-    if (tgt.cls === 'j' && src && src.cls === 'h') amt *= src.role === 'jungle' ? JG_OBJ : OTHER_OBJ;   // OBJECTIVES: the Jungler hits jungle monsters / Dragon / Drovalt harder, everybody else softer
+    if (tgt.cls === 'j' && src && src.cls === 'h') amt *= src.role === 'jungle' ? (tgt.type === 'dragon' || tgt.type === 'drovalt' ? JG_OBJ : JG_MON) : OTHER_OBJ;   // OBJECTIVES: the Jungler hits jungle monsters / Dragon / Drovalt harder, everybody else softer
     if (ty === 'm' && src && src.role === 'mage' && src.arc && src.arc.until > this.t) amt *= 1 + .03 * src.arc.n;   // Arcane Surge
     if (src && src.curse && src.curse.until > this.t) amt *= 1 - src.curse.v;                       // Weakening Curse: cursed units deal less damage
     if (tgt.cls === 'h' && this.domes.length && src && src.team != null && src.team !== tgt.team && src.x != null && (ty === 'p' || ty === 'm'))
