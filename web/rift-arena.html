@@ -345,7 +345,29 @@ const qs=new URLSearchParams(location.search);
 // ---------- state ----------
 let DEF=null,MAP=null,ws=null,me=null,myId=0,myTeam=0,myCh=0,nameMap={},selCh=0,inGame=false,phase='lobby',gT=0,retry=0,resumed=false;
 let ended=false,finalRo=null;   // ended = the match is over: no more game input, no auto reconnect
-const SID=(()=>{try{let s=sessionStorage.getItem('riftsid');if(!s){s=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)).replace(/[^\w-]/g,'').slice(0,32);sessionStorage.setItem('riftsid',s)}return s}catch(e){return Math.random().toString(36).slice(2)+'xxxxxxxx'}})();
+var CAMSGN=1;   // +1 = normal camera, -1 = RED team: the whole view is turned 180 degrees (camera, joystick, aim drag and minimap) so your base is at the bottom of the screen like blue's
+// Player id: ONE id per device (localStorage), so closing the game and coming back restores your hero. ONLY ONE TAB per device may be open: a second tab asks the first one (BroadcastChannel,
+// localStorage events as a fallback) and, if it is alive, shows "already open in another tab" with a "Play here instead" button; the old tab then shows "moved to another tab" and disconnects.
+const SID=(()=>{const rnd=()=>Math.random().toString(36).slice(2)+Date.now().toString(36)+'xxxxxxxx';
+  try{let s=localStorage.getItem('riftsid');if(!s){s=(crypto.randomUUID?crypto.randomUUID():rnd()).replace(/[^\w-]/g,'').slice(0,32);localStorage.setItem('riftsid',s)}return s}
+  catch(e){try{let s=sessionStorage.getItem('riftsid');if(!s){s=rnd().slice(0,32);sessionStorage.setItem('riftsid',s)}return s}catch(e2){return rnd().slice(0,32)}}})();
+(function oneTab(){
+  const me={id:Math.random().toString(36).slice(2),ts:Date.now(),claimed:false};let bc=null;
+  try{bc=new BroadcastChannel('rift-tab')}catch(e){}
+  const send=m=>{m.from=me.id;try{if(bc)bc.postMessage(m);else localStorage.setItem('rift-tab-msg',JSON.stringify(Object.assign({r:Math.random()},m)))}catch(e){}};
+  let box=null;
+  const overlay=(title,sub,btn,fn)=>{if(box)box.remove();box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#0b1020;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:16px system-ui,sans-serif;text-align:center;padding:24px';
+    const h1=document.createElement('div');h1.style.cssText='font-size:22px;font-weight:700';h1.textContent=title;const p=document.createElement('div');p.style.cssText='opacity:.75;max-width:420px';p.textContent=sub;const b=document.createElement('button');b.textContent=btn;b.style.cssText='font:inherit;font-weight:700;padding:12px 22px;border:0;border-radius:10px;background:#ffb347;color:#201000;cursor:pointer';b.onclick=fn;box.append(h1,p,b);(document.body||document.documentElement).appendChild(box)};
+  const claim=()=>{me.claimed=true;if(box){box.remove();box=null}send({t:'take',ts:me.ts})};
+  const onMsg=m=>{if(!m||m.from===me.id)return;
+    if(m.t==='ping'){if(me.claimed||me.ts<m.ts)send({t:'here',to:m.from})}                     // I was here first: tell the new tab
+    else if(m.t==='here'&&m.to===me.id&&!me.claimed){wait=false;overlay('Rift Arena is already open in another tab','Only one tab per device can play. Close the other tab, or play in this one instead.','Play here instead',claim)}
+    else if(m.t==='take'&&me.claimed){me.claimed=false;try{ended=true;ws.onclose=null;ws.close()}catch(e){}          // another tab took over: stop this one
+      overlay('The game moved to another tab','You opened Rift Arena in a different tab, so this one stopped.','Use this tab again',()=>location.reload())}};
+  let wait=true;
+  if(bc)bc.onmessage=e=>onMsg(e.data);else addEventListener('storage',e=>{if(e.key==='rift-tab-msg'&&e.newValue){try{onMsg(JSON.parse(e.newValue))}catch(x){}}});
+  send({t:'ping',ts:me.ts});setTimeout(()=>{if(wait&&!box)me.claimed=true},450);                  // nobody answered: this is the only tab
+})();
 const ent={h:{},m:{},j:{},p:{},b:{},z:{},tr:{},bh:{},dm:{}};
 let snapT=0,kl=[0,0],ro=null,myRole='mage',SB=0;   // SB = first spell index of my role's spell book (Mage 0, Support 12)
 // ---------- audio ----------
@@ -412,7 +434,7 @@ function onNet(m){
     case 'defs':DEF=m;showDesc();break;
     case 'full':$('mstat').textContent='Server full.';break;
     case 'pg':pingMs=Math.round(performance.now()-m.c);break;
-    case 'hi':try{BL.clearAll()}catch(e){}lastHi=performance.now();myId=m.id;myTeam=m.team;myCh=m.ch;myRole=m.rl||'mage';SB=({support:12,late:24,front:36,jungle:48})[myRole]||0;MAP=m.map;window.__TD=m.td||[];buildWorld(m.blds);startGame();resumed=true;break;
+    case 'hi':try{BL.clearAll()}catch(e){}lastHi=performance.now();myId=m.id;myTeam=m.team;CAMSGN=m.team===1?-1:1;myCh=m.ch;myRole=m.rl||'mage';SB=({support:12,late:24,front:36,jungle:48})[myRole]||0;MAP=m.map;window.__TD=m.td||[];buildWorld(m.blds);startGame();resumed=true;break;
     case 's':onSnap(m);break;
     case 'ro':ro=m;if($('score').style.display==='flex')renderScore();if(m.final)onFinal(m);break;
     case 'ev':if(m.k==='gold'){floatTxt(m.x,m.z,'+'+m.v+'g','#ffd24a',16);tone(900,.08,'sine',.05,1300)}else if(m.k==='msg')hint(m.s);break;
@@ -1092,7 +1114,7 @@ function startAim(i,src,tid,cx,cy){
 function aimTarget(){
   if(!aim)return null;const[px,pz]=myPos(),s=aim.def;let dx,dz,mag=1;
   if(aim.src==='mouse'){const w=mouseWorld(mouseXY[0],mouseXY[1]);if(!w)return null;dx=w[0]-px;dz=w[1]-pz;const L=hyp(dx,dz)||1;mag=L;dx/=L;dz/=L}
-  else{const ax=aim.cx-aim.sx,ay=aim.cy-aim.sy,L=hyp(ax,ay);if(L<14){aim.auto=1;const t=autoTarget(s);if(t){dx=t[0]-px;dz=t[1]-pz;const LL=hyp(dx,dz)||1;mag=LL;dx/=LL;dz/=LL}else{const e=ent.h[myId];dx=Math.cos(e?e.f:0);dz=Math.sin(e?e.f:0);mag=(s.rng||s.dist||8)*.6}}else{aim.auto=0;dx=ax/L;dz=ay/L;mag=Math.min(1,L/90)*(s.rng||s.dist||8)}}
+  else{const ax=aim.cx-aim.sx,ay=aim.cy-aim.sy,L=hyp(ax,ay);if(L<14){aim.auto=1;const t=autoTarget(s);if(t){dx=t[0]-px;dz=t[1]-pz;const LL=hyp(dx,dz)||1;mag=LL;dx/=LL;dz/=LL}else{const e=ent.h[myId];dx=Math.cos(e?e.f:0);dz=Math.sin(e?e.f:0);mag=(s.rng||s.dist||8)*.6}}else{aim.auto=0;dx=ax/L*CAMSGN;dz=ay/L*CAMSGN;mag=Math.min(1,L/90)*(s.rng||s.dist||8)}}
   const rg=s.rng||s.dist||s.r||8;mag=Math.min(mag,rg);
   return{dx,dz,px,pz,x:px+dx*mag,z:pz+dz*mag,mag}
 }
@@ -1269,7 +1291,7 @@ function onFinal(m){finalRo=m;if(fin.on)return;if(fin.done){showOver(m);return}
   setTimeout(()=>{if(!fin.on&&!fin.done)showOver(m)},1500)}   // joined / resumed into a match that was already over: straight to the stats
 function goHome(){
   ended=true;try{if(ws&&ws.readyState===1)ws.send(JSON.stringify({t:'leave'}))}catch(e){}
-  try{sessionStorage.removeItem('riftsid')}catch(e){}
+  try{sessionStorage.removeItem('riftsid');localStorage.removeItem('riftsid')}catch(e){}
   try{ws.onclose=null}catch(e){}
   setTimeout(()=>{try{ws.close()}catch(e){}location.reload()},250)   // reload = clean Home / picker screen, nothing restarts on its own
 }
@@ -1297,7 +1319,7 @@ function drawFogAndMap(){
     c.closePath();c.clip();c.drawImage(fogSpr(),x-r,y-r,r*2,r*2);c.restore()}
   fogTex.needsUpdate=true;
   // minimap
-  const W=260,k=W/300,X=x=>(x+150)*k;mmx.setTransform(2,0,0,2,0,0);mmx.clearRect(0,0,W,W);if(window.T2MM2){mmx.drawImage(T2MM2,0,0,W,W)}else if(window.T2MM){mmx.drawImage(T2MM,0,0,W,W)}else{mmx.fillStyle='#17361f';mmx.fillRect(0,0,W,W);mmx.strokeStyle='#2a78b8';mmx.lineWidth=14*k;mmx.beginPath();mmx.moveTo(X(-150),X(-150));mmx.lineTo(X(150),X(150));mmx.stroke()}
+  const W=260,k=W/300,X=x=>(x+150)*k;mmx.setTransform(2,0,0,2,0,0);mmx.clearRect(0,0,W,W);if(CAMSGN<0){mmx.translate(W,W);mmx.rotate(Math.PI)}if(window.T2MM2){mmx.drawImage(T2MM2,0,0,W,W)}else if(window.T2MM){mmx.drawImage(T2MM,0,0,W,W)}else{mmx.fillStyle='#17361f';mmx.fillRect(0,0,W,W);mmx.strokeStyle='#2a78b8';mmx.lineWidth=14*k;mmx.beginPath();mmx.moveTo(X(-150),X(-150));mmx.lineTo(X(150),X(150));mmx.stroke()}
   mmx.strokeStyle='#a38d5c';mmx.lineWidth=7*k;mmx.lineJoin='round';for(const n in (window.T2MM2?{}:MAP.lanes)){mmx.beginPath();MAP.lanes[n].forEach((p,i)=>i?mmx.lineTo(X(p[0]),X(p[1])):mmx.moveTo(X(p[0]),X(p[1])));mmx.stroke()}
   mmx.fillStyle='#2f8a3a';for(const b of (window.T2MM2?[]:MAP.bushes)){mmx.beginPath();mmx.arc(X(b[0]),X(b[1]),b[2]*k*.8,0,6.3);mmx.fill()}
   mmx.fillStyle='#555a60';for(const r of (window.T2MM2?[]:MAP.rocks)){mmx.fillRect(X(r[0])-1,X(r[1])-1,2,2)}
@@ -1337,7 +1359,7 @@ function loop(now){
   if(fin.on)finTick(dt);
   const ce=ent.h[myId];if(ce&&ce.x!==null&&!camFree){camX=lerp(camX,ce.x,1-Math.exp(-14*dt));camZ=lerp(camZ,ce.z,1-Math.exp(-14*dt))}
   shk*=Math.pow(.02,dt);const sx=(Math.random()-.5)*shk,sz=(Math.random()-.5)*shk;
-  cam.position.set(camX+sx,(MOB?34:36)-fin.dh,camZ+21+sz);cam.lookAt(camX+sx,0,camZ-2+sz);
+  cam.position.set(camX+sx,(MOB?34:36)-fin.dh,camZ-2+sz+23*CAMSGN);cam.lookAt(camX+sx,0,camZ-2+sz);
   // bar billboards in world space
   for(const kind of['h','m','j']){for(const id in ent[kind]){const e=ent[kind][id];const bar=e.g.userData.bar;if(bar&&!e.hidden){bar.quaternion.copy(e.g.quaternion).invert().multiply(cam.quaternion)}}}
   for(const f of ANIM)f(t0);
@@ -2390,7 +2412,7 @@ function perfAdapt(){const now=performance.now();perfGov(now);if(!T2.pt){T2.pt=n
 function entLift(){if(typeof T2==='undefined'||!T2.ok)return;perfAdapt();
   const nowL=performance.now(),dtL=Math.min(.1,Math.max(.001,(nowL-(T2.lt||nowL))/1000));T2.lt=nowL;const kg=1-Math.exp(-14*dtL);   // frame-rate independent smoothing of the ground height under every unit
   if(window.__LW){const fr=(T2.lfr=(T2.lfr||0)+1);for(const w of window.__LW){const u=w.userData;if(!u.o)continue;/* hook new effects on their first frames (children are often added right after the effect), then only re-check every 16th frame instead of walking every tree every frame */if(u.hk===undefined||u.hk<3){u.hk=(u.hk||0)+1;lfHook(w)}else if(((fr+u.sid)&15)===0)lfHook(w);w.position.y=0}}for(const k of['h','m','j','p']){const o=ent[k];if(!o)continue;for(const id in o){const e=o[id];if(e&&e.g&&typeof e.x==='number'&&typeof e.z==='number'){const gt=GY(e.x,e.z);e.gy=(k==='p'||e.gy===undefined||Math.abs(gt-e.gy)>7)?gt:e.gy+(gt-e.gy)*kg;e.g.position.y+=e.gy}}}
-  const cy=Math.max(HF(camX,camZ)*.8,-.5);T2.camY=(T2.camY===undefined?cy:T2.camY+(cy-T2.camY)*(1-Math.exp(-3.2*dtL)));cam.position.y+=T2.camY;cam.lookAt(cam.position.x,T2.camY,cam.position.z-23);if(window.__camHook)window.__camHook(cam);if(window.__dbgcam)window.__dbgcam(cam)}
+  const cy=Math.max(HF(camX,camZ)*.8,-.5);T2.camY=(T2.camY===undefined?cy:T2.camY+(cy-T2.camY)*(1-Math.exp(-3.2*dtL)));cam.position.y+=T2.camY;cam.lookAt(cam.position.x,T2.camY,cam.position.z-23*CAMSGN);if(window.__camHook)window.__camHook(cam);if(window.__dbgcam)window.__dbgcam(cam)}
 function heroAnim(dt){entLift();monAnim(dt);for(const id in ent.h){const e=ent.h[id];if(e.x===null||e.hidden)continue;const H=e.g.userData.hr;if(!H)continue;
   const mv=e.mv||0,rc=!!(e.fl&2)&&!e.dead;
   if(rc&&!H.rc){H.rc=1;H.rcT=0;H.rcX=e.x;H.rcZ=e.z;H.castT=0;RCFX.fire({bt:9})}
@@ -2650,7 +2672,7 @@ const endPan=e=>{if(!panT)return;for(const t of e.changedTouches)if(panT&&t.iden
 cv.addEventListener('touchend',endPan);cv.addEventListener('touchcancel',endPan);
 // minimap: click/drag jumps the camera; right-click sends your hero there
 (function(){const mm=$('mmc');let down=false;
-  const pt=e=>{const r=mm.getBoundingClientRect();return[clamp(((e.clientX-r.left)/r.width)*300-150,-140,140),clamp(((e.clientY-r.top)/r.height)*300-150,-140,140)]};
+  const pt=e=>{const r=mm.getBoundingClientRect();return[clamp(CAMSGN*(((e.clientX-r.left)/r.width)*300-150),-140,140),clamp(CAMSGN*(((e.clientY-r.top)/r.height)*300-150),-140,140)]};
   const jump=e=>{const[x,z]=pt(e);camX=x;camZ=z;if(!camFree){camFree=true;updCamBtn()}};
   mm.addEventListener('contextmenu',e=>e.preventDefault());
   mm.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.button===2){const[x,z]=pt(e);send({t:'mv',x,z});return}down=true;try{mm.setPointerCapture(e.pointerId)}catch(x){}jump(e)});
@@ -2658,6 +2680,8 @@ cv.addEventListener('touchend',endPan);cv.addEventListener('touchcancel',endPan)
   const up=()=>{down=false};mm.addEventListener('pointerup',up);mm.addEventListener('pointercancel',up)})();
 // moving with the joystick / WASD snaps the camera back to your hero
 (function(){const prev=send;send=function(o){if(o&&o.t==='dir'&&(Math.abs(o.x)>.1||Math.abs(o.z)>.1)&&camFree)recenter();return prev(o)}})();
+// RED team: the view is turned 180 degrees, so the joystick / WASD (screen directions) must be turned too before they become world directions
+(function(){const prev=send;send=function(o){if(o&&o.t==='dir'&&CAMSGN<0)o=Object.assign({},o,{x:-o.x,z:-o.z});return prev(o)}})();
 
 const __bwZ=buildWorld;buildWorld=function(b){__bwZ(b);try{terrain2()}catch(e){console.error('terrain2',e)}};
 // ===================== v21: ancient lane banners, river shore waves, wide tree-lined lane sides =====================
@@ -7052,9 +7076,9 @@ window.__camHook=function(cam){
   const k=1-Math.exp(-9*dt);
   CS.p+=(SET.pitch-CS.p)*k;CS.d+=(SET.dist-CS.d)*k;CS.f+=(SET.fov-CS.f)*k;
   const low=clampN((30-CS.p)/18,0,1);CS.low=low;
-  const ph=CS.p*Math.PI/180,R=CS.d,tx=cam.position.x,tz=cam.position.z-23,gy=(typeof T2!=='undefined'&&T2.camY)||0;
+  const ph=CS.p*Math.PI/180,R=CS.d,tx=cam.position.x,tz=cam.position.z-23*CAMSGN,gy=(typeof T2!=='undefined'&&T2.camY)||0;
   const ty=gy+low*1.9;
-  let px=tx,py=ty+R*Math.sin(ph),pz=tz+R*Math.cos(ph);
+  let px=tx,py=ty+R*Math.sin(ph),pz=tz+R*Math.cos(ph)*CAMSGN;
   try{if(typeof HF==='function'){const g=HF(px,pz);if(py<g+1.6)py=g+1.6}}catch(e){}
   cam.position.set(px,py,pz);cam.lookAt(tx,ty,tz);
   const base=innerWidth/innerHeight<1.2?52:(typeof MOB!=='undefined'&&MOB)?42:38,fv=base*CS.f/100;
@@ -7738,12 +7762,16 @@ function instance(k,ghost,col){const F=formData(k),bs=F.bones.map(b=>{const o=ne
  for(const nm of['Idle','Walk','Fly','Cast','CastBig']){const clip=new THREE.AnimationClip(nm,F.clip.dur,F.clip.tracks.map(tr=>tr.p==='q'?new THREE.QuaternionKeyframeTrack(bs[tr.b].name+'.quaternion',F.clip.T,tr.v):new THREE.VectorKeyframeTrack(bs[tr.b].name+'.position',F.clip.T,tr.v)));act[nm]=mixer.clipAction(clip)}
  act.Idle.timeScale=.55;act.Walk.timeScale=1;act.Fly.timeScale=1.8;act.Cast.timeScale=2.4;act.CastBig.timeScale=2.8;
  const holder=new THREE.Group();holder.rotation.y=-Math.PI/2;holder.add(root);
- return{holder,root,mixer,act,mats,meshes,k}}
+ return{holder,root,mixer,act,mats,meshes,k,bs}}
 const SC={bird:.0068,fire:.0080};
 // ---------------- hero (Phoenix) object ----------------
 function makeHero(ch,team){const w=new THREE.Group(),H={ch,lift:0,spin:0,rcT:0,cur:'',castT:0,form:-1,ph:1};
  H.mesh=new THREE.Group();w.add(H.mesh);H.inner=new THREE.Group();H.mesh.add(H.inner);
- H.F=[instance('bird'),instance('fire')];H.F.forEach((f,i)=>{f.holder.scale.setScalar(SC[i?'fire':'bird']);f.holder.visible=false;H.inner.add(f.holder)});
+ H.F=[instance('bird'),instance('fire')];H.fold=0;
+  // fold the wings AFTER every animation update (the mixer rewrites the bones each frame): rotate both wing roots inward, scaled by H.fold (0 = open, 1 = tucked)
+  const WQ=new THREE.Quaternion(),WA=[[new THREE.Vector3(0,1,0),1,1],[new THREE.Vector3(0,0,1),-1,1]];   // [axis, left sign, right sign] per form: bird / fire
+  H.F.forEach((f,i)=>{const u=f.mixer.update.bind(f.mixer),A=WA[i];f.mixer.update=function(dt){u(dt);if(H.fold>.01){const ang=H.fold*1.05;WQ.setFromAxisAngle(A[0],ang*A[1]);f.bs[71].quaternion.multiply(WQ);WQ.setFromAxisAngle(A[0],ang*(i?-A[1]:A[2]));f.bs[80].quaternion.multiply(WQ)}}});
+  H.F.forEach((f,i)=>{f.holder.scale.setScalar(SC[i?'fire':'bird']);f.holder.visible=false;H.inner.add(f.holder)});
  H.inner.position.y=1.25;
  const egg=new THREE.Group();egg.visible=false;const e1=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),new THREE.MeshBasicMaterial({color:0xffe08a}));e1.scale.set(1.05,1.4,1.05);const e2=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));e2.scale.set(1.35,1.75,1.35);
  for(let i=0;i<7;i++){const s=new THREE.Mesh(new THREE.TorusGeometry(.78,.03,6,24),new THREE.MeshBasicMaterial({color:0xc4500a}));s.position.y=-1+i*.33;const q=Math.sqrt(Math.max(.05,1-Math.pow((s.position.y)/1.4,2)));s.scale.setScalar(q);s.rotation.x=Math.PI/2;egg.add(s)}
@@ -7816,9 +7844,8 @@ function heroUpd(dt){const t=nowS();for(const id in ent.h){const e=ent.h[id];if(
   const fl=e.fl|0,egg=!!(fl&131072)&&!e.dead,fd=!!(fl&65536)&&!e.dead,flock=!!(fl&262144),form=e.lv>=10?1:0,mv=e.mv||0;
   if(H.form!==form){X.setForm(H,form);if(H.evo&&form===1){H.evo=0;const x=e.x,z=e.z;DEC.acq;const d=DEC.acq(T().ring,0xff8a20);anim(1.2,p=>DEC.set(d,x,z,4+p*22,4+p*22,0,1-p),()=>DEC.rel(d));SPK.burst(x,gy(x,z)+2,z,90,12,1.3,1.1,X.GOLD[0],X.FIRE[1],.9,-2);floatTxt(x,z,'🔥 INFERNO FORM','#ffb050',20,5);tone(220,.7,'sawtooth',.08,880);shake(.4)}}
   const hov=1.25+Math.sin(t*2.2+ +id)*.16+(flock?.9:0);H.inner.position.y+=(hov-H.inner.position.y)*Math.min(1,dt*6);H.inner.rotation.x+=((flock?.32:Math.min(.2,mv*.02))-H.inner.rotation.x)*Math.min(1,dt*6);
-  // Flock: ONE gentle sway when it starts (about 35 degrees out and back, eased) - no full spin
-  if(flock&&!H.flk&&!egg&&!e.dead)H.spT=0;H.flk=flock;
-  if(H.spT!=null&&H.spT<1.6){H.spT+=dt;const u=Math.min(1,H.spT/1.6);H.inner.rotation.y=Math.sin(u*Math.PI)*.6*(1-.25*u);if(u>=1){H.inner.rotation.y=0;H.spT=null}}
+  // wings tuck in while moving fast / under Flock for a smooth, streamlined flight (no spin at all)
+  H.fold+=(((flock||mv>9)&&!egg&&!e.dead?1:0)-H.fold)*Math.min(1,dt*5);
   H.inner.visible=!egg;H.egg.visible=egg;if(egg){const p=1+.04*Math.sin(t*7);H.egg.scale.setScalar(p);H.e2.material.opacity=.4+.2*Math.sin(t*5);if(Math.random()<dt*50*Q())SPK.emit(e.x+rnd(-1,1),gy(e.x,e.z)+rnd(.3,2.6),e.z+rnd(-1,1),rnd(-.4,.4),rnd(.8,2.2),rnd(-.4,.4),.9,.6,0,X.GOLD[0],X.EMB[1],1,-.6)}
   // fire trail while flying (heavier in Inferno form and during Flock)
   if(!egg&&!e.dead){const rate=(form?(mv>2?80:30):(mv>2?34:0))*(flock?2.6:1)*Q();H.acc=(H.acc||0)+rate*dt;const f=e.f,fx=Math.cos(f),fz=Math.sin(f),lx=-fz,lz=fx,S=form?1.15:1,by=gy(e.x,e.z)+H.inner.position.y+.7;
