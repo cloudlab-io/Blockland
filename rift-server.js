@@ -124,7 +124,7 @@ SPELLS.push(
 // ============================================================ JUNGLE: ANCIENT FEATHER (the Phoenix) - 12 spells, 4 sets (indices 48..59)
 // Hybrid fighter: every spell deals half physical / half magic damage (split:1). Jungle role only; the Phoenix can only be played as the Jungler.
 // OBJECTIVES: the Jungler deals +160% damage to jungle camp monsters and +50% to the Dragon and Drovalt; every other role deals 28% less to them.
-const JG_OBJ = 1.5, JG_MON = 2.6, OTHER_OBJ = .72, PH_CH = 5;   // JG_MON: Phoenix damage vs ordinary jungle camp monsters (+160%); JG_OBJ: vs the Dragon / Drovalt (+50%)
+const JG_LS = .25, JG_OBJ = 1.5, JG_MON = 2.6, OTHER_OBJ = .72, PH_CH = 5;   // JG_MON: Phoenix damage vs ordinary jungle camp monsters (+160%); JG_OBJ: vs the Dragon / Drovalt (+50%)
 const JG_SETS = [{ n: 'Burst', col: '#ff7a1a' }, { n: 'Blessings', col: '#ffd24a' }, { n: 'Fire', col: '#ff4a3a' }, { n: 'Vision', col: '#c8a0ff' }];
 SPELLS.push(
   // ---- SET 1: BURST (orange) ----
@@ -149,7 +149,7 @@ const ROLES = [
   { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 1, sub: 'Marksman', d: 'Marksman. Weak early, deadly late: 12 spells that supercharge your basic attacks (Rapid Fire, Deadeye, Bloodlust, Piercing).' },
   { id: 'mage', n: 'Mage', ic: '🔮', ok: 1, sub: 'Spell damage', d: 'Burst and control with the 12 magic spells. PASSIVE: Arcane Reserve (+15% HP, bonus resists, faster mana regen) and Arcane Surge (each spell hit on a champion stacks +3% spell damage, max 5 for 5s, and refunds 2% mana).' },
   { id: 'front', n: 'Front', ic: '⚔️', ok: 1, sub: 'Fighter · Tank', d: 'Tanky bruiser. 12 spells in 4 sets (Cataclysm, Storm, Bastion, Warbringer): leaps, pulls, a hurricane, a shield cylinder and an orb form. All spell damage is half physical (AD) and half magic (AP), and most spells heal you. PASSIVE: Unbreakable Heal (spell hits on champions heal 1.5% of your max HP, up to 3 times per second) and item vamp / lifesteal is +50% stronger below 50% HP.' },
-  { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 1, sub: 'Jungler', d: 'Jungler: only the Ancient Feather (Phoenix) can play it. Hybrid AD / AP, +160% damage to jungle monsters and +50% to the Dragon and Drovalt (every other role deals 28% less to them). 12 spells in 4 sets: Burst, Blessings, Fire and Vision.' },
+  { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 1, sub: 'Jungler', d: 'Jungler: only the Ancient Feather (Phoenix) can play it. Hybrid AD / AP, +160% damage to jungle monsters and 25% lifesteal from them, +50% damage to the Dragon and Drovalt (every other role deals 28% less to them). 12 spells in 4 sets: Burst, Blessings, Fire and Vision.' },
 ];
 const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1, jungle: 1 };
 // Front spell indices resolved by name (the old bot code used hard-coded numbers that had drifted: Orb Form, Hurricane and Seismic Slam were never cast)
@@ -742,7 +742,8 @@ class Game {
     if (ty === 'm' && tgt.melt && tgt.melt[1] > this.t) res *= 1 - tgt.melt[0];      // Inferno Brand: MELT
     if (tgt.kind === 'n' && this.blds.some(q => q.team === tgt.team && q.kind === 'i' && q.alive)) amt *= .65;   // nexus aegis: any standing inhibitor shields the nexus
     amt *= 100 / (100 + Math.max(0, res)); if (src && src.dmgMul) amt *= src.dmgMul;
-    if (tgt.cls === 'j' && src && src.cls === 'h') amt *= src.role === 'jungle' ? (tgt.type === 'dragon' || tgt.type === 'drovalt' ? JG_OBJ : JG_MON) : OTHER_OBJ;   // OBJECTIVES: the Jungler hits jungle monsters / Dragon / Drovalt harder, everybody else softer
+    if (tgt.cls === 'j' && src && src.cls === 'h') amt *= src.role === 'jungle' ? (tgt.type === 'dragon' || tgt.type === 'drovalt' ? JG_OBJ : JG_MON) : OTHER_OBJ;
+    if (tgt.cls === 'j' && src && src.cls === 'h' && src.role === 'jungle' && tgt.type !== 'dragon' && tgt.type !== 'drovalt' && amt > 0 && tgt.hp > 0) this.heal(src, Math.min(amt, tgt.hp) * JG_LS);   // PHOENIX LIFESTEAL: 25% of all damage (attacks, spells, burns) dealt to jungle camp monsters heals the Phoenix   // OBJECTIVES: the Jungler hits jungle monsters / Dragon / Drovalt harder, everybody else softer
     if (ty === 'm' && src && src.role === 'mage' && src.arc && src.arc.until > this.t) amt *= 1 + .03 * src.arc.n;   // Arcane Surge
     if (src && src.curse && src.curse.until > this.t) amt *= 1 - src.curse.v;                       // Weakening Curse: cursed units deal less damage
     if (tgt.cls === 'h' && this.domes.length && src && src.team != null && src.team !== tgt.team && src.x != null && (ty === 'p' || ty === 'm'))
