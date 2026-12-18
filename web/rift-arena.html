@@ -7722,6 +7722,11 @@ function formData(k){if(FORMS[k])return FORMS[k];const d=PH_DATA[k],F={bones:d.b
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setAttribute('skinIndex',new THREE.BufferAttribute(j,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(w,4));g.setIndex(new THREE.BufferAttribute(idx,1));g.computeVertexNormals();
   const t=new THREE.Texture();t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;const im=new Image();im.onload=()=>{t.image=im;t.needsUpdate=true};im.src='data:image/png;base64,'+m.tex;F.meshes.push({g,t})}
  const c=d.clips.fly,T=new Float32Array(c.n);for(let i=0;i<c.n;i++)T[i]=i/c.fps;F.clip={dur:c.dur,T,tracks:c.tracks.map(tr=>({b:tr.b,p:tr.path,v:new Float32Array(B(tr.v))}))};
+ // FIRE Phoenix: the first 48 frames of its baked clip are a body-tumbling flourish (the root turns ~170 deg, the whole body somersaults) that replayed on every loop = it kept spinning while flying.
+ // Keep only the calm flying frames and play them forward then backward (ping-pong) so the loop has no jump. The only spin left is the smooth Flock spin.
+ if(k==='fire'){const lo=48,hi=c.n-1,ix=[];for(let i=lo;i<=hi;i++)ix.push(i);for(let i=hi-1;i>lo;i--)ix.push(i);const m=ix.length;
+  F.clip.T=new Float32Array(m);for(let i=0;i<m;i++)F.clip.T[i]=i/c.fps;F.clip.dur=m/c.fps;
+  F.clip.tracks=F.clip.tracks.map(tr=>{const st=tr.p==='q'?4:3,o=new Float32Array(m*st);for(let j=0;j<m;j++)for(let a=0;a<st;a++)o[j*st+a]=tr.v[ix[j]*st+a];return{b:tr.b,p:tr.p,v:o}})}
  return FORMS[k]=F}
 function instance(k,ghost,col){const F=formData(k),bs=F.bones.map(b=>{const o=new THREE.Bone();o.name=b.name;o.position.fromArray(b.t);o.quaternion.fromArray(b.q);return o});
  F.bones.forEach((b,i)=>{if(b.p>=0)bs[b.p].add(bs[i])});const sk=new THREE.Skeleton(bs,F.bones.map((b,i)=>new THREE.Matrix4().fromArray(F.ibm,i*16)));
@@ -7811,6 +7816,9 @@ function heroUpd(dt){const t=nowS();for(const id in ent.h){const e=ent.h[id];if(
   const fl=e.fl|0,egg=!!(fl&131072)&&!e.dead,fd=!!(fl&65536)&&!e.dead,flock=!!(fl&262144),form=e.lv>=10?1:0,mv=e.mv||0;
   if(H.form!==form){X.setForm(H,form);if(H.evo&&form===1){H.evo=0;const x=e.x,z=e.z;DEC.acq;const d=DEC.acq(T().ring,0xff8a20);anim(1.2,p=>DEC.set(d,x,z,4+p*22,4+p*22,0,1-p),()=>DEC.rel(d));SPK.burst(x,gy(x,z)+2,z,90,12,1.3,1.1,X.GOLD[0],X.FIRE[1],.9,-2);floatTxt(x,z,'🔥 INFERNO FORM','#ffb050',20,5);tone(220,.7,'sawtooth',.08,880);shake(.4)}}
   const hov=1.25+Math.sin(t*2.2+ +id)*.16+(flock?.9:0);H.inner.position.y+=(hov-H.inner.position.y)*Math.min(1,dt*6);H.inner.rotation.x+=((flock?.32:Math.min(.2,mv*.02))-H.inner.rotation.x)*Math.min(1,dt*6);
+  // Flock: ONE gentle sway when it starts (about 35 degrees out and back, eased) - no full spin
+  if(flock&&!H.flk&&!egg&&!e.dead)H.spT=0;H.flk=flock;
+  if(H.spT!=null&&H.spT<1.6){H.spT+=dt;const u=Math.min(1,H.spT/1.6);H.inner.rotation.y=Math.sin(u*Math.PI)*.6*(1-.25*u);if(u>=1){H.inner.rotation.y=0;H.spT=null}}
   H.inner.visible=!egg;H.egg.visible=egg;if(egg){const p=1+.04*Math.sin(t*7);H.egg.scale.setScalar(p);H.e2.material.opacity=.4+.2*Math.sin(t*5);if(Math.random()<dt*50*Q())SPK.emit(e.x+rnd(-1,1),gy(e.x,e.z)+rnd(.3,2.6),e.z+rnd(-1,1),rnd(-.4,.4),rnd(.8,2.2),rnd(-.4,.4),.9,.6,0,X.GOLD[0],X.EMB[1],1,-.6)}
   // fire trail while flying (heavier in Inferno form and during Flock)
   if(!egg&&!e.dead){const rate=(form?(mv>2?80:30):(mv>2?34:0))*(flock?2.6:1)*Q();H.acc=(H.acc||0)+rate*dt;const f=e.f,fx=Math.cos(f),fz=Math.sin(f),lx=-fz,lz=fx,S=form?1.15:1,by=gy(e.x,e.z)+H.inner.position.y+.7;
