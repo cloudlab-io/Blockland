@@ -375,7 +375,7 @@ function showDesc(){const c=DEF?DEF.ch[selCh]:null;const head=(c?`<b>${c.n}</b> 
   if(selRole==='jungle'){const sp=DEF&&DEF.sp&&DEF.sp.length>=60?DEF.sp.slice(48):null,K=[['Burst','#ff7a1a','Fire Dance · Splash · Song'],['Blessings','#ffd24a','Flock · Shield · Shell'],['Fire','#ff4a3a','Fire Set · Laser · Phoenix Call'],['Vision','#c8a0ff','Clone · Magma · Souls']];
     $('cdesc').innerHTML=head+'<span><b>Jungle — Ancient Feather (Phoenix)</b>. Only the Phoenix can play Jungle. Hybrid: every spell is half physical / half magic. 3 buttons + a ⇄ switch = 4 sets.</span><br>'+
       K.map((k,j)=>`<span class="set" style="color:${k[1]};border-color:${k[1]}"><b>${k[0]}</b> <small>${k[2]}</small> · ${sp?[0,1,2].map(q=>`<span title="${sp[j*3+q].d.replace(/"/g,'&quot;')}" style="margin:0">${sp[j*3+q].ic} ${sp[j*3+q].n}</span>`).join(' · '):''}</span>`).join('')+
-      '<br><span style="color:#ffb070">🔥 Ancient Flame (passive)</span><span style="opacity:.85"> +18% max HP, bonus armor / MR, innate AP. <b>+50% damage to jungle monsters, the Dragon and Drovalt</b> (every other role deals 28% less). At <b>level 10</b> you ignite into <b>Inferno Form</b>: new fiery body, more HP / damage / speed.</span>';return}
+      '<br><span style="color:#ffb070">🔥 Ancient Flame (passive)</span><span style="opacity:.85"> +18% max HP, bonus armor / MR, innate AP. <b>+160% damage and 25% lifesteal vs jungle monsters, +50% damage to the Dragon and Drovalt</b> (every other role deals 28% less). At <b>level 10</b> you ignite into <b>Inferno Form</b>: new fiery body, more HP / damage / speed.</span>';return}
   if(selRole==='front'){const sp=DEF&&DEF.sp&&DEF.sp.length>=48?DEF.sp.slice(36):null,K=[['Cataclysm','#ff8a3a','Leap · Gravity · Hurricane'],['Storm','#4ab0ff','Shield · Shock · Orb'],['Bastion','#ffd24a','Roar · Iron Will · Colossus'],['Warbringer','#ff4a4a','Hook · Wave · Slam']];
     $('cdesc').innerHTML=head+'<span><b>Front</b> — tank / bruiser. 3 buttons + a ⇄ switch = 4 sets. <b>Every spell deals half physical (AD) and half magic (AP) damage</b> and most of them heal you.</span><br>'+
       K.map((k,j)=>`<span class="set" style="color:${k[1]};border-color:${k[1]}"><b>${k[0]}</b> <small>${k[2]}</small> · ${sp?[0,1,2].map(q=>`<span title="${sp[j*3+q].d.replace(/"/g,'&quot;')}" style="margin:0">${sp[j*3+q].ic} ${sp[j*3+q].n}</span>`).join(' · '):''}</span>`).join('')+
@@ -456,7 +456,7 @@ function buildRocks(list,skip){
       d.position.set(r[0],-sy*.06,r[1]);d.rotation.set((hsh(k+3)-.5)*.1,hsh(k+5)*6.283,(hsh(k+7)-.5)*.1);d.scale.set(sxz,sy,sxz);
       const t=.82+hsh(k+11)*.24;c.setRGB(t,t,t*(.97+hsh(k+13)*.06))}):null).filter(Boolean)}
 // Mossy stone wall segments fill the gaps between cliff rocks (walls + boulders mixed). Gaps that were jungle entrances stay open.
-const rockHidden=k=>hsh(k+21)<.42;
+const rockHidden=k=>false;   // the map's only rocks are the small camp-screen stones: draw each one as a boulder (no wall slabs)
 function buildWalls(list){
   const segs=[];
   list.forEach((r,k)=>{if(!rockHidden(k))return;const nb=[];list.forEach((q,j)=>{if(j!==k&&Math.hypot(q[0]-r[0],q[1]-r[1])<8.6)nb.push(q)});
@@ -1086,7 +1086,6 @@ function startAim(i,src,tid,cx,cy){
   if(me.cn){hint('Channeling…');return}
   if(me.cd[i]>0){hint('On cooldown');return}if(me.mp<s.mp){hint('Not enough mana');return}
   ac();
-  if(s.jg&&(['jflock','jshd','jshell'].includes(s.k)||(s.k==='jfd'&&!(me.fd>0))))window.__jgSelf={t:performance.now(),col:s.col||0xffa040,r:s.k==='jshell'?(s.lr||7.5):s.k==='jfd'?8:s.k==='jflock'?5:4};
   if(['shield','heal','buff','sheal','drain','lbuf','cyl','burst','hurr','fbuf','orb','jflock','jshd','jshell'].includes(s.k)||(s.k==='jfd'&&!(me.fd>0))){send({t:'sk',i,x:myPos()[0],z:myPos()[1]});return}
   aim={i,src,tid,sx:cx,sy:cy,cx,cy,drag:0,def:s};
 }
@@ -2251,7 +2250,7 @@ function terrain2(){const _t0=performance.now();
     const gx=(H[idx(i+1,j)]-H[idx(i-1,j)])/(2*cell),gz=(H[idx(i,j+1)]-H[idx(i,j-1)])/(2*cell),sl=Math.hypot(gx,gz);
     const lap=(H[idx(i+1,j)]+H[idx(i-1,j)]+H[idx(i,j+1)]+H[idx(i,j-1)])/4-H[k];
     const dire=COL[k*3],rdn=RDN[k],pm=PM[k],cl=Math.min(1,Math.max(0,(sl-.42)*2.2));
-    const inRiv=1-sstep(.6,.8,rdn),bank=sstep(.9,1.05,rdn)*(1-sstep(1.15,1.7,rdn));
+    const inRiv=1-sstep(.8,1.05,rdn),bank=sstep(.9,1.05,rdn)*(1-sstep(1.15,1.7,rdn));
     let wm=(1-dire)*(1-pm)*(1-cl),wr=dire*(1-pm)*(1-cl),wp=pm*(1-cl),wc=cl;
     wr=wr*(1-inRiv)+inRiv;wm*=(1-inRiv);wp*=(1-inRiv);wc*=(1-inRiv*.7);
     const rzn=rampW(x,z,DL[k],rdn)*(1-sstep(1.8,3.0,rdn))*sstep(.85,1.0,rdn);if(rzn>0){wm*=(1-rzn);wr*=(1-rzn);wc*=(1-rzn);wp=wp*(1-rzn)+rzn}RZ[k]=rampW(x,z,DL[k],rdn)*(1-sstep(1.8,3.0,rdn));
@@ -2335,15 +2334,15 @@ function terrain2(){const _t0=performance.now();
   const cellAdd=(x,z)=>{const k=Math.floor(x/minD)+','+Math.floor(z/minD);(cellG.get(k)||cellG.set(k,[]).get(k)).push([x,z])};
   const inPM=(x,z)=>{const k=Math.min(N-1,Math.max(0,Math.round((z-x0)/cell)))*N+Math.min(N-1,Math.max(0,Math.round((x-x0)/cell)));return PM[k]>.25};
   const okF=(x,z)=>{if(ldist(x,z)<22)return false;const rq=riverQ(x,z);if(rq.rd<rq.hw+3.5)return false;if(NEXC.some(c=>Math.hypot(x-c[0],z-c[1])<34))return false;
-    if(camps.some(c=>Math.hypot(x-c[1],z-c[2])<((c[0]==='dragon'||c[0]==='drovalt')?26:9.5)))return false;if(MAP.bushes.some(b=>Math.hypot(x-b[0],z-b[1])<b[2]+5))return false;if((MAP.arcs||[]).some(a=>Math.hypot(x-a[0],z-a[1])<7))return false;return !inPM(x,z)};
+    if(camps.some(c=>Math.hypot(x-c[1],z-c[2])<((c[0]==='dragon'||c[0]==='drovalt')?26:9.5)))return false;if(MAP.bushes.some(b=>Math.hypot(x-b[0],z-b[1])<b[2]+5))return false;return !inPM(x,z)};
   // sparse single trees, well spaced and mirrored: both halves of the jungle get exactly the same number (the only real cover is the hiding groves)
   symScatter({n:0,minD:MOBL?19:17,seed:4242,lim:128,ok:okF,size:q=>1.6+q()*.8}).forEach((p,i)=>{const b=biomeAt(p[0],p[1]);items.push({x:p[0],z:p[1],s:p[2]+(b>.3?-.1:.08),c:tcol(p[0],p[1],b,i)})});
   // forest wall along the map border (mirrored)
-  symScatter({n:MOBL?44:72,minD:9,seed:9191,gen:q=>{const u=q()*296-148,v=(q()<.5?-1:1)*(141+q()*8);return q()<.5?[v,u]:[u,v]},ok:(x,z)=>{if(ldist(x,z)<10||!NEXC.every(c=>Math.hypot(x-c[0],z-c[1])>=30))return false;const rq=riverQ(x,z);if(rq.rd<rq.hw+5)return false;return !(MAP.arcs||[]).some(a=>Math.hypot(x-a[0],z-a[1])<6)},size:q=>2.1+q()*.9}).forEach((p,i)=>{const b=biomeAt(p[0],p[1]);items.push({x:p[0],z:p[1],s:p[2],c:tcol(p[0],p[1],b,i)})});
+  symScatter({n:MOBL?44:72,minD:9,seed:9191,gen:q=>{const u=q()*296-148,v=(q()<.5?-1:1)*(141+q()*8);return q()<.5?[v,u]:[u,v]},ok:(x,z)=>ldist(x,z)>=10&&NEXC.every(c=>Math.hypot(x-c[0],z-c[1])>=30),size:q=>2.1+q()*.9}).forEach((p,i)=>{const b=biomeAt(p[0],p[1]);items.push({x:p[0],z:p[1],s:p[2],c:tcol(p[0],p[1],b,i)})});
   buildTrees(items,3.1).forEach(m=>{m.userData.t2=1;liftInst(m);world.add(m)});
   // --- boulders: river banks, camp rings, dire outcrops ---
   const br=[];const nb=MOBL?70:150;for(let n=0;n<4000&&br.length<nb;n++){const x=R()*290-145,z=R()*290-145,rq=riverQ(x,z),dl=ldist(x,z);if(dl<16)continue;if(NEXC.some(c=>Math.hypot(x-c[0],z-c[1])<30))continue;
-    const bank=rq.rd>rq.hw*1.1&&rq.rd<rq.hw+7,b=biomeAt(x,z);if(!(bank&&R()<.55||b>.3&&R()<.12||R()<.04))continue;if(camps.some(c=>Math.hypot(x-c[1],z-c[2])<(c[0]==='dragon'||c[0]==='drovalt'?8.5:15)))continue;br.push([x,z,.55+R()*1.1])}
+    const bank=rq.rd>rq.hw*.9&&rq.rd<rq.hw+7,b=biomeAt(x,z);if(!(bank&&R()<.55||b>.3&&R()<.12||R()<.04))continue;if(camps.some(c=>Math.hypot(x-c[1],z-c[2])<8.5))continue;br.push([x,z,.55+R()*1.1])}
   for(const c of smallC){for(let k=0;k<5;k++){const a=R()*6.283,d=6.8+R()*1.2;br.push([c[1]+Math.cos(a)*d,c[2]+Math.sin(a)*d,.55+R()*.55])}}
   buildRocks(br).forEach(m=>{m.userData.rock=1;m.userData.t2=1;liftInst(m);world.add(m)});
   // --- lava seams along the dire edge (decor) ---
@@ -2569,12 +2568,6 @@ const __bw4=buildWorld;buildWorld=function(b){__bw4(b);try{landscape()}catch(e){
 // ===== aim indicators: black edge, turns red when an enemy is inside / targeted =====
 let aimOut=null;
 function aimHot(t){const s=aim.def,[px,pz]=myPos(),list=[];
-  if(s.jg){for(const k of['h','m','j'])for(const id in ent[k]){const e=ent[k][id];if(!e||e.x==null||e.hidden||e.dead)continue;if(k!=='j'&&e.team===myTeam)continue;const r=k==='j'?(MSZ[e.type]||1)+.6:.9,rx=e.x-px,rz=e.z-pz,al=rx*t.dx+rz*t.dz,pe=Math.abs(rx*t.dz-rz*t.dx);
-    switch(s.jg){case'fd':if(hyp(e.x-t.x,e.z-t.z)<s.r+r)return true;break;case'call':if(hyp(e.x-t.x,e.z-t.z)<s.r2+r)return true;break;case'clone':break;
-      case'spl':{const d=hyp(rx,rz),da=Math.atan2(rz,rx)-Math.atan2(t.dz,t.dx),dd=Math.abs(Math.atan2(Math.sin(da),Math.cos(da)));if(d<s.rng+r&&(d<r+1||dd<(s.ang||.5)))return true;break}
-      case'song':if(al>-r&&al<s.rng+s.r+r&&pe<s.r+r)return true;break;case'laser':if(al>-r&&al<s.rng+r&&pe<Math.max(1.5,s.w*1.2)+r)return true;break;
-      case'magma':if(al>-r&&al<s.rl+r&&pe<s.rw/2+r)return true;break;case'swarm':if(al>-r&&al<s.rng+r&&pe<7+r)return true;break;
-      case'rect':{const cx=e.x-t.x,cz=e.z-t.z;if(Math.abs(cx*t.dx+cz*t.dz)<s.rl/2+r&&Math.abs(cx*t.dz-cz*t.dx)<s.rw/2+r)return true;break}}}return false}
   for(const k of['h','m','j'])for(const id in ent[k]){const e=ent[k][id];if(!e||e.x==null||e.x===null||e.hidden||e.dead)continue;if(k!=='j'&&e.team===myTeam)continue;list.push([e,k==='j'?(MSZ[e.type]||1)+.6:.9])}
   if(s.k==='target')return !!pickEnemyHero(t.x,t.z,s.rng);
   if(s.k==='line'||s.k==='dash'){const L=s.rng||s.dist||8,w=(s.w||1)*(s.n3>1?2.4:1)+.5;for(const[e,r]of list){const rx=e.x-px,rz=e.z-pz,al=rx*t.dx+rz*t.dz;if(al<-r||al>L+r)continue;if(Math.abs(rx*t.dz-rz*t.dx)<w+r)return true}return false}
@@ -6505,6 +6498,7 @@ function groveDress(){
   // green half: leafy trees (treeA-D, green leaves). dark half: bare trees without leaves (treeDead). Both are real hiding spots.
   let ti=0;const tree=(x,z,s)=>{const lf=x-z<0;ti++;T.push({x,z,s,k:lf?(q()*4|0):4,c:lf?dotaCol(x,z,ti):0x3a2a2a})};
   for(const[bx,bz,r,ty]of B){
+    if(ty===5)continue;   // stone cover zone: the stones are drawn from MAP.rocks
     if(ty===3)tree(bx,bz,2.3+q()*.4);
     else if(ty===4){const n=Math.max(8,Math.round(r*r*1.6));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-.8);Lr.push([bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.7+q()*1.5])}}
     else if(ty===1){const n=Math.max(7,Math.round(r*r*.16));for(let i=0;i<n;i++){const a=q()*6.283,rr=Math.sqrt(q())*(r-1.6);tree(bx+Math.cos(a)*rr,bz+Math.sin(a)*rr,1.9+q()*.8)}}
@@ -6827,6 +6821,28 @@ function rect(px,pz,dx,dz,L,w){const nx=-dz*w/2,nz=dx*w/2,ex=px+dx*L,ez=pz+dz*L;
 function chev(px,pz,dx,dz,L,w){const ex=px+dx*L,ez=pz+dz*L,nx=-dz,nz=dx,s=Math.min(2.4,Math.max(1.2,w*.35));return[[ex-dx*s+nx*s,ez-dz*s+nz*s],[ex+dx*s*.6,ez+dz*s*.6],[ex-dx*s-nx*s,ez-dz*s-nz*s]]}
 function atkRange(){if(!DEF||!DEF.ch[myCh])return 0;return DEF.ch[myCh].rng+2.5+(myRole==='late'?8:0)}
 function enemyNear(px,pz,R){for(const k of['h','m','j']){const o=ent[k];for(const id in o){const e=o[id];if(!e||e.x==null||e.hidden||e.dead)continue;if(k!=='j'&&e.team===myTeam)continue;if(Math.hypot(e.x-px,e.z-pz)<R)return true}}return false}
+// ---- Phoenix (jungle role) aim indicators: each spell shows its real shape + range ring, and turns red when an enemy, minion, monster or objective is inside ----
+function phTargets(){const out=[];for(const k of['h','m','j'])for(const id in ent[k]){const e=ent[k][id];if(!e||e.x==null||e.hidden||e.dead)continue;if(k!=='j'&&e.team===myTeam)continue;out.push([e,k==='j'?((typeof MSZ!=='undefined'&&MSZ[e.type])||1)+.6:.9])}return out}
+function phRectPts(px,pz,dx,dz,L,w){const nx=-dz*w/2,nz=dx*w/2,ex=px+dx*L,ez=pz+dz*L;return sub([[px+nx,pz+nz],[ex+nx,ez+nz],[ex-nx,ez-nz],[px-nx,pz-nz]],true,L>60?4:1.6)}
+function phInRect(px,pz,dx,dz,L,w){for(const[e,r]of phTargets()){const rx=e.x-px,rz=e.z-pz,al=rx*dx+rz*dz;if(al>-r&&al<L+r&&Math.abs(rx*dz-rz*dx)<w/2+r)return true}return false}
+function phInCircle(x,z,R){for(const[e,r]of phTargets())if(Math.hypot(e.x-x,e.z-z)<R+r)return true;return false}
+function phAim(t,s,base){
+  const px=t.px,pz=t.pz,dx=t.dx,dz=t.dz,ring=()=>draw(circ(px,pz,s.rng),.26,0xffffff,.6),RED=0xff3a3a;
+  const beam=(L,w)=>{const col=phInRect(px,pz,dx,dz,L,w)?RED:base;draw(phRectPts(px,pz,dx,dz,L,w),.4,col);draw([[px,pz],[px+dx*L,pz+dz*L]],.14,col,.45);draw(chev(px,pz,dx,dz,L,w),.5,col)};
+  switch(s.jg){
+    case'fd':{ring();let b=null,bd=7;for(const k of['h','j','m'])for(const id in ent[k]){const e=ent[k][id];if(!e||e.hidden||e.dead||e.x==null||(k!=='j'&&e.team===myTeam))continue;const d=Math.hypot(e.x-t.x,e.z-t.z)-(k==='h'?2.5:0);if(d<bd&&Math.hypot(e.x-px,e.z-pz)<s.rng+3){bd=d;b=e}}
+      if(b){draw(circ(b.x,b.z,2.4),.5,RED);draw([[px,pz],[b.x,b.z]],.14,RED,.5)}else draw(circ(t.x,t.z,s.r+1),.4,base);return}
+    case'spl':{const R=s.rng,a0=Math.atan2(dz,dx),A=s.ang,pts=[[px,pz]];for(let i=0;i<=20;i++){const a=a0-A+2*A*i/20;pts.push([px+Math.cos(a)*R,pz+Math.sin(a)*R])}pts.push([px,pz]);
+      let hot=false;for(const[e,r]of phTargets()){const rx=e.x-px,rz=e.z-pz,d=Math.hypot(rx,rz);if(d>R+r||d<.01)continue;let da=Math.abs(Math.atan2(rz,rx)-a0);if(da>Math.PI)da=2*Math.PI-da;if(da<=A+Math.atan2(r,d)){hot=true;break}}
+      const col=hot?RED:base;draw(sub(pts,false,1.4),.4,col);draw([[px,pz],[px+dx*R,pz+dz*R]],.14,col,.45);return}
+    case'song':{const L=s.rng+s.r;beam(L,s.r*2);return}
+    case'laser':beam(s.rng,Math.max(3,s.w*2.4));return;
+    case'swarm':beam(s.rng,14);return;
+    case'magma':beam(s.rl,s.rw);return;
+    case'rect':{ring();const L=s.rl,w=s.rw,sx=t.x-dx*L/2,sz=t.z-dz*L/2,col=phInRect(sx,sz,dx,dz,L,w)?RED:base;draw(phRectPts(sx,sz,dx,dz,L,w),.4,col);draw([[sx,sz],[sx+dx*L,sz+dz*L]],.14,col,.45);return}
+    case'call':{ring();const col=phInCircle(t.x,t.z,s.r2)?RED:base;draw(circ(t.x,t.z,s.r2),.5,col);draw(circ(t.x,t.z,s.r),.4,col,.7);draw([[px,pz],[t.x,t.z]],.14,col,.45);return}
+    case'clone':ring();draw(circ(t.x,t.z,1.8),.5,base);return}
+}
 let ap=0;
 updAim=function(){pi=0;
   if(aimMeshes)Object.values(aimMeshes).forEach(o=>{if(o!==aimMeshes.hold)o.visible=false});
@@ -6837,31 +6853,14 @@ updAim=function(){pi=0;
     if(aim){const t=aimTarget();if(t){const s=aim.def,hot=aimHot(t),col=hot?0xff3a3a:(s.col||0xffffff);
       if(R>0)draw(circ(px,pz,R),.2,0xffffff,.3);
       const k=s.k,rng=s.rng||s.dist||8;
-      if(k==='line'){const w=Math.max(2.6,s.w*3.4)*(s.n3>1?2.4:1);draw(rect(t.px,t.pz,t.dx,t.dz,s.rng,w),.4,col);draw([[t.px,t.pz],[t.px+t.dx*s.rng,t.pz+t.dz*s.rng]],.14,col,.45);draw(chev(t.px,t.pz,t.dx,t.dz,s.rng,w),.5,col);
+      if(s.jg){phAim(t,s,s.col||0xffffff)}
+      else if(k==='line'){const w=Math.max(2.6,s.w*3.4)*(s.n3>1?2.4:1);draw(rect(t.px,t.pz,t.dx,t.dz,s.rng,w),.4,col);draw([[t.px,t.pz],[t.px+t.dx*s.rng,t.pz+t.dz*s.rng]],.14,col,.45);draw(chev(t.px,t.pz,t.dx,t.dz,s.rng,w),.5,col);
         if(s.sr){const ex=t.px+t.dx*s.rng,ez=t.pz+t.dz*s.rng;draw(circ(ex,ez,s.sr),.28,col,.6)}}
       else if(k==='circle'||k==='trap'||k==='bh'||k==='hail'||k==='vortex'||k==='zap'||k==='aura'||k==='bulwark'||k==='warp'||k==='spring'||k==='dome'){const rr=k==='dome'?s.r+Math.min(6,(s.rap||0)*me.ap/50):k==='spring'?s.r+Math.min(4,(s.rap||0)*me.ap/50):s.r;draw(circ(t.px,t.pz,s.rng),.26,0xffffff,.6);draw(circ(t.x,t.z,rr),.5,col);draw(circ(t.x,t.z,rr*.5),.2,col,.5);draw([[t.px,t.pz],[t.x,t.z]],.14,col,.45);if(s.ec)draw(circ(t.x,t.z,s.r*1.3),.2,col,.4)}
       else if(k==='self'){draw(circ(t.px,t.pz,s.r),.5,col)}
       else if(k==='dash'||k==='flash'){const w=s.w?s.w*2:1.4;draw(rect(t.px,t.pz,t.dx,t.dz,s.dist,w),.36,col);draw(chev(t.px,t.pz,t.dx,t.dz,s.dist,w),.5,col);if(s.sr)draw(circ(t.px+t.dx*s.dist,t.pz+t.dz*s.dist,s.sr),.26,col,.6)}
       else if(k==='target'){draw(circ(t.px,t.pz,s.rng),.26,0xffffff,.6);const e=pickEnemyHero(t.x,t.z,s.rng);if(e)draw(circ(e.x,e.z,1.8),.5,0xff3a3a)}
-      else if(s.jg){   // ---- JUNGLE (Phoenix) spells ----
-        const ring=()=>draw(circ(t.px,t.pz,s.rng),.26,0xffffff,.6);
-        const ctr=(x,z,l,w)=>rect(x-t.dx*l/2,z-t.dz*l/2,t.dx,t.dz,l,w);
-        switch(s.jg){
-          case'fd':{ring();draw(circ(t.x,t.z,s.r),.5,col);draw(circ(t.x,t.z,s.r*.45),.2,col,.5);draw([[t.px,t.pz],[t.x,t.z]],.14,col,.45);
-            let b=null,bd=7;for(const kk of['h','j','m'])for(const id in ent[kk]){const e=ent[kk][id];if(!e||e.hidden||e.dead||e.x==null||(kk!=='j'&&e.team===myTeam))continue;const d=hyp(e.x-t.x,e.z-t.z)-(kk==='h'?2.5:0);if(d<bd&&hyp(e.x-t.px,e.z-t.pz)<s.rng+3){bd=d;b=e}}
-            if(b)draw(circ(b.x,b.z,2),.5,0xff3a3a);break}
-          case'spl':{const an=s.ang||.5,base=Math.atan2(t.dz,t.dx),pts=[[t.px,t.pz]];for(let i=0;i<=16;i++){const a=base-an+2*an*i/16;pts.push([t.px+Math.cos(a)*s.rng,t.pz+Math.sin(a)*s.rng])}draw(sub(pts,true,1.6),.5,col);draw([[t.px,t.pz],[t.px+t.dx*s.rng,t.pz+t.dz*s.rng]],.14,col,.45);break}
-          case'song':{const L=s.rng+s.r;draw(rect(t.px,t.pz,t.dx,t.dz,L,s.r*2),.45,col);draw([[t.px,t.pz],[t.px+t.dx*L,t.pz+t.dz*L]],.14,col,.45);draw(chev(t.px,t.pz,t.dx,t.dz,L,s.r*2),.5,col);draw(circ(t.px+t.dx*(3+s.r*.5),t.pz+t.dz*(3+s.r*.5),s.r),.22,col,.5);break}
-          case'laser':{const w=Math.max(3,s.w*2.4);draw(rect(t.px,t.pz,t.dx,t.dz,s.rng,w),.4,col);draw([[t.px,t.pz],[t.px+t.dx*s.rng,t.pz+t.dz*s.rng]],.14,col,.45);draw(chev(t.px,t.pz,t.dx,t.dz,s.rng,w),.5,col);break}
-          case'rect':{ring();draw(ctr(t.x,t.z,s.rl,s.rw),.5,col);draw([[t.x-t.dx*s.rl/2,t.z-t.dz*s.rl/2],[t.x+t.dx*s.rl/2,t.z+t.dz*s.rl/2]],.16,col,.5);draw([[t.px,t.pz],[t.x,t.z]],.12,col,.35);break}
-          case'call':{ring();draw(circ(t.x,t.z,s.r2),.5,col);draw(circ(t.x,t.z,s.r),.4,0xffe08a);draw([[t.px,t.pz],[t.x,t.z]],.14,col,.45);break}
-          case'clone':{ring();draw(circ(t.x,t.z,1.8),.5,col);draw([[t.px,t.pz],[t.x,t.z]],.12,col,.4);break}
-          case'magma':{draw(rect(t.px,t.pz,t.dx,t.dz,s.rl,s.rw),.45,col);draw(chev(t.px,t.pz,t.dx,t.dz,s.rl,s.rw),.5,col);draw([[t.px,t.pz],[t.px+t.dx*s.rl,t.pz+t.dz*s.rl]],.14,col,.45);break}
-          case'swarm':{draw(rect(t.px,t.pz,t.dx,t.dz,s.rng,14),.4,col);draw(chev(t.px,t.pz,t.dx,t.dz,s.rng,14),.5,col);draw([[t.px,t.pz],[t.px+t.dx*s.rng,t.pz+t.dz*s.rng]],.14,col,.45);break}
-        }}
     }}
-    // instant self spells (Flock / Shield / Shell / first Fire Dance press): a pulsing ground ring shows their reach for a moment after the press
-    const js=window.__jgSelf;if(js&&!aim){const age=(performance.now()-js.t)/1000;if(age<1.1){const rr=js.r*(.55+.45*Math.min(1,age/.35)),op=.9*(1-age/1.1);draw(circ(px,pz,rr),.5,js.col,op);draw(circ(px,pz,rr*.6),.2,js.col,op*.6)}else window.__jgSelf=null}
   }
   for(let i=pi;i<pool.length;i++){pool[i].u.visible=pool[i].l.visible=false}
 };
@@ -7911,18 +7910,6 @@ const __sfPH=supFx;supFx=function(e){if(e&&typeof e.f==='string'&&e.f.charCodeAt
 const __mhPH=mkHero;mkHero=function(ch,team){return ch===5?PHX.makeHero(ch,team):__mhPH(ch,team)};
 const __mmPH=mkMinion;mkMinion=function(kd,team){if(kd!==4)return __mmPH(kd,team);const g=new THREE.Group(),gh=PHX.ghost(team?0xffb4a0:0xb0ccff,.9);gh.holder.position.y=1.4;gh.mats.forEach(m=>m.opacity=.72);g.add(gh.holder);g.add(shadow(1.4));g.userData.gh=gh;return g};
 HERO_SC[5]=1.2;HERO_LIFT[5]=1.5;CH_H[5]=2.7;
-
-// ===================== CAMP TREE CRESCENTS (server MAP.arcs) =====================
-// Every jungle camp is wrapped in a curved wall of trees: convex side towards the lanes, mouth towards deep jungle. The server marks the same cells solid,
-// so they block walking and sight (units / monsters behind them are not sent and the fog of war is clipped behind them).
-function arcTrees(){
-  const A=MAP&&MAP.arcs;if(!A||!A.length)return;
-  let rs=424242;const q=()=>(rs=(rs*16807)%2147483647)/2147483647;const T=[];let ti=0;
-  for(const[x,z,r]of A){const lf=x-z<0;ti++;const rq=riverQ(x,z);if(rq.rd<rq.hw+3)continue;
-    T.push({x,z,s:r>2?2.25+q()*.3:1.9+q()*.25,k:lf?(q()*4|0):4,c:lf?dotaCol(x,z,ti+300):0x3a2a2a})}
-  buildTrees(T,3.1).forEach(m=>{m.userData.t2=1;m.userData.arc=1;liftInst(m);world.add(m)});
-  window.__ARCS=T.length}
-const __bwArc=buildWorld;buildWorld=function(b){__bwArc(b);try{arcTrees()}catch(e){console.error('arcTrees',e)}};
 
 </script><script>
 /* keeps body.uiopen / body.isdead in sync with the overlays (shop, scoreboard, end screen, respawn) so the floating Recall / Center buttons hide behind them */
