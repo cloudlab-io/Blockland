@@ -539,7 +539,7 @@ const need = l => 200 + 90 * l;
 // ---- CAMP SCREENS: a short, gently curved arc of 3-4 small stones on the LANE side of each camp near a lane. Stones block movement AND line of sight (they live in ROCKS / grid), so a
 //      champion, minion or turret standing in the lane cannot see the monsters behind them, and anybody can duck behind the stones to hide. The other sides of the camp stay open. ----
 (function buildCampStones() {
-  const SR = 2.2, SCREEN = new Set(['blue', 'red', 'gromp', 'krugs', 'sprites', 'golems']), placed = [];
+  const SR = 2.2, SCREEN = new Set(['blue', 'red', 'gromp', 'krugs', 'sprites', 'golems']), placed = []; const groups = [];
   const nearLane = (px, pz) => { let best = 1e9, bp = null;
     for (const poly of Object.values(LANES)) for (let i = 0; i < poly.length - 1; i++) {
       const [ax, az] = poly[i], [bx, bz] = poly[i + 1], vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz, u = clamp(l2 ? ((px - ax) * vx + (pz - az) * vz) / l2 : 0, 0, 1), qx = ax + vx * u, qz = az + vz * u, d = hyp(px - qx, pz - qz);
@@ -566,8 +566,28 @@ const need = l => 200 + 90 * l;
     for (const [x, z] of best) { ROCKS.push([x, z, SR]); placed.push([x, z]);
       for (let j = cellOf(z - SR - 1); j <= cellOf(z + SR + 1); j++) for (let i = cellOf(x - SR - 1); i <= cellOf(x + SR + 1); i++)
         if (i >= 0 && j >= 0 && i < GN && j < GN && hyp(i * CS - GO + 1 - x, j * CS - GO + 1 - z) < SR + .6) grid[j * GN + i] = 1; }
-    arcs++;
+    groups.push(best); arcs++;
   }
+  // ---- LANE-SIDE STONES: 4 small stone pairs per lane, alternating left / right as the lane goes forward. Plain rocks (not cover): nobody can hide in them, but they block sight and movement. ----
+  const bldPts = BLD_BLUE.flatMap(b => [[b[3], b[4]], neg([b[3], b[4]])]); let laneN = 0;
+  for (const poly of Object.values(LANES)) {
+    const segs = []; let tot = 0; for (let i = 0; i < poly.length - 1; i++) { const L = hyp(poly[i + 1][0] - poly[i][0], poly[i + 1][1] - poly[i][1]); segs.push([i, L, tot]); tot += L; }
+    const at = sd => { const g = segs.find(q => sd >= q[2] && sd < q[2] + q[1]) || segs[segs.length - 1], a = poly[g[0]], b = poly[g[0] + 1], u = clamp((sd - g[2]) / g[1], 0, 1), dx = (b[0] - a[0]) / g[1], dz = (b[1] - a[1]) / g[1]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, dx, dz]; };
+    for (let i = 0; i < 4; i++) {
+      const off = LANE_W / 2 + SR + 3.5; let done = false;
+      for (const side of (i % 2 ? [-1, 1] : [1, -1])) { if (done) break;
+      for (const sh of [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20, 24, -24, 28, -28, 32, -32, 36, -36, 40, -40]) {
+        const [cx, cz, dx, dz] = at(tot * (.2 + .2 * i) + sh), pair = [0, 1].map(k => [r1(cx - dz * off * side + dx * k * 4.4), r1(cz + dx * off * side + dz * k * 4.4)]);
+        if (pair.every(([x, z]) => okStone(x, z, null) && !bldPts.some(q => hyp(x - q[0], z - q[1]) < 14))) {
+          for (const [x, z] of pair) { ROCKS.push([x, z, SR]); placed.push([x, z]);
+            for (let j = cellOf(z - SR - 1); j <= cellOf(z + SR + 1); j++) for (let ii = cellOf(x - SR - 1); ii <= cellOf(x + SR + 1); ii++)
+              if (ii >= 0 && j >= 0 && ii < GN && j < GN && hyp(ii * CS - GO + 1 - x, j * CS - GO + 1 - z) < SR + .6) grid[j * GN + ii] = 1; }
+          groups.push(pair); laneN++; done = true; break; } } }
+      if (!done) console.log('lane stone skipped', i); } }
+  console.log('lane-side stone pairs:', laneN);
+  // ---- HIDEABLE: a cover zone (type 5, stone cover - no extra drawing) sits between every two neighbouring stones. Anyone standing on the open ground around them is hidden from the enemy like in a tree grove. ----
+  let cov = 0; for (const g of groups) for (let i = 0; i < g.length - 1; i++) { BUSHES.push([r1((g[i][0] + g[i + 1][0]) / 2), r1((g[i][1] + g[i + 1][1]) / 2), 4.6, 5]); cov++; }
+  console.log('stone cover zones:', cov);
   console.log('camp screens:', arcs, 'arcs,', ROCKS.length, 'stones');
 })();
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
@@ -1010,7 +1030,7 @@ class Game {
     const t = this.t, rng = ab.rng || 20;
     if (ab.k === 'drain') {
       let best = -1, bd = 1e9, wait = 0;
-      BUSHES.forEach((b, j) => { if (this.deadB.has(b)) return; const d = hyp(h.x - b[0], h.z - b[1]) - b[2]; if (d > ab.grove) return; if ((this.grCd[j] || 0) > t) { wait = Math.max(wait, this.grCd[j] - t); return; } if (d < bd) { bd = d; best = j; } });
+      BUSHES.forEach((b, j) => { if (this.deadB.has(b) || b[3] === 5) return; const d = hyp(h.x - b[0], h.z - b[1]) - b[2]; if (d > ab.grove) return; if ((this.grCd[j] || 0) > t) { wait = Math.max(wait, this.grCd[j] - t); return; } if (d < bd) { bd = d; best = j; } });
       if (best < 0) { this.tell(h, wait > 0 ? 'That tree was drained recently (' + Math.ceil(wait) + 's).' : 'Stand within 3m of a tree or bush.'); return null; }
       return { grove: best };
     }
