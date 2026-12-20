@@ -765,6 +765,7 @@ class Game {
     if (tgt.dead || tgt.alive === false || tgt.hp <= 0) return 0;
     if (tgt.inv > this.t) return 0;                                                                   // Divine Intervention: INVINCIBLE
     if (tgt.kind && !this.targetable(tgt)) return 0;
+    if (tgt.kind && !o.aa) return 0;                                                                  // turrets / inhibitors / nexus take BASIC ATTACK damage only: no spells, items, DoTs or true damage
     if (src && src.cls === 'h' && this.wallBlocks(src, tgt)) return 0;                              // v20: no damage / stealing through the nest wall or the river cliff
     if (src && src.cls === 'h' && tgt.cls) this.reveal(tgt, src.team);                       // the target is shown to the attacker
     if (src && src.cls === 'h' && src.fx && tgt.cls === 'h' && (src.fx.gw || src.fx.sbk) && !(tgt.woundImm > this.t)) {   // PURIFY blocks new wounds / shield break              // COUNTER items: wound healing / shields
@@ -811,8 +812,8 @@ class Game {
   targetable(b) {
     if (!b.kind) return true;
 
-      if (b.kind === 't' && b.tier > 0 && b.tier < 3) { const prev = this.blds.find(q => q.team === b.team && q.lane === b.lane && q.tier === b.tier - 1); return !prev || !prev.alive; }
-    if (b.kind === 't' && b.lane === 'nex') return this.blds.some(q => q.team === b.team && q.kind === 'i' && !q.alive);
+      if (b.kind === 't' && b.lane !== 'nex' && b.tier > 0 && b.tier < 3) { const prev = this.blds.find(q => q.team === b.team && q.lane === b.lane && q.tier === b.tier - 1); return !prev || !prev.alive; }
+    if (b.kind === 't' && b.lane === 'nex') { if (b.unl) return true; if (this.blds.some(q => q.team === b.team && q.kind === 'i' && !q.alive)) { b.unl = true; return true; } return false; }   // base turrets unlock once any inhibitor has fallen and STAY unlocked (inhibitor respawn no longer re-locks them)
     if (b.kind === 'i') { const prev = this.blds.find(q => q.team === b.team && q.lane === b.lane && q.tier === 2); return !prev || !prev.alive; }
     if (b.kind === 'n') return this.blds.filter(q => q.team === b.team && q.lane === 'nex' && q.kind === 't' && q.alive).length === 0;
     return true;
@@ -1366,7 +1367,7 @@ class Game {
     const lb = h.role === 'late', ps = lb ? Math.max(c.ps || 0, 70) : c.ps, d = hyp(e.x - h.x, e.z - h.z), delay = ps ? d / ps : .12;
     this.emit({ k: 'at', a: h.id, b: e.id, ps, c: h.ch, x: r1(h.x), z: r1(h.z), ar: lb ? 1 : 0, cr: crit ? 1 : 0 }, h.x, h.z, h.team);
     const bfx = h.fx || {}; let blade = 0; if (bfx.blade && h.blade > this.t && !e.kind) { blade = h.ap * bfx.blade; h.blade = 0; }
-    this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = h.role === 'jungle' ? this.dealDmg(h, e, dmg * .6, 'p') + (e.hp > 0 && !e.dead ? this.dealDmg(h, e, dmg * .4 + h.ap * .12, 'm') : 0) : this.dealDmg(h, e, dmg, 'p'); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
+    this.q.push({ t: this.t + delay, fn: () => { if (!e.dead && e.hp > 0 && e.alive !== false) { const dd = h.role === 'jungle' ? this.dealDmg(h, e, dmg * .6, 'p', { aa: 1 }) + (e.hp > 0 && !e.dead ? this.dealDmg(h, e, dmg * .4 + h.ap * .12, 'm', { aa: 1 }) : 0) : this.dealDmg(h, e, dmg, 'p', { aa: 1 }); if (dd > 0) { const ls = this.lsRate(h); if (ls > 0) this.lsHeal(h, dd * ls); if (crit) { this.sfx('crit', e.x, e.z, h.team, { id: e.id }); this.onCrit(h); }
         if (mk.mU > this.t && !e.kind) { let n = 0; for (const f of this.foes(h.team)) { if (n >= 2) break; if (f === e || f.kind || f.hp <= 0 || f.dead || hyp(f.x - e.x, f.z - e.z) > 8) continue; n++; this.dealDmg(h, f, dmg * mk.mV, 'p', { noref: 1 }); this.sfx('multi', f.x, f.z, h.team, { x2: r1(e.x), z2: r1(e.z) }); } }                  // Barrage
         if (mk.shU > this.t && !e.kind) { const sh = e.shred && e.shred.until > this.t ? e.shred.n : 0; e.shred = { n: Math.min(5, sh + 1), until: this.t + 4 }; } }                                          // Sunder
       if (dd > 0 && !e.kind && e.hp > 0) {
@@ -1464,7 +1465,7 @@ class Game {
     m.tg = tg ? tg.id : 0;
     if (tg) {
       const d = hyp(tg.x - m.x, tg.z - m.z) - (tg.kind ? tg.r : (tg.rad || .9)); m.f = Math.atan2(tg.z - m.z, tg.x - m.x);
-      if (d <= m.range) { if (m.atkT <= 0) { m.atkT = 1.1; const dm = m.dmg + (m.dv > this.t ? DV.buffDmg : 0), tgt = tg; this.emit({ k: 'at', a: m.id, b: tg.id, ps: m.kd === 1 || m.kd === 2 ? 22 : 0, c: -1 - m.kd, x: r1(m.x), z: r1(m.z), m: 1 }, m.x, m.z, m.team); this.q.push({ t: this.t + (m.kd === 1 || m.kd === 2 ? d / 22 : .2), fn: () => { if (tgt.hp > 0 && !tgt.dead && tgt.alive !== false) this.dealDmg(m, tgt, dm, 'p'); } }); } return; }
+      if (d <= m.range) { if (m.atkT <= 0) { m.atkT = 1.1; const dm = m.dmg + (m.dv > this.t ? DV.buffDmg : 0), tgt = tg; this.emit({ k: 'at', a: m.id, b: tg.id, ps: m.kd === 1 || m.kd === 2 ? 22 : 0, c: -1 - m.kd, x: r1(m.x), z: r1(m.z), m: 1 }, m.x, m.z, m.team); this.q.push({ t: this.t + (m.kd === 1 || m.kd === 2 ? d / 22 : .2), fn: () => { if (tgt.hp > 0 && !tgt.dead && tgt.alive !== false) this.dealDmg(m, tgt, dm, 'p', { aa: 1 }); } }); } return; }
       stepMove(m, (tg.x - m.x) / (d + 1), (tg.z - m.z) / (d + 1), m.spd * dt); return;
     }
     const wp = m.path[m.wp];
@@ -1484,7 +1485,7 @@ class Game {
     if (m.back) { const d = hyp(m.hx - m.x, m.hz - m.z); m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .2 * dt); if (d < .5) { m.back = false; } else stepMove(m, (m.hx - m.x) / d, (m.hz - m.z) / d, m.spd * 1.6 * dt); return; }
     if (!tg) return;
     const d = hyp(tg.x - m.x, tg.z - m.z); m.f = Math.atan2(tg.z - m.z, tg.x - m.x);
-    if (d <= m.range + m.rad * .5) { if (m.atkT <= 0) { m.atkT = m.rate; const tgt = tg; this.emit({ k: 'at', a: m.id, b: tg.id, ps: 0, c: -9, x: r1(m.x), z: r1(m.z), m: 1 }, m.x, m.z); this.q.push({ t: this.t + .25, fn: () => { if (tgt.hp > 0 && !tgt.dead) this.dealDmg(m, tgt, m.dmg * (1 + this.t / 1500), 'p'); } }); } return; }
+    if (d <= m.range + m.rad * .5) { if (m.atkT <= 0) { m.atkT = m.rate; const tgt = tg; this.emit({ k: 'at', a: m.id, b: tg.id, ps: 0, c: -9, x: r1(m.x), z: r1(m.z), m: 1 }, m.x, m.z); this.q.push({ t: this.t + .25, fn: () => { if (tgt.hp > 0 && !tgt.dead) this.dealDmg(m, tgt, m.dmg * (1 + this.t / 1500), 'p', { aa: 1 }); } }); } return; }
     stepMove(m, (tg.x - m.x) / d, (tg.z - m.z) / d, m.spd * dt);
   }
   tickTurret(b, dt) {
@@ -1500,7 +1501,7 @@ class Game {
     if (tg && b.atkT <= 0) {
       b.atkT = 1.15; b.stk = Math.min(3, b.stk + 1); const dm = b.dmg * (tg.cls === 'h' ? 1 + .3 * (b.stk - 1) : tg.cls === 'm' ? (b.lane === 'nex' ? 190 / b.dmg : tg.kd === 2 ? .6 : 1.5) : 1) * (1 + this.t / 2400), tgt = tg;
       this.emit({ k: 'tat', a: b.id, b: tg.id, s: b.stk, tm: b.team, x: r1(b.x), z: r1(b.z), tx: r1(tg.x), tz: r1(tg.z) }, b.x, b.z, b.team);
-      this.q.push({ t: this.t + hyp(tg.x - b.x, tg.z - b.z) / 40, fn: () => { if (tgt.hp > 0 && !tgt.dead && b.alive) this.dealDmg(b, tgt, dm, 'p'); } });
+      this.q.push({ t: this.t + hyp(tg.x - b.x, tg.z - b.z) / 40, fn: () => { if (tgt.hp > 0 && !tgt.dead && b.alive) this.dealDmg(b, tgt, dm, 'p', { aa: 1 }); } });
     }
   }
   // ---------- bots ----------
@@ -2089,7 +2090,7 @@ Object.assign(Game.prototype, {
       m.f = Math.atan2(tg.z - m.z, tg.x - m.x); m.atkT = 1.0 / Math.max(.6, this.asMul(h) * .9);
       const ad = m.ad0 * .6, ap = m.ap0 * .25, d = hyp(tg.x - m.x, tg.z - m.z), tgt = tg;
       this.sfx('ph_clone_atk', m.x, m.z, m.team, { x2: r1(tg.x), z2: r1(tg.z), c: m.ab.col });
-      this.q.push({ t: t + d / 34 + .05, fn: () => { if (tgt.hp > 0 && !tgt.dead && tgt.alive !== false && !h.dead) { this.dealDmg(h, tgt, ad, 'p', { noref: 1 }); if (tgt.hp > 0) this.dealDmg(h, tgt, ap + 6 + 1.2 * (h.lvl - 1), 'm', { noref: 1 }); } } });
+      this.q.push({ t: t + d / 34 + .05, fn: () => { if (tgt.hp > 0 && !tgt.dead && tgt.alive !== false && !h.dead) { this.dealDmg(h, tgt, ad, 'p', { noref: 1, aa: 1 }); if (tgt.hp > 0) this.dealDmg(h, tgt, ap + 6 + 1.2 * (h.lvl - 1), 'm', { noref: 1, aa: 1 }); } } });
     }
   },
   jt_sw(f, dt, t) {                                     // Phoenix Souls: 20 ghost clones
