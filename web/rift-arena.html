@@ -299,6 +299,16 @@ body.fin #lbt,body.fin #lbb{height:9vh}body.fin2 #lbt,body.fin2 #lbb{height:0}
 #bcam{z-index:5!important}
 body.uiopen #rcbtn,body.uiopen #bcam{display:none!important}
 body.isdead #rcbtn{display:none!important}
+/* ===== SPECTATOR: no hero, no spells, no shop, no fog: just watch the bots fight ===== */
+body.spec #bc,body.spec #mctl,body.spec #tc,body.spec #kda,body.spec #gbox,body.spec #rcb,body.spec #dead,body.spec #brc,body.spec #rcbtn,body.spec #bskin,body.spec #chb,body.spec #hidchip,body.spec #shop{display:none!important}
+body.spec #port{display:grid;grid-template-columns:repeat(5,30px);height:auto;gap:4px}
+body.spec.mob #port{grid-template-columns:repeat(5,22px);gap:3px}
+#specbar{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;background:rgba(5,14,24,.88);border:1px solid #73c8df;border-radius:22px;box-shadow:0 5px 22px #0009;color:#e8dcb8;font-size:14px;pointer-events:auto;z-index:60;white-space:nowrap}
+#specbar b{color:#ffe27a;letter-spacing:1px;font-size:12px}
+#specbar button{background:#1a2c40;color:#e8dcb8;border:1px solid #5a8aa8;border-radius:50%;width:32px;height:32px;font-size:15px;cursor:pointer;padding:0}
+#specbar button:active{background:#2a4a68}
+#specbar #spName{min-width:150px;text-align:center}
+.mob #specbar{bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:12px;padding:4px 8px}.mob #specbar #spName{min-width:110px}
 </style>
 </head><body>
 <canvas id="gl"></canvas>
@@ -307,7 +317,7 @@ body.isdead #rcbtn{display:none!important}
   <h1>AETHERION</h1><div class="sub">5v5 · Fog of war · Turrets · Minions · Jungle · Drovalt Dragon &amp; Dragon</div>
   <div class="row"><input id="nm" maxlength="14" placeholder="Summoner name"></div>
   <div id="rlab">CHOOSE YOUR ROLE</div><div id="roles"></div>
-  <div id="rlab" style="margin-top:2px">CHOOSE YOUR CHAMPION</div>
+  <div id="rlab" class="clab" style="margin-top:2px">CHOOSE YOUR CHAMPION</div>
   <div class="row" id="champs"></div>
   <div id="cdesc"></div>
   <div class="row"><input id="srv" placeholder="Rift server (wss://…)"></div>
@@ -343,7 +353,7 @@ window.addEventListener('error',e=>{const x=$('err');x.style.display='block';x.t
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot,lerp=(a,b,t)=>a+(b-a)*t;
 const qs=new URLSearchParams(location.search);
 // ---------- state ----------
-let DEF=null,MAP=null,ws=null,me=null,myId=0,myTeam=0,myCh=0,nameMap={},selCh=0,inGame=false,phase='lobby',gT=0,retry=0,resumed=false;
+let DEF=null,MAP=null,ws=null,me=null,myId=0,myTeam=0,myCh=0,nameMap={},selCh=0,inGame=false,phase='lobby',gT=0,retry=0,resumed=false,SPEC=false,specFollow=0;
 let ended=false,finalRo=null;   // ended = the match is over: no more game input, no auto reconnect
 var CAMSGN=1;   // +1 = normal camera, -1 = RED team: the whole view is turned 180 degrees (camera, joystick, aim drag and minimap) so your base is at the bottom of the screen like blue's
 // Player id: ONE id per device (localStorage), so closing the game and coming back restores your hero. ONLY ONE TAB per device may be open: a second tab asks the first one (BroadcastChannel,
@@ -386,14 +396,15 @@ const CHN=[['Pyra','Pyromancer','#ff5a1a'],['Glacia','Cryomancer','#6ad8ff'],['V
 try{selCh=Math.max(0,Math.min(CHN.length-1,(+localStorage.getItem('riftch'))||0))}catch(e){}
 CHN.forEach((c,i)=>{const d=document.createElement('div');d.className='champ'+(i===selCh?' sel':'');d.innerHTML=`<div class="orb" style="background:${c[2]};color:${c[2]}"></div><b>${c[0]}</b><i>${c[1]}</i>`;d.onclick=()=>{selCh=i;if(i===5)selRole='jungle';else if(selRole==='jungle')selRole='mage';try{localStorage.setItem('riftrole',selRole)}catch(e){}try{localStorage.setItem('riftch',i)}catch(e){}paintRoles();[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===i));showDesc()};$('champs').appendChild(d)});
 // ---- role picker (only Support and Mage are playable for now) ----
-const ROLES_C=[['support','Support','💚','Heal · Shield · Enchant · Warden',1],['late','Late Bloom','🏹','Attack speed · Crit · Lifesteal · Pierce',1],['mage','Mage','🔮','Spell damage',1],['front','Front','⚔️','Tank · Half AD / half AP · Leap · Pull · Hurricane',1],['jungle','Jungle','🌲','Phoenix only · hybrid AD / AP · objective hunter',1]];
+const ROLES_C=[['support','Support','💚','Heal · Shield · Enchant · Warden',1],['late','Late Bloom','🏹','Attack speed · Crit · Lifesteal · Pierce',1],['mage','Mage','🔮','Spell damage',1],['front','Front','⚔️','Tank · Half AD / half AP · Leap · Pull · Hurricane',1],['jungle','Jungle','🌲','Phoenix only · hybrid AD / AP · objective hunter',1],['spec','Spectator','👁️','Watch a match of 10 bots · blue side · free camera',1]];
 const SUPKIT=[['Healer','#5aff8a',['💚 Mending Light','🌿 Radiant Aura','🌱 Life Spring']],['Shielder','#4aa8ff',['🛡️ Aegis Shield','🔰 Bulwark','🔵 Refuge Dome']],['Enchanter','#c070ff',['🌳 Life Drainer','☠️ Weakening Curse','⏳ Time Warp']],['Warden','#ffd24a',['🔆 Binding Light','🪢 Rescue Pull','🌟 Divine Intervention']]];
 let selRole=(()=>{try{const v=localStorage.getItem('riftrole');return v==='support'||v==='late'||v==='front'||v==='jungle'?v:'mage'}catch(e){return 'mage'}})();
 if(selCh===5)selRole='jungle';else if(selRole==='jungle'){selCh=5;[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===5))}
-function paintRoles(){[...$('roles').children].forEach(d=>d.classList.toggle('sel',d.dataset.id===selRole))}
+function paintRoles(){[...$('roles').children].forEach(d=>d.classList.toggle('sel',d.dataset.id===selRole));const sp=selRole==='spec';$('champs').style.display=sp?'none':'';const cl=document.querySelector('.clab');if(cl)cl.style.display=sp?'none':''}
 ROLES_C.forEach(r=>{const d=document.createElement('div');d.className='role'+(r[4]?'':' off');d.dataset.id=r[0];d.title=r[4]?r[3]:r[1]+' — coming soon';d.innerHTML=`<em>SOON</em><span class="ri">${r[2]}</span><b>${r[1]}</b><i>${r[3]}</i>`;
   d.onclick=()=>{if(!r[4]){$('mstat').textContent=r[1]+' is not available yet — pick Support or Mage.';return}$('mstat').textContent='';selRole=r[0];if(r[0]==='jungle')selCh=5;else if(selCh===5)selCh=0;try{localStorage.setItem('riftch',selCh)}catch(e){}[...$('champs').children].forEach((x,j)=>x.classList.toggle('sel',j===selCh));try{localStorage.setItem('riftrole',selRole)}catch(e){}paintRoles();showDesc()};$('roles').appendChild(d)});
 function showDesc(){const c=DEF?DEF.ch[selCh]:null;const head=(c?`<b>${c.n}</b> · ${c.role} · ${c.rng>6?'Ranged':'Melee'} · HP ${c.hp} · AD ${c.ad}<br>`:'');
+  if(selRole==='spec'){$('cdesc').innerHTML='<b>👁️ Spectator</b><br><span style="opacity:.9">You have no champion and cannot cast. All 10 players are bots. You are on the <b style="color:#6ab4ff">blue (allied)</b> side and see the whole map with no fog of war. Drag the screen or use WASD to move the camera, ◀ ▶ to follow a player.</span>';return}
   if(selRole==='jungle'){const sp=DEF&&DEF.sp&&DEF.sp.length>=60?DEF.sp.slice(48):null,K=[['Burst','#ff7a1a','Fire Dance · Splash · Song'],['Blessings','#ffd24a','Flock · Shield · Shell'],['Fire','#ff4a3a','Fire Set · Laser · Phoenix Call'],['Vision','#c8a0ff','Clone · Magma · Souls']];
     $('cdesc').innerHTML=head+'<span><b>Jungle — Ancient Feather (Phoenix)</b>. Only the Phoenix can play Jungle. Hybrid: every spell is half physical / half magic. 3 buttons + a ⇄ switch = 4 sets.</span><br>'+
       K.map((k,j)=>`<span class="set" style="color:${k[1]};border-color:${k[1]}"><b>${k[0]}</b> <small>${k[2]}</small> · ${sp?[0,1,2].map(q=>`<span title="${sp[j*3+q].d.replace(/"/g,'&quot;')}" style="margin:0">${sp[j*3+q].ic} ${sp[j*3+q].n}</span>`).join(' · '):''}</span>`).join('')+
@@ -405,7 +416,7 @@ function showDesc(){const c=DEF?DEF.ch[selCh]:null;const head=(c?`<b>${c.n}</b> 
   if(selRole==='late'){const sp=DEF&&DEF.sp&&DEF.sp.length>=36?DEF.sp.slice(24):null,K=[['Rapid Fire','#ff9a3a','Attack speed / DPS'],['Deadeye','#ffe24a','Critical strikes'],['Bloodlust','#ff4a6a','Lifesteal / sustain'],['Piercing','#6ab4ff','Damage / armor shred']];
     $('cdesc').innerHTML=head+'<span><b>Late Bloom</b> — marksman. 3 buttons + a ⇄ switch = 4 sets; almost every spell enhances your basic attacks.</span><br>'+
       K.map((k,j)=>`<span class="set" style="color:${k[1]};border-color:${k[1]}"><b>${k[0]}</b> <small>${k[2]}</small> · ${sp?[0,1,2].map(q=>`<span title="${sp[j*3+q].d.replace(/"/g,'&quot;')}" style="margin:0">${sp[j*3+q].ic} ${sp[j*3+q].n}</span>`).join(' · '):''}</span>`).join('')+
-      '<br><span style="color:#ffb070">🌸 Late Bloom (passive)</span><span style="opacity:.85"> +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level. Fragile and slow early; the strongest carry late. Longest attack range (+8m) and real arrows.</span><br><span style="opacity:.8">Shop: new Marksman items add attack speed, crit, lifesteal and armor penetration.</span>';return}
+      '<br><span style="color:#ffb070">🌸 Late Bloom (passive)</span><span style="opacity:.85"> +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level. Fragile and slow early; the strongest carry late. Longest attack range (+6m) and real arrows. Deals 25% less damage to buildings, so let your minions push.</span><br><span style="opacity:.8">Shop: new Marksman items add attack speed, crit, lifesteal and armor penetration.</span>';return}
   if(selRole==='support'){const sp=DEF&&DEF.sp&&DEF.sp.length>=24?DEF.sp.slice(12):null;
     $('cdesc').innerHTML=head+'<span><b>Support</b> — 3 buttons + a ⇄ switch = 4 sets. Scales with level, AP, Heal Power and Cooldown Reduction.</span><br>'+
       SUPKIT.map((k,j)=>`<span class="set" style="color:${k[1]};border-color:${k[1]}"><b>${k[0]}</b> · ${k[2].map((n,q)=>sp?`<span title="${sp[j*3+q].d.replace(/"/g,'&quot;')}" style="margin:0">${n}</span>`:n).join(' · ')}</span>`).join('')+
@@ -427,14 +438,14 @@ function connect(){
   w.onerror=()=>{};
 }
 function connect2(){let w;try{w=new WebSocket(wsUrl())}catch(e){return}ws=w;w.onopen=()=>{retry=0;resumed=true;const t0=performance.now();setTimeout(()=>{if(ws===w&&w.readyState===1&&!(lastHi>t0))send({t:'j',n:$('nm').value||'Summoner',c:selCh,r:selRole})},1500)};w.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onNet(m)};w.onclose=()=>{if(ws!==w||ended)return;if(retry<40){retry++;setTimeout(()=>{if(ws===w)connect2()},1500)}else location.reload()};w.onerror=()=>{}}
-function send(o){if(ended&&o.t!=='leave'&&o.t!=='pg')return;if(o.t==='sk')o.sk=BL.skin;if(o.t==='dir'){const l=Math.hypot(o.x,o.z),v=(me&&me.ms)||6.7;inDir.on=l>.05;inDir.t=performance.now();inDir.x=l?o.x/l*v:0;inDir.z=l?o.z/l*v:0}else if(o.t==='mv')inDir.on=false;if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
+function send(o){if(SPEC&&o.t!=='leave'&&o.t!=='pg'&&o.t!=='j')return;if(ended&&o.t!=='leave'&&o.t!=='pg')return;if(o.t==='sk')o.sk=BL.skin;if(o.t==='dir'){const l=Math.hypot(o.x,o.z),v=(me&&me.ms)||6.7;inDir.on=l>.05;inDir.t=performance.now();inDir.x=l?o.x/l*v:0;inDir.z=l?o.z/l*v:0}else if(o.t==='mv')inDir.on=false;if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
 $('play').onclick=()=>{ac();if(MOB&&document.documentElement.requestFullscreen)try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}connect()};
 function onNet(m){
   switch(m.t){
     case 'defs':DEF=m;showDesc();break;
     case 'full':$('mstat').textContent='Server full.';break;
     case 'pg':pingMs=Math.round(performance.now()-m.c);break;
-    case 'hi':try{BL.clearAll()}catch(e){}lastHi=performance.now();myId=m.id;myTeam=m.team;CAMSGN=m.team===1?-1:1;myCh=m.ch;myRole=m.rl||'mage';SB=({support:12,late:24,front:36,jungle:48})[myRole]||0;MAP=m.map;window.__TD=m.td||[];buildWorld(m.blds);startGame();resumed=true;break;
+    case 'hi':try{BL.clearAll()}catch(e){}lastHi=performance.now();myId=m.id;myTeam=m.team;CAMSGN=m.team===1?-1:1;myCh=m.ch;myRole=m.rl||'mage';SPEC=!!m.spec;document.body.classList.toggle('spec',SPEC);SB=({support:12,late:24,front:36,jungle:48})[myRole]||0;MAP=m.map;window.__TD=m.td||[];buildWorld(m.blds);startGame();resumed=true;break;
     case 's':onSnap(m);break;
     case 'ro':ro=m;if($('score').style.display==='flex')renderScore();if(m.final)onFinal(m);break;
     case 'ev':if(m.k==='gold'){floatTxt(m.x,m.z,'+'+m.v+'g','#ffd24a',16);tone(900,.08,'sine',.05,1300)}else if(m.k==='msg')hint(m.s);break;
@@ -1037,7 +1048,7 @@ let zoneSeen={};
 const MINPOOL={};
 function onSnap(m){
   if(!MAP||!scene.userData.ok)return;
-  phase=m.ph;gT=m.T;me=m.me;kl=m.kl||kl;snapT=performance.now();
+  phase=m.ph;gT=m.T;me=m.me;if(SPEC){me.x=camX;me.z=camZ}kl=m.kl||kl;snapT=performance.now();
   $('sb').textContent=kl[myTeam];$('sr').textContent=kl[1-myTeam];
   const s=Math.max(0,Math.floor(m.ph==='lobby'?-m.pre:m.T)),mn=Math.floor(Math.abs(s)/60),sc=Math.abs(s)%60;$('tm').textContent=(m.ph==='lobby'?'Starts in ':'')+(m.ph==='lobby'?Math.ceil(m.pre)+'s':mn+':'+String(sc).padStart(2,'0'));
   // heroes
@@ -1087,13 +1098,13 @@ function buildHUD(){
 function refreshFan(){fanEls.forEach((d,k)=>{const i=SB+page*3+k;d.dataset.i=i;const s=sdef(i);d.querySelector('.k').innerHTML=s.ic+'<small>'+s.n+'</small>';if(SB){d.style.setProperty('--ac',setCol(page));d.style.borderColor=setCol(page)}});const p=$('pgi');if(p)p.textContent=SB&&roleSets()?roleSets()[page].n.slice(0,5):(page+1)+'/'+NPG}
 function bindFan(d,k){d.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];startAim(SB+page*3+k,'touch',t.identifier,t.clientX,t.clientY)},{passive:false})}
 function updPortraits(){
-  const al=[];for(const id in ent.h){const e=ent.h[id];if(e.team===myTeam)al.push([+id,e])}al.sort((a,b)=>a[0]-b[0]);const P=$('port');
-  if(P.children.length!==al.length){P.innerHTML='';ptEls={};al.forEach(a=>{const d=document.createElement('div');d.className='pt';d.innerHTML=`<i style="background:radial-gradient(#fff6,${'#'+DEF.ch[a[1].ch].col.toString(16).padStart(6,'0')})"></i><b></b><u></u>`;P.appendChild(d);ptEls[a[0]]=d})}
-  for(const[id,e]of al){const d=ptEls[id];if(!d)continue;d.classList.toggle('dead',!!e.dead);d.querySelector('b').textContent=e.lv;d.querySelector('u').style.width=(e.dead?0:Math.max(0,e.hp/e.mhp*100))+'%';d.style.borderColor=id===myId?'#ffe27a':'#3a8cff'}
+  const al=[];for(const id in ent.h){const e=ent.h[id];if(SPEC||e.team===myTeam)al.push([+id,e])}al.sort((a,b)=>(a[1].team-b[1].team)||(a[0]-b[0]));const P=$('port');
+  if(P.children.length!==al.length){P.innerHTML='';ptEls={};al.forEach(a=>{const d=document.createElement('div');d.className='pt';d.innerHTML=`<i style="background:radial-gradient(#fff6,${'#'+DEF.ch[a[1].ch].col.toString(16).padStart(6,'0')})"></i><b></b><u></u>`;P.appendChild(d);ptEls[a[0]]=d;if(SPEC){d.style.cursor='pointer';d.style.pointerEvents='auto';d.onclick=()=>specPick(a[0])}})}
+  for(const[id,e]of al){const d=ptEls[id];if(!d)continue;d.classList.toggle('dead',!!e.dead);d.querySelector('b').textContent=e.lv;d.querySelector('u').style.width=(e.dead?0:Math.max(0,e.hp/e.mhp*100))+'%';d.style.borderColor=SPEC?(id===specFollow?'#ffe27a':e.team?'#ff5a4a':'#3a8cff'):(id===myId?'#ffe27a':'#3a8cff')}
 }
 function guardHTML(el){if(!el||el.__gh)return;el.__gh=1;const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');Object.defineProperty(el,'innerHTML',{configurable:true,get(){return d.get.call(this)},set(v){if(this.__lh===v)return;this.__lh=v;d.set.call(this,v)}})}
 function updateHUD(){
-  if(!me||!DEF)return;guardHTML($('stt'));guardHTML($('buffs'));
+  if(!me||!DEF)return;if(SPEC){updSpec();return}guardHTML($('stt'));guardHTML($('buffs'));
   const c=DEF.ch[myCh];$('pch').style.background='radial-gradient(#fff8,'+'#'+c.col.toString(16).padStart(6,'0')+')';$('plv').textContent=me.l;$('hnm').textContent=(nameLookup(myId)||'You')+' · '+c.n+(SB?' · '+(myRole==='late'?'Late Bloom':myRole==='front'?'Front':myRole==='jungle'?'Jungle':'Support'):'');
   const hb=$('hpb'),shv=me.sh|0,tot=Math.max(me.mhp,me.hp+shv)||1;hb.firstChild.style.width=(me.hp/tot*100)+'%';let sb=hb.querySelector('i.shb');if(!sb){sb=document.createElement('i');sb.className='shb';sb.style.background='linear-gradient(#bfe8ff,#3a8cff)';hb.insertBefore(sb,hb.lastChild)}sb.style.left=(me.hp/tot*100)+'%';sb.style.width=(shv/tot*100)+'%';hb.lastChild.textContent=me.hp+(shv?' +'+shv:'')+' / '+me.mhp;
   $('mpb').firstChild.style.width=(me.mp/me.mmp*100)+'%';$('xpb').firstChild.style.width=(me.xp/me.xn*100)+'%';
@@ -1126,7 +1137,7 @@ function mkAimMeshes(){
 function myPos(){const e=ent.h[myId];return e&&e.x!==null?[e.x,e.z]:[me?me.x:0,me?me.z:0]}
 function mouseWorld(cx,cy){ndc.set(cx/innerWidth*2-1,-(cy/innerHeight)*2+1);rayc.setFromCamera(ndc,cam);const p=new THREE.Vector3();let h=0,r=null;for(let k=0;k<4;k++){gplane.constant=-h;if(!rayc.ray.intersectPlane(gplane,p)){r=null;break}r=[p.x,p.z];h=window.HF?HF(p.x,p.z):0}gplane.constant=0;return r}
 let mouseXY=[innerWidth/2,innerHeight/2];
-function startAim(i,src,tid,cx,cy){
+function startAim(i,src,tid,cx,cy){if(SPEC)return;
   if(!me||me.rt>0)return;const s=sdef(i);
   if(me.l<s.lv){hint(s.n+' unlocks at level '+s.lv);return}
   if(s.k==='drain'&&me.cn&&me.cn[0]===i){ac();aim={i,src,tid,sx:cx,sy:cy,cx,cy,drag:0,def:Object.assign({},s,{k:'atarget',rng:s.lnk||18})};return}   // Life Drainer, pressed again while channeling: aim at an ally
@@ -1181,6 +1192,7 @@ function endAim(cast){
 const keys={};let dirSent=0;
 const KMAP={'1':0,'2':1,'3':2,'4':3,'5':4,'6':5,'7':6,'8':7,'9':8,'0':9,'-':10,'=':11};
 addEventListener('keydown',e=>{if(!inGame||e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();
+  if(SPEC){if(k==='tab'){e.preventDefault();showScore(true)}else if('wasd'.includes(k)||k.startsWith('arrow')){keys[k]=1;if(k.startsWith('arrow'))e.preventDefault()}else if(k==='q'||k==='[')specCycle(-1);else if(k==='e'||k===']')specCycle(1);return}
   if(e.repeat&&k in KMAP)return;
   if(k in KMAP){startAim(KMAP[k]+SB,'mouse');e.preventDefault();return}
   if(k==='b'){send({t:'rc'});return}if(k==='p'){toggleShop();return}if(k==='tab'){e.preventDefault();showScore(true);return}
@@ -1200,10 +1212,11 @@ function pickUnit(x,z){let best=null,bd=1e9;
   for(const k of['h','j','m']){for(const id in ent[k]){const e=ent[k][id];if(e.hidden||e.dead||e.x===null||(k!=='j'&&e.team===myTeam))continue;const rr=k==='h'?2.2:k==='j'?(MSZ[e.type]||1)+1:1.8;const d=hyp(e.x-x,e.z-z);if(d<rr&&d<bd){bd=d;best=+id}}}
   for(const id in bldObjs){const b=bldObjs[id];if(b.team===myTeam||!b.alive)continue;const d=hyp(b.x-x,b.z-z);if(d<b.r+1.5&&d<bd){bd=d;best=+id}}
   return best}
-function clickWorld(cx,cy){const w=mouseWorld(cx,cy);if(!w)return;const id=pickUnit(w[0],w[1]);
+function clickWorld(cx,cy){if(SPEC)return;const w=mouseWorld(cx,cy);if(!w)return;const id=pickUnit(w[0],w[1]);
   if(id){send({t:'atk',id});ringFx(w[0],w[1],1.6,0xff4a3a,.4)}else{send({t:'mv',x:w[0],z:w[1]});ringFx(w[0],w[1],1.4,0x6aff8a,.45)}}
 // desktop WASD dir
 setInterval(()=>{if(!inGame||MOB)return;let x=0,z=0;if(keys.a||keys.arrowleft)x--;if(keys.d||keys.arrowright)x++;if(keys.w||keys.arrowup)z--;if(keys.s||keys.arrowdown)z++;
+  if(SPEC){if(x||z){camX=clamp(camX+x*1.8,-140,140);camZ=clamp(camZ+z*1.8,-140,140);if(!camFree){camFree=true;updCamBtn()}}return}
   if(x||z){send({t:'dir',x,z});dirSent=1}else if(dirSent){send({t:'dir',x:0,z:0});dirSent=0}},50);
 // mobile joystick + fan drag
 const joy={id:null,x:0,z:0,cx:0,cy:0};
@@ -1239,22 +1252,22 @@ function renderShop(){
 function showScore(v){if(v)renderScore();$('score').style.display=v?'flex':'none'}
 $('bscore').onclick=()=>showScore(true);$('score').onclick=()=>showScore(false);
 function renderScore(){if(!ro)return;const rows=ro.rows;let h='';
-  for(const team of[myTeam,1-myTeam]){h+=`<tr><th colspan="7" style="text-align:left;color:${team?'#ff8a7a':'#8ac4ff'}">${team===myTeam?'YOUR TEAM':'ENEMY TEAM'} (${kl[team]} kills)</th></tr><tr style="opacity:.6"><td></td><td>Name</td><td>Lv</td><td>K/D/A</td><td>CS</td><td>Items</td><td>Gold</td></tr>`;
+  for(const team of[myTeam,1-myTeam]){h+=`<tr><th colspan="7" style="text-align:left;color:${team?'#ff8a7a':'#8ac4ff'}">${SPEC?(team?'RED TEAM':'BLUE TEAM · ALLIED'):team===myTeam?'YOUR TEAM':'ENEMY TEAM'} (${kl[team]} kills)</th></tr><tr style="opacity:.6"><td></td><td>Name</td><td>Lv</td><td>K/D/A</td><td>CS</td><td>Items</td><td>Gold</td></tr>`;
     rows.filter(r=>r[2]===team).forEach(r=>{h+=`<tr class="${team?'r':'b'}${r[0]===myId?' me':''}"><td>${DEF.ch[r[3]].n[0]}</td><td>${esc(r[1])}</td><td>${r[4]}</td><td>${r[5]}/${r[6]}/${r[7]}</td><td>${r[8]}</td><td>${r[9].filter(x=>x!=null).map(x=>DEF.items[x][1]).join('')}</td><td class="gold">${r[10]}</td></tr>`})}
   $('stb').innerHTML=h}
 function showOver(m){
   try{BL.clearAll()}catch(e){}
   const first=!fin.shown;fin.shown=true;fin.done=true;fin.on=false;ended=true;document.body.classList.add('fin','fin2');$('finbanner').className='';
-  const win=m.w===myTeam,ov=$('ov');$('over').style.display='flex';ov.textContent=win?'VICTORY':'DEFEAT';ov.style.color=win?'#6ab4ff':'#ff6a5a';
+  const win=m.w===myTeam,ov=$('ov');$('over').style.display='flex';ov.textContent=SPEC?(m.w?'RED TEAM WINS':'BLUE TEAM WINS'):(win?'VICTORY':'DEFEAT');ov.style.color=win?'#6ab4ff':'#ff6a5a';
   const T=Math.floor(m.T||0);$('ovs').textContent=(m.w?'Red':'Blue')+' team destroyed the enemy Nexus  ·  match time '+Math.floor(T/60)+':'+String(T%60).padStart(2,'0');
   const rows=m.rows,sc=r=>r[5]*3+r[7]*1.5-r[6]*1.2+(r[11]||0)/1200+(r[13]||0)*2,best=rows.reduce((a,r)=>sc(r)>sc(a)?r:a,rows[0]),maxD=Math.max(1,...rows.map(r=>r[11]||0));
   let h='';
   for(const team of[m.w,1-m.w]){const tr=rows.filter(r=>r[2]===team),kk=tr.reduce((a,r)=>a+r[5],0);
-    h+=`<table><tr><th colspan="12" style="color:${team?'#ff8a7a':'#8ac4ff'}">${team===m.w?'🏆 WINNERS':'DEFEATED'} — ${team?'RED':'BLUE'} TEAM${team===myTeam?' (YOU)':''} · ${kk} kills</th></tr><tr class="hd"><td></td><td>Player</td><td>Lv</td><td>K / D / A</td><td>KDA</td><td>CS</td><td>Damage to champions</td><td>Healing</td><td>Towers</td><td>Items</td><td>Gold</td></tr>`;
+    h+=`<table><tr><th colspan="12" style="color:${team?'#ff8a7a':'#8ac4ff'}">${team===m.w?'🏆 WINNERS':'DEFEATED'} — ${team?'RED':'BLUE'} TEAM${team===myTeam&&!SPEC?' (YOU)':''} · ${kk} kills</th></tr><tr class="hd"><td></td><td>Player</td><td>Lv</td><td>K / D / A</td><td>KDA</td><td>CS</td><td>Damage to champions</td><td>Healing</td><td>Towers</td><td>Items</td><td>Gold</td></tr>`;
     for(const r of tr){const c=DEF.ch[r[3]],col='#'+(c.col>>>0).toString(16).padStart(6,'0'),kda=((r[5]+r[7])/Math.max(1,r[6])).toFixed(1);
       h+=`<tr class="${team?'r':'b'}${r[0]===myId?' me':''}"><td><span class="ovc" style="background:${col}">${c.n[0]}</span></td><td>${esc(r[1])}${r===best?' 👑':''}</td><td>${r[4]}</td><td>${r[5]} / ${r[6]} / ${r[7]}</td><td>${kda}</td><td>${r[8]}</td><td><div class="ovd"><i style="width:${Math.round((r[11]||0)/maxD*100)}%"></i><span>${(r[11]||0).toLocaleString()}</span></div></td><td>${(r[12]||0).toLocaleString()}</td><td>${r[13]||0}</td><td>${r[9].filter(x=>x!=null).map(x=>DEF.items[x][1]).join('')}</td><td class="gold">${r[10]}</td></tr>`}
     h+='</table>'}
-  $('ovt').innerHTML=h;if(first)say(win?'Victory':'Defeat');
+  $('ovt').innerHTML=h;if(first)say(SPEC?(m.w?'Red team wins':'Blue team wins'):(win?'Victory':'Defeat'));
 }
 
 // ---------- END OF MATCH: everything pauses, camera flies to the Nexus, it explodes, then the stats screen ----------
@@ -1268,7 +1281,7 @@ function startFinale(e){
   camFree=true;document.body.classList.add('fin');
   if(window.speechSynthesis)try{speechSynthesis.cancel()}catch(x){}
   const bn=$('finbanner');bn.className='on '+(b.team===myTeam?'red':'blue');
-  bn.innerHTML=(b.team===myTeam?'Your Nexus is falling':'Enemy Nexus is falling')+'<small>'+(b.team===myTeam?'The base cannot hold':'Victory is within reach')+'</small>';
+  bn.innerHTML=SPEC?(b.team?'Red':'Blue')+' Nexus is falling<small>The match is decided</small>':(b.team===myTeam?'Your Nexus is falling':'Enemy Nexus is falling')+'<small>'+(b.team===myTeam?'The base cannot hold':'Victory is within reach')+'</small>';
   tone(70,1.2,'sawtooth',.12,30);
 }
 function finDebris(x,z,y0,n,col){
@@ -1296,7 +1309,7 @@ function finBig(b){
   const t0=fin.t;ANIM.push(tm=>{const k=Math.min(1,(fin.t-t0)/1.2),sc=11*k;cr.scale.set(sc,sc,1);gl.scale.set(sc*.9,sc*.9,1);gl.material.opacity=(.5+.3*Math.sin(tm*5))*(k)});
   shake(2);setTimeout(()=>shake(1.4),250);setTimeout(()=>shake(.9),600);
   tone(50,1.8,'sawtooth',.26,16);tone(120,.9,'square',.13,30);setTimeout(()=>tone(180,.5,'triangle',.1,40),120);
-  const bn=$('finbanner');bn.className='';setTimeout(()=>{if(!fin.on)return;bn.className='on '+(fin.win?'blue':'red');bn.innerHTML=fin.win?'Victory':'Defeat'},1500);
+  const bn=$('finbanner');bn.className='';setTimeout(()=>{if(!fin.on)return;bn.className='on '+(fin.win?'blue':'red');bn.innerHTML=SPEC?(fin.win?'Blue team wins':'Red team wins'):(fin.win?'Victory':'Defeat')},1500);
 }
 function finTick(dt){
   const b=fin.b;if(!b)return;fin.t+=dt;const T=fin.t;camFree=true;inDir.on=false;
@@ -1327,10 +1340,10 @@ const mmx=$('mmc').getContext('2d');
 const FOGR=new Map();FOGR.stamp=new Map();FOGR.frame=0;   // per-source smoothed ray lengths for the fog of war
 function drawFogAndMap(){
   if(!MAP||!me)return;if(++FOGR.frame%90===0)for(const[k,f]of FOGR.stamp)if(FOGR.frame-f>30){FOGR.stamp.delete(k);FOGR.delete(k)}
-  const srcs=[];for(const id in ent.h){const e=ent.h[id];if(e.team===myTeam&&!e.dead&&e.x!==null)srcs.push([e.x,e.z,24,'h'+id])}
-  for(const id in ent.m){const e=ent.m[id];if(e.team===myTeam)srcs.push([e.x,e.z,17,'m'+id])}
-  for(const id in bldObjs){const b=bldObjs[id];if(b.team===myTeam&&b.alive)srcs.push([b.x,b.z,b.kind==='t'?20:16,'b'+id])}
-  const c=fogCtx,S=FOGN/300;c.globalCompositeOperation='source-over';c.clearRect(0,0,FOGN,FOGN);c.fillStyle='rgba(3,6,16,'+((typeof SET!=='undefined'&&SET&&typeof SET.fog==='number'?Math.max(20,Math.min(95,SET.fog)):80)/100)+')';c.fillRect(0,0,FOGN,FOGN);c.globalCompositeOperation='destination-out';
+  const srcs=[];for(const id in ent.h){const e=ent.h[id];if(!SPEC&&e.team===myTeam&&!e.dead&&e.x!==null)srcs.push([e.x,e.z,24,'h'+id])}
+  for(const id in ent.m){const e=ent.m[id];if(!SPEC&&e.team===myTeam)srcs.push([e.x,e.z,17,'m'+id])}
+  for(const id in bldObjs){const b=bldObjs[id];if(!SPEC&&b.team===myTeam&&b.alive)srcs.push([b.x,b.z,b.kind==='t'?20:16,'b'+id])}
+  const c=fogCtx,S=FOGN/300;c.globalCompositeOperation='source-over';c.clearRect(0,0,FOGN,FOGN);c.fillStyle='rgba(3,6,16,'+((typeof SET!=='undefined'&&SET&&typeof SET.fog==='number'?Math.max(20,Math.min(95,SET.fog)):80)/100)+')';if(!SPEC)c.fillRect(0,0,FOGN,FOGN);c.globalCompositeOperation='destination-out';
   if(MAP.blk&&!MAP.vb){const gn=MAP.gn,vb=MAP.vb=new Uint8Array(gn*gn);let k=0,cur=0;for(const run of MAP.blk){if(cur)vb.fill(1,k,k+run);k+=run;cur^=1}}
   const vb=MAP.vb,gn=MAP.gn,cs=MAP.cs,go=MAP.go,solid=(px,pz)=>{const i=Math.floor((px+go)/cs),j=Math.floor((pz+go)/cs);return i<0||j<0||i>=gn||j>=gn||vb[j*gn+i]===1};
   for(const s of srcs){const x=(s[0]+150)*S,y=(s[1]+150)*S,r=s[2]*S;
@@ -1356,12 +1369,27 @@ function drawFogAndMap(){
   for(const id in ent.h){const e=ent.h[id];if(e.hidden||e.dead||e.x===null)continue;mmx.fillStyle=e.team?'#ff4a3a':'#3a8cff';mmx.beginPath();mmx.arc(X(e.x),X(e.z),(+id===myId?5:4)*(window.MMZ?1.4:1),0,6.3);mmx.fill();mmx.strokeStyle=+id===myId?'#fff':'#000';mmx.lineWidth=window.MMZ?1.8:1.5;mmx.stroke()}
   // fog on minimap
   mmx.globalAlpha=.62;mmx.drawImage(fogCv,0,0,W,W);mmx.globalAlpha=1;
-  const ce=ent.h[myId];if(ce){mmx.strokeStyle='#fff';mmx.lineWidth=1;const w=60*k,h=44*k;mmx.strokeRect(X(camX)-w/2,X(camZ)-h/2+4*k,w,h)}
+  const ce=ent.h[myId];if(ce||SPEC){mmx.strokeStyle='#fff';mmx.lineWidth=1;const w=60*k,h=44*k;mmx.strokeRect(X(camX)-w/2,X(camZ)-h/2+4*k,w,h)}
 }
 // ---------- main loop ----------
 let last=performance.now(),camX=0,camZ=0,fogT=0,t0=0;
+// ---------- SPECTATOR helpers ----------
+function specHeroes(){return Object.keys(ent.h).map(Number).filter(id=>ent.h[id]&&ent.h[id].x!==null).sort((a,b)=>(ent.h[a].team-ent.h[b].team)||(a-b))}
+function specLabel(){const el=$('spName');if(!el)return;const e=ent.h[specFollow];if(!e||!DEF){el.textContent=camFree?'Free camera':'…';return}const c=DEF.ch[e.ch];el.textContent=(camFree?'🎥 free · ':'')+(c?c.n:'')+' · '+(e.team?'Red':'Blue')+(nameLookup(specFollow)?' ('+nameLookup(specFollow).replace(/\s*\(bot\)/,'')+')':'')}
+function specPick(id){specFollow=id;camFree=false;updCamBtn();specLabel()}
+function specCycle(d){const L=specHeroes();if(!L.length)return;let i=L.indexOf(specFollow);i=i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length;specPick(L[i])}
+function updSpec(){
+  if(!specFollow){const L=specHeroes().filter(id=>ent.h[id].team===0);if(L.length)specPick(L[0])}
+  updPortraits();specLabel();
+}
+function mkSpecBar(){
+  if($('specbar'))return;const d=document.createElement('div');d.id='specbar';
+  d.innerHTML='<b>👁 SPECTATING</b><button id="spPrev" title="Previous player (Q)">◀</button><span id="spName">…</span><button id="spNext" title="Next player (E)">▶</button>';
+  $('hud').appendChild(d);
+  for(const[id,dir]of[['spPrev',-1],['spNext',1]]){const b=$(id);b.addEventListener('click',()=>specCycle(dir));b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();specCycle(dir)},{passive:false})}
+}
 function startGame(){
-  inGame=true;$('menu').style.display='none';$('hud').style.display='block';buildHUD();{const sb=$('bskin');if(sb)sb.style.display=SB?'none':''}
+  inGame=true;$('menu').style.display='none';$('hud').style.display='block';buildHUD();if(SPEC){mkSpecBar();hint('Spectating the blue side: drag or WASD moves the camera, ◀ ▶ follow a player, Tab scoreboard')}{const sb=$('bskin');if(sb)sb.style.display=SB?'none':''}
   const e=ent.h[myId];camX=-134;camZ=134;
   if(!startGame.once){startGame.once=1;requestAnimationFrame(loop)}
 }
@@ -1383,7 +1411,7 @@ function loop(now){
   supTick(dt);
   // camera
   if(fin.on)finTick(dt);
-  const ce=ent.h[myId];if(ce&&ce.x!==null&&!camFree){camX=lerp(camX,ce.x,1-Math.exp(-14*dt));camZ=lerp(camZ,ce.z,1-Math.exp(-14*dt))}
+  const ce=ent.h[SPEC?specFollow:myId];if(ce&&ce.x!==null&&!camFree){camX=lerp(camX,ce.x,1-Math.exp(-14*dt));camZ=lerp(camZ,ce.z,1-Math.exp(-14*dt))}
   shk*=Math.pow(.02,dt);const sx=(Math.random()-.5)*shk,sz=(Math.random()-.5)*shk;
   cam.position.set(camX+sx,(MOB?34:36)-fin.dh,camZ-2+sz+23*CAMSGN);cam.lookAt(camX+sx,0,camZ-2+sz);
   // bar billboards in world space
@@ -2474,7 +2502,7 @@ function heroAnim(dt){entLift();monAnim(dt);for(const id in ent.h){const e=ent.h
  const up=ev=>{clearTimeout(timer);if(shown){shown=0;ev.stopImmediatePropagation();ev.preventDefault()}};
  document.addEventListener('mousedown',down,true);document.addEventListener('touchstart',down,{capture:true,passive:true});
  for(const t of['mouseup','touchend','touchcancel'])document.addEventListener(t,up,true);
- setTimeout(()=>{try{if(!SB)hint('Tip: hold 🌈 Prism Beam to choose a skin')}catch(e){}},4000)})();
+ setTimeout(()=>{try{if(!SB&&!SPEC)hint('Tip: hold 🌈 Prism Beam to choose a skin')}catch(e){}},4000)})();
 
 // hiding groves from the server (MAP.bushes entries with a 4th value: 1 = trees, 2 = stones)
 function groves(){const B=(MAP.bushes||[]).filter(b=>b[3]);if(!B.length)return;const d=new THREE.Object3D(),cl=new THREE.Color();let rs=7;const rnd2=()=>(rs=(rs*16807)%2147483647)/2147483647;
@@ -6899,7 +6927,7 @@ function circ(x,z,r){const N=Math.max(36,Math.min(110,Math.round(r*6))),o=[];for
 function dashCirc(x,z,r){const N=Math.max(36,Math.min(110,Math.round(r*6))),o=[];for(let i=0;i<=N;i++){const a=i/N*6.2832;o.push([x+Math.cos(a)*r,z+Math.sin(a)*r])}return o}
 function rect(px,pz,dx,dz,L,w){const nx=-dz*w/2,nz=dx*w/2,ex=px+dx*L,ez=pz+dz*L;return sub([[px+nx,pz+nz],[ex+nx,ez+nz],[ex-nx,ez-nz],[px-nx,pz-nz]],true,1.6)}
 function chev(px,pz,dx,dz,L,w){const ex=px+dx*L,ez=pz+dz*L,nx=-dz,nz=dx,s=Math.min(2.4,Math.max(1.2,w*.35));return[[ex-dx*s+nx*s,ez-dz*s+nz*s],[ex+dx*s*.6,ez+dz*s*.6],[ex-dx*s-nx*s,ez-dz*s-nz*s]]}
-function atkRange(){if(!DEF||!DEF.ch[myCh])return 0;return DEF.ch[myCh].rng+2.5+(myRole==='late'?8:0)}
+function atkRange(){if(!DEF||!DEF.ch[myCh])return 0;return DEF.ch[myCh].rng+2.5+(myRole==='late'?6:0)}
 function enemyNear(px,pz,R){for(const k of['h','m','j']){const o=ent[k];for(const id in o){const e=o[id];if(!e||e.x==null||e.hidden||e.dead)continue;if(k!=='j'&&e.team===myTeam)continue;if(Math.hypot(e.x-px,e.z-pz)<R)return true}}return false}
 // ---- Phoenix (jungle role) aim indicators: each spell shows its real shape + range ring, and turns red when an enemy, minion, monster or objective is inside ----
 function phTargets(){const out=[];for(const k of['h','m','j'])for(const id in ent[k]){const e=ent[k][id];if(!e||e.x==null||e.hidden||e.dead)continue;if(k!=='j'&&e.team===myTeam)continue;out.push([e,k==='j'?((typeof MSZ!=='undefined'&&MSZ[e.type])||1)+.6:.9])}return out}
