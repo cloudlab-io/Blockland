@@ -6766,10 +6766,10 @@ function gvMake(key){
     for(const k of['map','emissiveMap']){const tx=m[k];if(tx&&!GV.seen.has(tx)){GV.seen.add(tx);tx.encoding=THREE.LinearEncoding;tx.needsUpdate=true}}   // output is not sRGB encoded: keep the art as authored
     const ex=om.userData&&om.userData.gltfExtensions&&om.userData.gltfExtensions.KHR_materials_emissive_strength;
     m.color.setScalar(0);m.metalness=0;m.roughness=1;                                   // unlit: only the emissive colour is drawn
-    m.emissiveIntensity=key==='psong'?2:4;
-    m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.blending=key==='psong'?THREE.NormalBlending:THREE.AdditiveBlending;   // the fire ring keeps its authored orange/gold over any ground; the green spring glows additively
+    m.emissiveIntensity=key==='psong'?4.5:2.6;
+    m.transparent=true;m.depthWrite=false;m.side=THREE.DoubleSide;m.blending=THREE.NormalBlending;   // solid, fully visible over any ground   // the fire ring keeps its authored orange/gold over any ground; the green spring glows additively
     m.polygonOffset=true;m.polygonOffsetFactor=-4;m.polygonOffsetUnits=-4;
-    o.material=m;o.frustumCulled=false;o.renderOrder=6;mats.push({m,op:om.opacity});
+    o.material=m;o.frustumCulled=false;o.renderOrder=6;mats.push({m,op:1});
   });
   const mx=new THREE.AnimationMixer(inner);mx.clipAction(g.animations[0]).play();
   return{key,root,inner,mx,mats,dur:g.animations[0].duration,t:0,live:false,extra:null};
@@ -7864,7 +7864,7 @@ const STN=[];function stunMark(id,d){STN.push({id,t:0,d})}
 const BUB=new Map();
 function bubble(id,dur,col){let b=BUB.get(id);if(!b){const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));const m2=new THREE.Mesh(new THREE.SphereGeometry(1.0,12,8),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.0,wireframe:true,blending:THREE.AdditiveBlending,depthWrite:false}));m.add(m2);m.userData.w=m2;X.PHG().add(m);b={m,t:99,d:1};BUB.set(id,b)}b.t=0;b.d=dur;b.m.visible=true;b.m.material.color.set(col)}
 // ---- Phoenix Song MARK: a small copy of the song ring bound to an enemy champion for 5s (flag 524288 on the hero + 'ph_mark' events) ----
-const PMK=new Map(),MK_R=4.6,MK_DUR=5;
+const PMK=new Map(),MK_R=5.2,MK_DUR=5;
 function markStart(id,dur){let m=PMK.get(id);
  if(!m){if(!gvOK('psong'))return null;const gv=gvAcq('psong');if(!gv)return null;fxG.add(gv.root);gv.root.rotation.y=Math.random()*6.283;m={gv,t:0,dur:dur||MK_DUR,off:0,sx:MK_R/GVR.psong};PMK.set(id,m)}
  else{m.t=0;m.dur=dur||MK_DUR;m.off=0}return m}
@@ -7876,7 +7876,7 @@ function markUpd(dt){
   if(!m)continue;
   m.t+=dt;const left=m.dur-m.t;if(left<=-.4){markDrop(id,.2);continue}
   const s=m.sx*(1+.05*Math.sin(m.t*6))*(left<1?.85+.15*Math.max(0,left):1),op=left<1.3?.4+.6*(.5+.5*Math.sin(m.t*24)):1;   // last 1.3s: the ring flickers = about to expire
-  m.gv.root.position.set(e.x,.3,e.z);gvSet(m.gv,m.t,s,s,op)}
+  m.gv.root.position.set(e.x,2.2+.2*Math.sin(m.t*4),e.z);   /* hovers around the champion body */gvSet(m.gv,m.t,s,s,op)}
  if(PMK.size)for(const id of[...PMK.keys()])if(!ent.h[id])markDrop(id,.2)}
 // ---- aggregated per-frame state ----
 const PXO=new Map(),SWO=new Map();
@@ -7889,7 +7889,7 @@ function pxUpd(dt){const t=nowS(),k=1-Math.exp(-22*dt);
   if(o.ty===1){const own=heroPos(a[7]);let x=a[2],z=a[3];if(a[5]&&own){const p=orbPos(a[4],own[2]);orbDraw(o.orb,p[0],p[1],p[2],dt,1);o.cx=p[0];o.cz=p[2];o.cy=p[1];continue}
    if(o.cx===undefined){o.cx=x;o.cz=z;o.cy=bodyY(x,z)}o.cx+=(x-o.cx)*k;o.cz+=(z-o.cz)*k;o.cy+=(gy(x,z)+1.5-o.cy)*Math.min(1,dt*5);orbDraw(o.orb,o.cx,o.cy,o.cz,dt,1);if(Math.random()<dt*50*Q())SPK.emit(o.cx,o.cy,o.cz,rnd(-.6,.6),rnd(.3,1.4),rnd(-.6,.6),.7,.6,0,X.EMB[0],X.EMB[1],1,-.8)}
   else if(o.ty===2){if(o.cx===undefined){o.cx=a[2];o.cz=a[3]}o.cx+=(a[2]-o.cx)*k;o.cz+=(a[3]-o.cz)*k;const r=a[4];const pul=1+.05*Math.sin(t*9+o.id);
-   if(o.gv){const sc=r*1.04/GVR.psong*(1+.03*Math.sin(t*9+o.id));o.sx=sc;o.gv.root.position.set(o.cx,.35,o.cz);gvSet(o.gv,(t-o.born)*1.7,sc,sc*.9,1)}   // the model grows to full size in ~0.6s (its own intro is sped up)
+   if(o.gv){const sc=r*1.25/GVR.psong*(1+.03*Math.sin(t*9+o.id));o.sx=sc;o.gv.root.position.set(o.cx,2.4+.25*Math.sin(t*5+o.id),o.cz);   /* floats above the ground */gvSet(o.gv,(t-o.born)*2.4,sc,sc*.9,1)}   // the model grows to full size in ~0.6s (its own intro is sped up)
    else{DEC.set(o.d,o.cx,o.cz,r*2*pul,r*2*pul,t*1.4,.85);DEC.set(o.d2,o.cx,o.cz,r*2.05,r*2.05,0,.55,gy(o.cx,o.cz)+.4)}
    const n=dt*(o.gv?26:70)*Q();for(let i=0;i<n;i++){const an=rnd(TAU),rr=r*rnd(.3,1);SPK.emit(o.cx+Math.cos(an)*rr,gy(o.cx,o.cz)+.4,o.cz+Math.sin(an)*rr,0,rnd(1.2,3),0,.9,.7,0,X.GOLD[0],X.FIRE[1],1,-1)}}
   else if(o.ty===3){const r=a[4],rem=a[5],age=a[7],op=Math.min(1,age/.35)*Math.min(1,rem/.6+.01);o.d.material.map.offset.set(t*.03,t*.02);o.d.material.map.repeat.set(2,2);DEC.set(o.d,a[2],a[3],r*2,r*2,0,.92*op);DEC.set(o.d2,a[2],a[3],r*2.15,r*2.15,t*.3,.9*op,gy(a[2],a[3])+.4);
