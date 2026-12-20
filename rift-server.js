@@ -124,13 +124,14 @@ SPELLS.push(
 // ============================================================ JUNGLE: ANCIENT FEATHER (the Phoenix) - 12 spells, 4 sets (indices 48..59)
 // Hybrid fighter: every spell deals half physical / half magic damage (split:1). Jungle role only; the Phoenix can only be played as the Jungler.
 // OBJECTIVES: the Jungler deals +160% damage to jungle camp monsters and +50% to the Dragon and Drovalt; every other role deals 28% less to them.
+const PM_DUR = 5, PM_AMP = .20, PM_COMBO = 2;   // PHOENIX SONG MARK: lasts 5s, the next Phoenix skill deals +20% to it (its whole combo, min 2s)
 const JG_LS = .25, JG_OBJ = 1.5, JG_MON = 2.6, OTHER_OBJ = .72, PH_CH = 5;   // JG_MON: Phoenix damage vs ordinary jungle camp monsters (+160%); JG_OBJ: vs the Dragon / Drovalt (+50%)
 const JG_SETS = [{ n: 'Burst', col: '#ff7a1a' }, { n: 'Blessings', col: '#ffd24a' }, { n: 'Fire', col: '#ff4a3a' }, { n: 'Vision', col: '#c8a0ff' }];
 SPELLS.push(
   // ---- SET 1: BURST (orange) ----
   { n: 'Fire Dance', ic: '🔥', k: 'jfd', jg: 'fd', cd: 11, mp: 60, rng: 38, r: 3, orb: 8, dmg: [12, 3], ad: .08, ap: .10, vamp: .06, burn: [5, 1, .04, .06, 3], col: 0xff7a1a, lv: 1, d: 'Press once: 5 fireballs orbit you (8s). Press again and AIM: they fly to the enemy, monster or objective near the aim point (38m range). Each hits for 12 + 3/level + 8% AD + 10% AP, then burns for 3s.' },
   { n: 'Splash', ic: '💦', k: 'jspl', jg: 'spl', cd: 14, mp: 70, rng: 26, ang: .5, dmg: [40, 8], ad: .35, ap: .40, vamp: .06, stunH: 2, stunO: 3, col: 0xffa23a, lv: 2, d: 'Splash a long fire cone (26m, curved front). Damage 40 + 8/level + 35% AD + 40% AP and STUN: 3s on monsters, minions and objectives, 2s on champions.' },
-  { n: 'Phoenix Song', ic: '🎵', k: 'jsong', jg: 'song', cd: 24, mp: 100, rng: 28, r: 6, waves: 5, gap: .55, spd: 14, dmg: [6, 1.2], ad: .05, ap: .07, heal: [5, 1], hap: .08, col: 0xffc04a, lv: 3, d: 'Send 5 wide circular fire waves (12m across) forward. Enemies inside burn every 0.5s (6 + 1.2/level + 5% AD + 7% AP); allies (and you) inside are healed. Each unit is hit at most twice per second.' },
+  { n: 'Phoenix Song', ic: '🎵', k: 'jsong', jg: 'song', cd: 24, mp: 100, rng: 28, r: 6, waves: 5, gap: .55, spd: 14, dmg: [6, 1.2], ad: .05, ap: .07, heal: [5, 1], hap: .08, col: 0xffc04a, lv: 3, d: 'Send 5 wide circular fire waves (12m across) forward. Enemies inside burn every 0.5s (6 + 1.2/level + 5% AD + 7% AP); allies (and you) inside are healed. Each unit is hit at most twice per second. SONG MARK: every enemy champion a wave touches gets a small copy of the song ring bound to them for 5s. The next Phoenix skill that hits a marked champion deals +20% damage (the whole combo of that cast) and breaks the mark.' },
   // ---- SET 2: BLESSINGS (gold) ----
   { n: 'Flock', ic: '🕊️', k: 'jflock', jg: 'flock', cd: 26, mp: 60, dur: 6, ms: 50, col: 0xffe27a, lv: 1, d: 'Take flight for 6s: +50% move speed and you leave a trail of fire.' },
   { n: 'Shield', ic: '🛡️', k: 'jshd', jg: 'shd', cd: 20, mp: 70, dur: 5, sh: [60, 15], ad: .30, ap: .50, dr: .15, res: [18, 2], col: 0xffd24a, lv: 2, d: 'Gain a shield for 5s (60 + 15/level + 30% AD + 50% AP), 15% less damage taken and bonus armor AND magic resist (18 + 2/level).' },
@@ -1664,7 +1665,7 @@ class Game {
     }
   }
   // ---------- outbound ----------
-  hv(h) { return [h.id, h.team, h.ch, r1(h.x), r1(h.z), Math.round(h.hp), h.maxhp, h.lvl, (h.dead ? 1 : 0) | (h.rc > 0 ? 2 : 0) | (h.stun > this.t ? 4 : 0) | (h.slow[1] > this.t ? 8 : 0) | (h.hz ? 16 : 0) | (h.sh[1] > this.t && h.sh[0] > 0 ? 32 : 0) | (h.haste[1] > this.t ? 64 : 0) | (h.dash ? 128 : 0) | (h.air > this.t ? 256 : 0) | (h.root > this.t ? 512 : 0) | (h.inv > this.t ? 1024 : 0) | (h.chan ? 2048 : 0) | (h.curse && h.curse.until > this.t ? 4096 : 0) | (h.hur ? 8192 : 0) | (h.orb ? 16384 : 0) | (h.fb && h.fb.until > this.t ? 32768 : 0) | (h.fd ? 65536 : 0) | (h.egg && h.egg.until > this.t ? 131072 : 0) | (h.flock > this.t ? 262144 : 0), r1(h.f), h.mp ? Math.round(h.mp) : 0, h.maxmp, h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0]; }   // last value = current shield amount
+  hv(h) { return [h.id, h.team, h.ch, r1(h.x), r1(h.z), Math.round(h.hp), h.maxhp, h.lvl, (h.dead ? 1 : 0) | (h.rc > 0 ? 2 : 0) | (h.stun > this.t ? 4 : 0) | (h.slow[1] > this.t ? 8 : 0) | (h.hz ? 16 : 0) | (h.sh[1] > this.t && h.sh[0] > 0 ? 32 : 0) | (h.haste[1] > this.t ? 64 : 0) | (h.dash ? 128 : 0) | (h.air > this.t ? 256 : 0) | (h.root > this.t ? 512 : 0) | (h.inv > this.t ? 1024 : 0) | (h.chan ? 2048 : 0) | (h.curse && h.curse.until > this.t ? 4096 : 0) | (h.hur ? 8192 : 0) | (h.orb ? 16384 : 0) | (h.fb && h.fb.until > this.t ? 32768 : 0) | (h.fd ? 65536 : 0) | (h.egg && h.egg.until > this.t ? 131072 : 0) | (h.flock > this.t ? 262144 : 0) | (h.pmark && h.pmark.until > this.t && !h.dead ? 524288 : 0), r1(h.f), h.mp ? Math.round(h.mp) : 0, h.maxmp, h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0]; }   // last value = current shield amount
   snapshot() {
     if (this.phase !== 'play') this.prepVision(); const out = [];
     for (const team of [0, 1]) {
@@ -1716,7 +1717,28 @@ Object.assign(Game.prototype, {
   jUnits(team, withB) { const a = this.heroes.filter(h => h.team !== team && !h.dead).concat(this.minions.filter(m => m.team !== team), this.mons); if (withB) for (const b of this.blds) if (b.team !== team && b.alive && this.targetable(b)) a.push(b); return a; },
   jRad(e) { return e.kind ? (e.r || 2) : (e.rad || .8); },
   jDmg(h, ab, k) { const d = k || ab.dmg; return d[0] + d[1] * (h.lvl - 1) + (ab.ad || 0) * h.ad + (ab.ap || 0) * h.ap; },
-  jHit(h, e, ab, d, o) { if (!e || e.hp <= 0 || e.dead || e.alive === false) return; this.hitEffects(h, e, { split: 1, vamp: ab.vamp || 0 }, d, o || {}); },
+  jHit(h, e, ab, d, o) { if (!e || e.hp <= 0 || e.dead || e.alive === false) return; this.hitEffects(h, e, { split: 1, vamp: ab.vamp || 0 }, this.jAmp(h, e, ab, d), o || {}); },
+  // PHOENIX SONG MARK. Song hits bind a (small) song ring to an enemy champion for 5s. The first damage of the NEXT Phoenix skill breaks the ring and
+  // gets +20%; the rest of that same cast (extra hits, burns, shockwaves) keeps the +20% for its combo window. Returns the (maybe amplified) damage.
+  jAmp(h, e, ab, d) {
+    if (!ab || e.cls !== 'h' || !(d > 0) || e.dead) return d;
+    const t = this.t;
+    if (ab.jg === 'song') {
+      const m = e.pmark, fresh = !m || m.o !== h || m.until <= t, ev = fresh ? t : m.ev;
+      e.pmark = { o: h, until: t + PM_DUR, ev };
+      if (fresh || t - ev >= .9) { e.pmark.ev = t; this.sfx('ph_mark', e.x, e.z, h.team, { id: e.id, dur: PM_DUR, c: ab.col, nw: fresh ? 1 : 0 }); }
+      return d;
+    }
+    const pc = e.pcomb; if (pc && pc.o === h && pc.ab === ab && pc.until > t) { pc.until = Math.max(pc.until, t + Math.max(1, ab.burn ? ab.burn[4] : 0)); return d * (1 + PM_AMP); }   // every further hit of the same cast keeps the combo open (burns included)
+    const m = e.pmark;
+    if (m && m.o === h && m.until > t && ab.jg) {
+      e.pmark = null; e.pcomb = { o: h, ab, until: t + Math.max(PM_COMBO, ab.burn ? ab.burn[4] : 0) };
+      this.sfx('ph_mark_pop', e.x, e.z, h.team, { id: e.id, c: ab.col });
+      return d * (1 + PM_AMP);
+    }
+    return d;
+  },
+  jAmpDot(o, e, ab) { const pc = e.pcomb; return pc && pc.o === o && pc.ab === ab && pc.until > this.t ? 1 + PM_AMP : 1; },
   jStun(h, e, ab) {                                   // heroes get the shorter stun, everything else the full one
     if (e.kind || e.hp <= 0 || e.dead) return; const t = this.t;
     if (e.cls === 'h') { if (e.ccImm > t || e.inv > t) return; e.stun = Math.max(e.stun || 0, t + ab.stunH); e.path = []; e.dash = null; e.kb = null; if (e.chan) this.breakChan(e); }
@@ -1834,10 +1856,12 @@ Object.assign(Game.prototype, {
     for (const h of this.heroes) {
       if (h.fd && (h.dead || h.fd.until <= t)) { if (!h.dead) h.cd[h.fd.i] = Math.max(h.cd[h.fd.i], t + h.fd.ab.cd * (1 - h.cdr) * .55); h.fd = null; }
       if (h.egg && (h.dead || h.egg.until <= t)) { h.egg = null; this.sfx('ph_shell_end', h.x, h.z, h.team, { id: h.id }); }
+      if (h.pmark && (h.dead || h.pmark.until <= t)) h.pmark = null;       // Song mark ran out (or the champion died)
+      if (h.pcomb && (h.dead || h.pcomb.until <= t)) h.pcomb = null;
     }
     for (let i = this.jdots.length - 1; i >= 0; i--) {
       const d = this.jdots[i]; if (t > d.until || d.e.dead || d.e.hp <= 0 || d.e.alive === false || d.o.dead) { this.jdots.splice(i, 1); continue; }
-      d.acc += dt; if (d.acc >= .5) { d.acc -= .5; this.dealDmg(d.o, d.e, d.dps * .5 / 2, 'p', { noref: 1 }); if (d.e.hp > 0) this.dealDmg(d.o, d.e, d.dps * .5 / 2, 'm', { noref: 1 }); }
+      d.acc += dt; if (d.acc >= .5) { d.acc -= .5; const k = this.jAmpDot(d.o, d.e, d.ab); this.dealDmg(d.o, d.e, d.dps * .5 / 2 * k, 'p', { noref: 1 }); if (d.e.hp > 0) this.dealDmg(d.o, d.e, d.dps * .5 / 2 * k, 'm', { noref: 1 }); }
     }
     for (let i = this.jfx.length - 1; i >= 0; i--) { const f = this.jfx[i], fn = this['jt_' + f.k]; if (fn && fn.call(this, f, dt, t)) this.jfx.splice(i, 1); }
     for (let i = this.jtrail.length - 1; i >= 0; i--) if (this.jtrail[i][3] <= t) this.jtrail.splice(i, 1);
@@ -1892,14 +1916,14 @@ Object.assign(Game.prototype, {
     f.T -= dt; if (f.T > 0) return false; const ab = f.ab, h = f.o, D = f.dmg;
     for (const e of this.jUnits(f.team, true)) {
       const d = hyp(e.x - f.x, e.z - f.z) - this.jRad(e); if (d > ab.r2) continue;
-      if (e.hp > 0 && !e.dead) this.dealDmgHybrid(h, e, d <= ab.r ? D : D * .6);
+      if (e.hp > 0 && !e.dead) this.dealDmgHybrid(h, e, this.jAmp(h, e, ab, d <= ab.r ? D : D * .6));
     }
     this.jfx.push({ k: 'sx', id: this.nid++, o: h, ab, team: f.team, x: f.x, z: f.z, rad: 0, hit: new Set(), D: D * .05 });
     return true;
   },
   jt_sx(f, dt, t) {                                     // the shockwave crossing the whole map (5% of epicenter damage)
     const ab = f.ab, a = f.rad; f.rad += ab.wspd * dt;
-    for (const e of this.jUnits(f.team, false)) { if (f.hit.has(e.id)) continue; const d = hyp(e.x - f.x, e.z - f.z); if (d > f.rad + this.jRad(e)) continue; f.hit.add(e.id); if (e.hp > 0 && !e.dead) this.dealDmgHybrid(f.o, e, f.D); }
+    for (const e of this.jUnits(f.team, false)) { if (f.hit.has(e.id)) continue; const d = hyp(e.x - f.x, e.z - f.z); if (d > f.rad + this.jRad(e)) continue; f.hit.add(e.id); if (e.hp > 0 && !e.dead) this.dealDmgHybrid(f.o, e, this.jAmp(f.o, e, ab, f.D)); }
     return f.rad >= ab.wmax;
   },
   dealDmgHybrid(h, e, amt) { const a = this.dealDmg(h, e, amt / 2, 'p'); if (e.hp > 0 && !e.dead) this.dealDmg(h, e, amt / 2, 'm'); return a; },
