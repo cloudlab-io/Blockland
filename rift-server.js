@@ -69,7 +69,7 @@ SPELLS.push(
   { n: 'Bulwark', ic: '🔰', k: 'bulwark', aim: 1, cd: 18, mp: 90, rng: 32, r: 14, sh: [35, 7], ap: .4, dur: 3.5, col: 0x5ab4ff, d: 'AIM a shield burst (range 32m, 14m wide): ALL allies inside get a shield for 3.5s: 35 + 7/level + 40% AP each. Unlocks at level 2.', lv: 2 },
   { n: 'Refuge Dome', ic: '🔵', k: 'dome', aim: 1, cd: 80, mp: 140, rng: 34, r: 11, rAp: .5, dur: 7, durLv: .05, red: .6, purify: 1, col: 0x7a9cff, d: 'AIM a huge dome (range 34m, 11m wide + 0.5m per 50 AP) for 7s + 0.05s/level. Enemy damage from OUTSIDE onto allies INSIDE is cut by 40%. PURIFY: allies that are inside (or step in) are cleansed of debuffs, crowd control, Heal Cut and Shield Cut and immune to new ones for 3s. Enemies standing inside deal full damage. Unlocks at level 4.', lv: 4 },
   // ---- SET 3: ENCHANTER (purple) ----
-  { n: 'Life Drainer', ic: '🌳', k: 'drain', cd: 14, mp: 40, grove: 3, chan: 2, miss: .10, heal: [0, 8], ap: .6, ally: .3, link: 30, treeCd: 20, col: 0xa04cff, d: 'Stand within 3m of a tree or bush and channel 2s (cannot move) to heal yourself: 10% of your missing HP + 8/level + 60% AP. Press again while channeling and aim at an ally up to 30m away to send the heal to them (+30%). Same tree: 20s cooldown. Stun cancels it.', lv: 1 },
+  { n: 'Life Drainer', ic: '🌳', k: 'drain', cd: 14, mp: 40, grove: 30, chan: 2, miss: .10, heal: [0, 8], ap: .6, ally: .3, link: 30, treeCd: 20, col: 0xa04cff, d: 'LONG RANGE: the nearest tree within 30m (or the tree nearest your aim) feeds you. Channel 2s (cannot move) and the tree falls (it regrows after 20s). Heals you: 10% of your missing HP + 8/level + 60% AP. AIM AT AN ALLY (within 30m) to send the heal to them instead (+30%), or press again while channeling and aim at an ally. Stun cancels it.', lv: 1 },
   { n: 'Weakening Curse', ic: '☠️', k: 'curse', cd: 14, mp: 60, rng: 34, dur: 4, dd: [.25, .003], slow: [20, 4], col: 0x8a2fd0, d: 'Curse one enemy champion (range 34m) for 4s: they deal 25% (+0.3%/level) less damage and are slowed 20%. Unlocks at level 2.', lv: 2 },
   { n: 'Time Warp', ic: '⏳', k: 'warp', aim: 1, cd: 60, mp: 120, rng: 30, r: 14, cdr: 2, slow: [30, 2], col: 0xe0a0ff, d: 'AIM a time burst (range 30m, 14m wide). Allies inside instantly get all cooldowns reduced by 2s. Enemies inside are slowed 30% for 2s. Unlocks at level 4.', lv: 4 },
   // ---- SET 4: WARDEN (yellow) ----
@@ -916,7 +916,7 @@ class Game {
         fx.ax = r1(x); fx.az = r1(z); fx.r = r1(r);
         this.sfx('springorb', h.x, h.z, h.team, { x2: r1(x), z2: r1(z), T: r1(T), r: r1(r), c: ab.col }); break; }
       case 'drain': { const g = BUSHES[tgt.grove]; this.grCd[tgt.grove] = this.t + ab.treeCd * (fxs.drain ? .5 : 1);
-        h.chan = { k: 'drain', i, ab, grove: tgt.grove, gx: g[0], gz: g[1], until: this.t + ab.chan, t0: this.t, ally: 0, pt: 0 }; h.path = []; h.chase = 0; h.dir = null; h.rc = 0; break; }
+        h.chan = { k: 'drain', i, ab, grove: tgt.grove, gx: g[0], gz: g[1], until: this.t + ab.chan, t0: this.t, ally: tgt.ally ? tgt.ally.id : 0, pt: 0 }; if (tgt.ally) this.tell(h, 'Draining the tree for ' + tgt.ally.name); h.path = []; h.chase = 0; h.dir = null; h.rc = 0; break; }
       case 'curse': { const e = tgt; e.curse = { until: this.t + ab.dur, v: Math.min(.5, ab.dd[0] + ab.dd[1] * h.lvl) }; if (!(e.slow[1] > this.t && e.slow[0] >= ab.slow[0])) e.slow = [ab.slow[0], this.t + ab.slow[1]]; this.reveal(e, h.team);
         this.sfx('curse', e.x, e.z, h.team, { c: ab.col, id: e.id, x2: r1(h.x), z2: r1(h.z) }); break; }
       case 'warp': { const R = Math.min(dl, ab.rng), wx = h.x + dx * R, wz = h.z + dz * R; fx.ax = r1(wx); fx.az = r1(wz); fx.r = ab.r;
@@ -1045,10 +1045,20 @@ class Game {
   supTarget(h, ab, ax, az) {
     const t = this.t, rng = ab.rng || 20;
     if (ab.k === 'drain') {
-      let best = -1, bd = 1e9, wait = 0;
-      BUSHES.forEach((b, j) => { if (this.deadB.has(b) || b[3] === 5) return; const d = hyp(h.x - b[0], h.z - b[1]) - b[2]; if (d > ab.grove) return; if ((this.grCd[j] || 0) > t) { wait = Math.max(wait, this.grCd[j] - t); return; } if (d < bd) { bd = d; best = j; } });
-      if (best < 0) { this.tell(h, wait > 0 ? 'That tree was drained recently (' + Math.ceil(wait) + 's).' : 'Stand within 3m of a tree or bush.'); return null; }
-      return { grove: best };
+      // 1) the tree: aimed tree (within 7m of the aim point) else the nearest standing tree, up to ab.grove (30m) away
+      const aimed = hyp(ax - h.x, az - h.z) > 2.5; let best = -1, bs = 1e9, wait = 0;
+      for (const j of TREE_IDX) {
+        const b = BUSHES[j]; if (this.deadB.has(b)) continue;
+        const d = hyp(h.x - b[0], h.z - b[1]) - b[2] * .5; if (d > ab.grove) continue;
+        if ((this.grCd[j] || 0) > t) { wait = Math.max(wait, this.grCd[j] - t); continue; }
+        const da = hyp(ax - b[0], az - b[1]) - b[2] * .5, sc = aimed && da < 7 ? da - 100 : d;     // a tree under the aim wins, otherwise the nearest to you
+        if (sc < bs) { bs = sc; best = j; }
+      }
+      if (best < 0) { this.tell(h, wait > 0 ? 'That tree was drained recently (' + Math.ceil(wait) + 's).' : 'No tree within ' + ab.grove + 'm to drain.'); return null; }
+      // 2) the ally who gets the heal: an ally under the aim point (not yourself) within the link range, otherwise you
+      let ally = null, bd = 9;
+      if (aimed) for (const a of this.heroes) if (a.team === h.team && a !== h && !a.dead && hyp(a.x - h.x, a.z - h.z) <= ab.link) { const d = hyp(a.x - ax, a.z - az); if (d < bd && d < hyp(h.x - ax, h.z - az)) { bd = d; ally = a; } }
+      return { grove: best, ally };
     }
     const pick = (list, maxAim) => { let b = null, bd = maxAim; for (const a of list) { const d = hyp(a.x - ax, a.z - az); if (d < bd) { bd = d; b = a; } } return b; };
     if (ab.k === 'curse') {
@@ -1128,6 +1138,7 @@ class Game {
         h.chan = null; const fxs = h.fx || {};
         let v = (ab.miss * (h.maxhp - h.hp) + ab.heal[1] * h.lvl + ab.ap * h.ap) * this.sMul(h) * (fxs.drain ? 1.3 : 1); if (tg !== h) v *= 1 + ab.ally;
         if (ab.purify) this.purify(tg); this.heal(tg, v, h); this.sfx('drainend', tg.x, tg.z, h.team, { c: ab.col, x2: r1(c.gx), z2: r1(c.gz) });
+        this.fellTree(c.grove);   // the drained tree falls (it regrows after TREE_REGROW seconds)
       }
     }
   }
