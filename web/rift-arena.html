@@ -853,12 +853,12 @@ function onEv(e){
     case 'buff':{const BN={blue:['Crest of Insight','#6ac8ff'],red:['Crest of Cinders','#ff7a5a'],swift:['Wisp Swiftness (30s)','#6affd0'],vigor:['Golem Vigor (30s)','#ffc060']},bn=BN[e.b]||BN.red;floatTxt(e.x||0,e.z||0,bn[0],bn[1],16);if(e.b==='swift'||e.b==='vigor'){const q=ent.h[e.id];if(q){ringFx(q.x,q.z,5,e.b==='swift'?0x6affd0:0xffc060,.8);pillar(q.x,q.z,e.b==='swift'?0x6affd0:0xffc060,14,.8,.6)}}break}
     case 'cast':castFx(e);break;
     case 'ph':{const sp=DEF.sp.findIndex(s=>s.col===e.c);BL.hit(sp,e.c,e.x,e.z);sfxHit();break}
-    case 'at':{const a=findPos(e.a),b=findPos(e.b);if(!a||!b)break;if(e.ar){arrowFx(a[0],1.9,a[1],b[0],1.3,b[1],e.c>=0?DEF.ch[e.c].col:0xffcc66,e.ps||70,e.cr);if(e.cr)tone(1100,.07,'square',.04,1500);break}if(e.ps>0){const col=e.c>=0?DEF.ch[e.c].col:e.c===-2?0xb08aff:0xffcc66;bolt(a[0],1.7,a[1],b[0],1.2,b[1],col,e.ps,.22)}else{puff(b[0],1.2,b[1],0xffffff,3,3,.25,.18);if(e.c>=0||e.m)puff((a[0]+b[0])/2,1.2,(a[1]+b[1])/2,0xffe0a0,2,2,.2,.15)}break}
+    case 'at':{const a=findPos(e.a),b=findPos(e.b);if(!a||!b)break;if(e.ar){arrowFx(a[0],1.9,a[1],b[0],1.3,b[1],e.c>=0?DEF.ch[e.c].col:0xffcc66,e.ps||70,e.cr);if(e.cr)tone(1100,.07,'square',.04,1500);break}if(e.ps>0){const col=e.c>=0?DEF.ch[e.c].col:e.c===-2?0xb08aff:0xffcc66;bolt(a[0],1.7,a[1],b[0],1.2,b[1],col,e.ps,.4);{const bx=b[0],bz=b[1],dl=Math.hypot(b[0]-a[0],b[1]-a[1])/e.ps*1000;setTimeout(()=>{puff(bx,1.3,bz,col,6,4,.3,.24);ringFx(bx,bz,1.6,col,.3,.5)},dl)}}else{const col=e.c>=0?DEF.ch[e.c].col:0xffe0a0;beam(a[0],1.5,a[1],b[0],1.3,b[1],0xfff2cc,.2,.32);beam(a[0],1.5,a[1],b[0],1.3,b[1],col,.28,.6);puff(b[0],1.3,b[1],0xffffff,8,5,.32,.3);puff(b[0],1.3,b[1],col,5,4,.3,.26);ringFx(b[0],b[1],1.8,col,.3,.5)}break}
     case 'ifx':{const T=IFX[e.f];if(!T)break;floatTxt(e.x,e.z,T[0],T[1],15,4.2);puff(e.x,1.4,e.z,T[2],e.f==='burn'?14:10,3,.7,.22,e.f==='burn'?2:1);ringFx(e.x,e.z,e.f==='ward'?3:2,T[2],.5);if(e.f==='ward'||e.f==='exec')shake(.2);tone(e.f==='exec'?120:700,.15,'triangle',.05,e.f==='exec'?60:1000);break}
     case 'sup':supFx(e);break;
     case 'trg':BL.boom(e.x,1.2,e.z,e.c,3.2);break;
     case 'twl':break;
-    case 'tat':beam(e.x,8,e.z,e.tx,1.2,e.tz,0xffc060,.22,.3);puff(e.tx,1.2,e.tz,0xffa040,5,4,.3,.2);break;
+    case 'tat':beam(e.x,8,e.z,e.tx,1.2,e.tz,0xffe0a0,.3,.45);beam(e.x,8,e.z,e.tx,1.2,e.tz,0xff8a30,.4,.9);puff(e.tx,1.2,e.tz,0xffa040,10,5,.4,.3);ringFx(e.tx,e.tz,2.4,0xffb050,.35,.5);break;
   }
 }
 function esc(s){return String(s).replace(/[<>&]/g,'')}
