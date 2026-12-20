@@ -6,6 +6,7 @@ const http = require('http');
 const { WebSocketServer } = require('ws');
 
 const SPEED = +process.env.SPEED || 1, DT = .05, MAXH = 10, GRACE = 45000, PRE = +process.env.PRE_S || 25;
+const MAXSPEC = 40, SPEC_PRE = +process.env.SPEC_PRE_S || 6, SPEC_CD = new Array(60).fill(0);   // SPECTATOR mode: watchers per match, countdown before a spectator match starts
 const hyp = Math.hypot, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const r1 = v => Math.round(v * 10) / 10, r1x = r1;
 
@@ -79,7 +80,9 @@ SPELLS.push(
 );
 // ---- LATE BLOOM (marksman) spell book: 4 sets x 3 buttons (indices 24..35). Almost everything enhances the basic attack.
 // Passive LATE BLOOM: +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level, so you are weak early and carry late.
-const LB = 24, LATE_RANGE = 8;
+const LB = 24, LATE_RANGE = 6;   // marksman bonus basic-attack range (m)
+const LATE_BLD = .75;            // marksman basic attacks deal 25% less damage to turrets / inhibitors / nexus: minions are the main way to push
+const LOW_LS = 1.4;              // marksman / fighter item lifesteal multiplier below 50% HP (+40%)
 const FT = 36, JG = 48;   // Front (fighter) spell book: indices 36..47
 const ROLE_BASE = { mage: 0, support: SUP, late: LB, front: FT, jungle: JG };
 const FRONT_SETS = [{ n: 'Cataclysm', col: '#ff8a3a' }, { n: 'Storm', col: '#4ab0ff' }, { n: 'Bastion', col: '#ffd24a' }, { n: 'Warbringer', col: '#ff4a4a' }];
@@ -147,9 +150,9 @@ SPELLS.push(
 );
 const ROLES = [
   { id: 'support', n: 'Support', ic: '💚', ok: 1, sub: 'Heal · Shield · Enchant · Warden', d: 'Keeps the team alive. 3 buttons + a set switch = 4 sets (Healer, Shielder, Enchanter, Warden) and the Soul Link passive. Long range, tanky, and most spells are aimed on the ground. Scales with level, AP, Heal Power and Cooldown Reduction.' },
-  { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 1, sub: 'Marksman', d: 'Marksman. Weak early, deadly late: 12 spells that supercharge your basic attacks (Rapid Fire, Deadeye, Bloodlust, Piercing).' },
+  { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 1, sub: 'Marksman', d: 'Marksman. Weak early, deadly late: 12 spells that supercharge your basic attacks (Rapid Fire, Deadeye, Bloodlust, Piercing). Deals 25% less damage to buildings: push with your minions.' },
   { id: 'mage', n: 'Mage', ic: '🔮', ok: 1, sub: 'Spell damage', d: 'Burst and control with the 12 magic spells. PASSIVE: Arcane Reserve (+15% HP, bonus resists, faster mana regen) and Arcane Surge (each spell hit on a champion stacks +3% spell damage, max 5 for 5s, and refunds 2% mana).' },
-  { id: 'front', n: 'Front', ic: '⚔️', ok: 1, sub: 'Fighter · Tank', d: 'Tanky bruiser. 12 spells in 4 sets (Cataclysm, Storm, Bastion, Warbringer): leaps, pulls, a hurricane, a shield cylinder and an orb form. All spell damage is half physical (AD) and half magic (AP), and most spells heal you. PASSIVE: Unbreakable Heal (spell hits on champions heal 1.5% of your max HP, up to 3 times per second) and item vamp / lifesteal is +50% stronger below 50% HP.' },
+  { id: 'front', n: 'Front', ic: '⚔️', ok: 1, sub: 'Fighter · Tank', d: 'Tanky bruiser. 12 spells in 4 sets (Cataclysm, Storm, Bastion, Warbringer): leaps, pulls, a hurricane, a shield cylinder and an orb form. All spell damage is half physical (AD) and half magic (AP), and most spells heal you. PASSIVE: Unbreakable Heal (spell hits on champions heal 1.5% of your max HP, up to 3 times per second) and item vamp / lifesteal is +40% stronger below 50% HP.' },
   { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 1, sub: 'Jungler', d: 'Jungler: only the Ancient Feather (Phoenix) can play it. Hybrid AD / AP, +160% damage to jungle monsters and 25% lifesteal from them, +50% damage to the Dragon and Drovalt (every other role deals 28% less to them). 12 spells in 4 sets: Burst, Blessings, Fire and Vision.' },
 ];
 const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1, jungle: 1 };
@@ -607,7 +610,7 @@ const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: 
 
 class Game {
   constructor(id) {
-    this.id = id; this.players = new Map(); this.born = Date.now(); this.idle = 0; this.reset();
+    this.id = id; this.players = new Map(); this.specs = new Map(); this.specOnly = false; this.born = Date.now(); this.idle = 0; this.reset();
   }
   reset() {
     this.resv = new Map();   // sid -> saved hero (team slot, character, role, items, gold) of a human who disconnected / went AFK, so they can come back to the SAME hero
@@ -777,6 +780,7 @@ class Game {
     if (ty === 'p' && tgt.shred && tgt.shred.until > this.t) res *= 1 - Math.min(.4, tgt.shred.n * .08);   // Sunder: stacking armor shred
     if (ty === 'p' && src && src.fx && src.fx.apen) res *= 1 - Math.min(.6, src.fx.apen);                 // Sunder Tips: armor penetration
     if (ty === 'm' && tgt.melt && tgt.melt[1] > this.t) res *= 1 - tgt.melt[0];      // Inferno Brand: MELT
+    if (tgt.kind && src && src.cls === 'h' && src.role === 'late') amt *= LATE_BLD;   // Late Bloom: -25% damage to buildings
     if (tgt.kind === 'n' && this.blds.some(q => q.team === tgt.team && q.kind === 'i' && q.alive)) amt *= .65;   // nexus aegis: any standing inhibitor shields the nexus
     amt *= 100 / (100 + Math.max(0, res)); if (src && src.dmgMul) amt *= src.dmgMul;
     if (tgt.cls === 'j' && src && src.cls === 'h') amt *= src.role === 'jungle' ? (tgt.type === 'dragon' || tgt.type === 'drovalt' ? JG_OBJ : JG_MON) : OTHER_OBJ;
@@ -1005,7 +1009,7 @@ class Game {
         for (const e of this.foes(h.team)) { if (e.kind || e.dead || e.hp <= 0 || e.alive === false) continue; if (hyp(e.x - h.x, e.z - h.z) > ab.r + (e.rad || .8)) continue; this.splitHit(h, e, amt, ab); } }
     }
   }
-  lsRate(h) { const m = h.mk || {}, t = this.t, lo = (h.role === 'late' || h.role === 'front') && h.hp < h.maxhp * .5 ? 1.5 : 1; return ((h.fx && h.fx.lvamp) || 0) * lo +   // marksmen: lifesteal from items is +50% stronger below 50% HP
+  lsRate(h) { const m = h.mk || {}, t = this.t, lo = (h.role === 'late' || h.role === 'front') && h.hp < h.maxhp * .5 ? LOW_LS : 1; return ((h.fx && h.fx.lvamp) || 0) * lo +   // marksmen: lifesteal from items is +40% stronger below 50% HP
       (m.lU > t ? m.lV : 0) + (m.pU > t ? .30 : 0) + (h.fb && h.fb.until > t ? h.fb.ls : 0); }
   lsHeal(h, v) {   // lifesteal heal; Crimson Pact turns overheal into a shield
     if (v <= 0) return; const m = h.mk || {};
@@ -1831,8 +1835,23 @@ class Game {
     }
     return out;
   }
+  // ---------- SPECTATOR: watches an all-bot match from the blue (allied) side, with NO fog of war, no hero and no spells ----------
+  addSpec(p) { this.specs.set(p.id, p); this.idle = 0; return p; }
+  specSnap(snaps) {          // full-vision snapshot = the blue view and the red view merged (every hero, minion, monster and effect on the map)
+    const a = snaps[0], b = snaps[1], out = {};
+    for (const k of ['H', 'M', 'P', 'TR', 'BH', 'DG', 'DM', 'PX', 'SW']) { const ids = new Set(a[k].map(r => r[0])), r = a[k].slice(); for (const e of b[k]) if (!ids.has(e[0])) r.push(e); out[k] = r; }
+    out.DW = a.DW;
+    out.J = this.mons.map(m => [m.id, m.type, r1(m.x), r1(m.z), Math.round(m.hp), Math.round(m.maxhp), r1(m.f), m.tg ? 1 : 0]);   // fog-free: every jungle monster
+    return out;
+  }
+  specEvents() {             // events of both teams, each one once
+    const out = [], seenE = new Set(), seenV = new Set();
+    for (const e of this.msg[0].concat(this.msg[1])) { if (seenE.has(e)) continue; seenE.add(e); if (e.k === 'sup' && e.f === 'vort') { const key = JSON.stringify(e); if (seenV.has(key)) continue; seenV.add(key); } out.push(e); }
+    return out;
+  }
+  specMe() { return { hp: 1, sh: 0, mhp: 1, mp: 0, mmp: 1, g: 0, xp: 0, xn: 1, l: 1, cd: SPEC_CD, it: [], x: 0, z: 0, rt: 0, rc: 0, ap: 0, ad: 0, ar: 0, mr: 0, ms: 6.7, cdr: 0, k: 0, d: 0, a: 0, cs: 0, pot: 0, bf: [], dr: this.drag[0], dd: this.drag[1], hd: 0, hu: 0, fd: 0, gr: 0, cn: 0, as: 0, cr: 0, ls: 0, hw: 0, sw: 0 }; }
   broadcast() {
-    if (!this.players.size) return;
+    if (!this.players.size && !this.specs.size) return;
     const snaps = this.snapshot(), bl = this.t % 1 < .1 ? this.blds.map(b => [b.id, Math.round(b.hp), b.alive ? 1 : 0]) : null;
     const zn = this.zn.length ? this.zn.map(z => [z.id, r1(z.x), r1(z.z), z.r, r1(z.t), z.team, SPELLS.indexOf(z.ab)]) : null;
     for (const p of this.players.values()) {
@@ -1841,12 +1860,19 @@ class Game {
       const o = { t: 's', T: r1(this.t), ph: this.phase, pre: r1(this.pre), h: s.H, m: s.M, j: s.J, p: s.P, me, ev: this.msg[h.team].length ? this.msg[h.team] : undefined, bd: bl || undefined, zn: zn || undefined, tr: s.TR.length ? s.TR : undefined, bh: s.BH.length ? s.BH : undefined, dw: s.DW.length ? s.DW : undefined, dg: s.DG.length ? s.DG : undefined, dm: s.DM.length ? s.DM : undefined, px: s.PX.length ? s.PX : undefined, sw: s.SW.length ? s.SW : undefined, kl: this.kills };
       this.to(p, o);
     }
+    if (this.specs.size) {
+      const s = this.specSnap(snaps), ev = this.specEvents();
+      const o = { t: 's', T: r1(this.t), ph: this.phase, pre: r1(this.pre), h: s.H, m: s.M, j: s.J, p: s.P, me: this.specMe(), ev: ev.length ? ev : undefined, bd: bl || undefined, zn: zn || undefined, tr: s.TR.length ? s.TR : undefined, bh: s.BH.length ? s.BH : undefined, dw: s.DW.length ? s.DW : undefined, dg: s.DG.length ? s.DG : undefined, dm: s.DM.length ? s.DM : undefined, px: s.PX.length ? s.PX : undefined, sw: s.SW.length ? s.SW : undefined, kl: this.kills };
+      for (const sp of this.specs.values()) this.to(sp, o);
+    }
     this.msg[0] = []; this.msg[1] = [];
     this.bc = (this.bc || 0) + 1; if (this.bc % 20 === 0) this.sendScore(false);
   }
   sendScore(final) {
     const rows = this.heroes.map(h => [h.id, h.name, h.team, h.ch, h.lvl, h.k, h.d, h.a, h.cs, h.items.slice(), Math.round(h.gold), Math.round(h.dmgH || 0), Math.round(h.healed || 0), h.tk || 0]);
-    for (const p of this.players.values()) this.to(p, { t: 'ro', rows, final: final === false ? 0 : this.phase === 'end' ? 1 : 0, w: this.winner, T: r1(this.t) });
+    const ro = { t: 'ro', rows, final: final === false ? 0 : this.phase === 'end' ? 1 : 0, w: this.winner, T: r1(this.t) };
+    for (const p of this.players.values()) this.to(p, ro);
+    for (const p of this.specs.values()) this.to(p, ro);
   }
 }
 
@@ -2131,10 +2157,12 @@ Object.assign(Game.prototype, {
 
 // ============================================================ server
 const games = new Map(); let gid = 1, pid = 1;
-const assign = () => { for (const g of games.values()) if (g.phase !== 'end' && g.heroes.filter(h => h.p).length < MAXH) return g; const g = new Game(gid++); games.set(g.id, g); console.log('Created rift game', g.id); return g; };
+const assign = () => { for (const g of games.values()) if (g.phase !== 'end' && !g.specOnly && g.heroes.filter(h => h.p).length < MAXH) return g; const g = new Game(gid++); games.set(g.id, g); console.log('Created rift game', g.id); return g; };
+// SPECTATOR matches are all-bot games of their own (never mixed with real players); every spectator watches the same running match until it ends
+const assignSpec = () => { for (const g of games.values()) if (g.specOnly && g.phase !== 'end' && g.specs.size < MAXSPEC) return g; const g = new Game(gid++); g.specOnly = true; g.pre = SPEC_PRE; games.set(g.id, g); console.log('Created spectator game', g.id); return g; };
 const findResv = sid => { if (!sid) return null; for (const g of games.values()) { const r = g.resv && g.resv.get(sid); if (r && r.h.bot && r.h.rsv === sid && g.phase !== 'end') return { g, r }; } return null; };
-const findSid = sid => { if (!sid) return null; for (const g of games.values()) for (const p of g.players.values()) if (p.sid === sid) return { g, p }; return null; };
-const server = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/plain' }); let pl = 0; for (const g of games.values()) pl += g.players.size; r.end('Rift Arena server running. Games: ' + games.size + ' players: ' + pl); });
+const findSid = sid => { if (!sid) return null; for (const g of games.values()) { for (const p of g.players.values()) if (p.sid === sid) return { g, p }; for (const p of g.specs.values()) if (p.sid === sid) return { g, p }; } return null; };
+const server = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/plain' }); let pl = 0; let sp = 0; for (const g of games.values()) { pl += g.players.size; sp += g.specs.size; } r.end('Rift Arena server running. Games: ' + games.size + ' players: ' + pl + ' spectators: ' + sp); });
 // Snapshots are repetitive JSON and compress ~4-6x. threshold skips tiny messages, level 1 keeps CPU low on free tiers.
 const wss = new WebSocketServer({ server, maxPayload: 1024, perMessageDeflate: { threshold: 256, concurrencyLimit: 2, zlibDeflateOptions: { level: 1 }, zlibInflateOptions: { chunkSize: 1024 } } });
 const AFK_MS = (+process.env.AFK_S || 180) * 1000; // kick humans who send no real input for this long (stops 24/7 streaming from forgotten tabs)
@@ -2144,7 +2172,7 @@ wss.on('connection', (ws, req) => {
   ws.isAlive = true; ws.tok = 120; ws.lt = Date.now(); ws.on('pong', () => { ws.isAlive = true; });
   let game, p;
   const ex = findSid(sid);
-  const hello = (resumed) => ws.send(JSON.stringify({ t: 'hi', id: p.hero.id, team: p.hero.team, ch: p.hero.ch, rl: p.hero.role || 'mage', room: game.id, resumed, map: MAP_MSG, td: [...game.tdead].map(([i, at]) => [i, r1(Math.max(0, at - game.t))]), blds: game.blds.map(b => [b.id, b.kind, b.team, b.lane, b.tier, b.x, b.z, b.maxhp, b.r]), T: r1(game.t), ph: game.phase }));
+  const hello = (resumed) => ws.send(JSON.stringify({ t: 'hi', id: p.spec ? 0 : p.hero.id, team: p.spec ? 0 : p.hero.team, ch: p.spec ? 0 : p.hero.ch, rl: p.spec ? 'spec' : (p.hero.role || 'mage'), spec: p.spec ? 1 : undefined, room: game.id, resumed, map: MAP_MSG, td: [...game.tdead].map(([i, at]) => [i, r1(Math.max(0, at - game.t))]), blds: game.blds.map(b => [b.id, b.kind, b.team, b.lane, b.tier, b.x, b.z, b.maxhp, b.r]), T: r1(game.t), ph: game.phase }));
   ws.send(DEFS_MSG.replace('{', '{"t":"defs",'));
   if (ex) { game = ex.g; p = ex.p; clearTimeout(p.leaveT); const old = p.ws; p.ws = ws; if (old && old !== ws) { old.replaced = true; try { old.terminate(); } catch {} } hello(true); if (game.phase === 'end') game.sendScore(); }
   ws.on('message', d => {
@@ -2153,7 +2181,10 @@ wss.on('connection', (ws, req) => {
     if (m.t === 'pg') { try { ws.send(JSON.stringify({ t: 'pg', c: m.c })); } catch (e) {} return; }
     if (p && !(m.t === 'dir' && !m.x && !m.z)) p.lastIn = now; // pings and neutral joystick repeats do not count as activity
     if (p && p.ws !== ws) return;
-    if (m.t === 'leave' && p) { clearTimeout(p.leaveT); try { game.dropHuman(p); } catch (e) {} p = null; try { ws.close(); } catch (e) {} return; }   // player went back Home
+    if (m.t === 'leave' && p) { clearTimeout(p.leaveT); try { if (p.spec) game.specs.delete(p.id); else game.dropHuman(p); } catch (e) {} p = null; try { ws.close(); } catch (e) {} return; }   // player went back Home
+    if (m.t === 'j' && !p && String(m.r) === 'spec') {   // SPECTATOR: no hero, no spells, blue (allied) side, every player of the match is a bot
+      game = assignSpec(); p = { id: pid++, sid, ws, hero: null, spec: true }; game.addSpec(p); hello(false); game.sendScore(false); return;
+    }
     if (m.t === 'j' && !p) {
       game = (findResv(sid) || {}).g || assign(); p = { id: pid++, sid, ws, hero: null }; const name = String(m.n || 'Player').replace(/[<>&]/g, '').slice(0, 16) || 'Player';
       const h = game.addHuman(p, name, clamp(m.c | 0, 0, CH.length - 1), String(m.r || 'mage')); if (!h) { ws.send(JSON.stringify({ t: 'full' })); p = null; return; }
@@ -2161,7 +2192,7 @@ wss.on('connection', (ws, req) => {
     }
     if (p && p.hero) try { game.onMsg(p, m); } catch (e) { console.error('msg', e); }
   });
-  ws.on('close', () => { if (!p || p.ws !== ws) return; p.ws = null; p.leaveT = setTimeout(() => { if (game.players.get(p.id) === p) game.dropHuman(p, true); }, GRACE); });
+  ws.on('close', () => { if (!p || p.ws !== ws) return; p.ws = null; p.leaveT = setTimeout(() => { if (p.spec) { if (game.specs.get(p.id) === p) game.specs.delete(p.id); } else if (game.players.get(p.id) === p) game.dropHuman(p, true); }, GRACE); });
   ws.on('error', () => {});
 });
 setInterval(() => {
@@ -2185,7 +2216,7 @@ setInterval(() => {
     acc -= DT * 1000; tk++;
     for (const g of games.values()) {
       try { g.tick(DT * SPEED); if ((tk & 1) === 0 && (acc < DT * 1000 - 1 || steps >= 4)) g.broadcast(); } catch (e) { console.error('tick error', e); }
-      if (!g.players.size) { g.idle += DT; if (g.idle > 30) { games.delete(g.id); console.log('Closed rift game', g.id); } } else g.idle = 0;
+      if (!g.players.size && !g.specs.size) { g.idle += DT; if (g.idle > 30) { games.delete(g.id); console.log('Closed rift game', g.id); } } else g.idle = 0;
     }
   }
 }, 25);
