@@ -980,7 +980,10 @@ function supFx(e){const c=e.c!=null?e.c:0xffffff,x=e.x,z=e.z;
     case 'springorb':springOrb(x,z,e.x2,e.z2,e.T||.6,c);tone(420,.35,'sine',.07,780);break;
     case 'springland':springLand(x,z,e.r,e.dur||6,c);break;
     case 'purify':{const q=ent.h[e.id],px=q&&q.x!==null?q.x:x,pz=q&&q.z!==null?q.z:z;ringFx(px,pz,2.6,0xffffff,.55);pillar(px,pz,0xdfffe8,9,.9,.45);puff(px,.6,pz,0xffffff,12,2.2,.7,.2,3);floatTxt(px,pz,'✚ PURIFIED','#e8fff0',13,4.4);if(e.w)floatTxt(px,pz,'🩸 WOUNDS CLEARED','#ffd0d0',12,3.6);tone(880,.18,'sine',.05,1320);break}
-    case 'drain':beam(x,.8,z,e.x2,1.6,e.z2,c,.5,.16);puff(x,1.2,z,0x6aff8a,8,2.5,.6,.2,.5);break;
+    case 'drain':{   // thick, bright life beam: tree canopy -> receiver, with a hot core and sparks flowing along it
+      beam(x,3.2,z,e.x2,1.7,e.z2,0x3dff6a,.62,1.05);beam(x,3.2,z,e.x2,1.7,e.z2,0xe8ffe8,.62,.42);beam(x,2.6,z,e.x2,1.7,e.z2,0x9dff5a,.5,.7);
+      for(let k=1;k<=6;k++){const u=k/7;puff(x+(e.x2-x)*u,3.2+(1.7-3.2)*u,z+(e.z2-z)*u,k%2?0xb6ffb0:0xffffff,3,.9,.5,.16,.4)}
+      puff(x,1.5,z,0x6aff8a,10,2.6,.7,.22,.5);ringFx(x,z,2.4,0x6aff8a,.5);ringFx(e.x2,e.z2,1.6,0x9dff9a,.5);break}
     case 'drainend':puff(x,1.2,z,0x7aff9a,22,5,.8,.28);ringFx(x,z,3,0x7aff9a,.7);pillar(x,z,0x7aff9a,14,.8,.6);ringFx(e.x2,e.z2,4,c,.6);tone(620,.3,'sine',.07,980);break;
     case 'cancel':puff(x,1.4,z,c,14,4,.5,.22);floatTxt(x,z,'INTERRUPTED','#ff8a8a',15,3.6);tone(180,.25,'square',.06,90);break;
     case 'brk':floatTxt(x,z,'💨 +15% speed','#9ae8ff',13,3.8);puff(x,1.2,z,0x8be4ff,10,4,.4,.2);break;
@@ -1130,7 +1133,8 @@ function startAim(i,src,tid,cx,cy){
   if(me.cn){hint('Channeling…');return}
   if(me.cd[i]>0){hint('On cooldown');return}if(me.mp<s.mp){hint('Not enough mana');return}
   ac();
-  if(['shield','heal','buff','sheal','drain','lbuf','cyl','burst','hurr','fbuf','orb','jflock','jshd','jshell'].includes(s.k)||(s.k==='jfd'&&!(me.fd>0))){send({t:'sk',i,x:myPos()[0],z:myPos()[1]});return}
+  if(s.k==='drain'){aim={i,src,tid,sx:cx,sy:cy,cx,cy,drag:0,def:Object.assign({},s,{k:'atarget',rng:s.lnk||30,selfOk:1})};return}   // Life Drainer: tap = nearest tree + the most hurt ally (or you); aim at an ally = heal them; the server picks the tree
+  if(['shield','heal','buff','sheal','lbuf','cyl','burst','hurr','fbuf','orb','jflock','jshd','jshell'].includes(s.k)||(s.k==='jfd'&&!(me.fd>0))){send({t:'sk',i,x:myPos()[0],z:myPos()[1]});return}
   aim={i,src,tid,sx:cx,sy:cy,cx,cy,drag:0,def:s};
 }
 function aimTarget(){
@@ -1140,7 +1144,7 @@ function aimTarget(){
   const rg=s.rng||s.dist||s.r||8;mag=Math.min(mag,rg);
   return{dx,dz,px,pz,x:px+dx*mag,z:pz+dz*mag,mag}
 }
-const noSelf=s=>s.eff==='pull'||!!s.lnk;
+const noSelf=s=>s.eff==='pull'||(!!s.lnk&&!s.selfOk);
 function pickAlly(x,z,s){let b=null,bd=8;const[px,pz]=myPos();for(const id in ent.h){const e=ent.h[id];if(e.team!==myTeam||e.x===null)continue;if(e.dead||e.hidden)continue;if(noSelf(s)&&+id===myId)continue;const d=hyp(e.x-x,e.z-z);if(d<bd&&hyp(e.x-px,e.z-pz)<=(s.rng||20)+.5){bd=d;b=e}}return b}
 function autoAlly(s){let best=null,bs=1e9;const[px,pz]=myPos(),rg=(s.rng||20)+.5;for(const id in ent.h){const e=ent.h[id];if(e.team!==myTeam||e.x===null)continue;const d=hyp(e.x-px,e.z-pz);if(d>rg)continue;
   if(e.dead||e.hidden||(noSelf(s)&&+id===myId))continue;const sc=e.hp/e.mhp*100+d*.5;if(sc<bs){bs=sc;best=e}}return best}
