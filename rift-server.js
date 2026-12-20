@@ -155,13 +155,14 @@ const ROLES = [
 const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1, jungle: 1 };
 // Front spell indices resolved by name (the old bot code used hard-coded numbers that had drifted: Orb Form, Hurricane and Seismic Slam were never cast)
 const FS = (() => { const o = {}; for (let i = FT; i < FT + 12; i++) o[SPELLS[i].n] = i; return { leap: o['Titan Leap'], well: o['Gravity Well'], hur: o['Hurricane'], cyl: o['Bulwark Cylinder'], shock: o['Static Shock'], orb: o['Orb Form'], roar: o["Challenger's Roar"], iron: o['Iron Will'], colo: o['Colossus'], hook: o['Chain Hook'], wave: o['Shockwave'], slam: o['Seismic Slam'] }; })();
-// ---- SMART ROLE FILL: every team slot owns a fixed role + lane (no jungle yet, so TOP has two fighters).
-//   slot 0 = MID mage · slot 1 = TOP fighter · slot 4 = TOP fighter · slot 2 = BOT marksman · slot 3 = BOT support
+// ---- SMART ROLE FILL: every team slot owns a fixed role + lane.
+//   slot 0 = MID mage · slot 1 = TOP fighter · slot 4 = JUNGLE (bot Phoenix jungler, unless a player takes it) · slot 2 = BOT marksman · slot 3 = BOT support
 // A real player takes the slot that matches the role they picked; bots play every other slot with its own role.
-const SLOT_ROLE = ['mage', 'front', 'late', 'support', 'front'], SLOT_LANE = ['mid', 'top', 'bot', 'bot', 'top'];
-const ROLE_CH = { mage: [0, 1, 4], front: [3, 2], late: [1, 0], support: [4] };                       // base champions that suit each role (CH: 0 Pyra, 1 Glacia, 2 Volt, 3 Terra, 4 Lumi)
-const LANE_TIP = { jungle: 'JUNGLE as the Ancient Feather: clear camps, take the Dragon and Drovalt, ambush lanes', mage: 'MID lane (mage vs mage)', front: 'TOP lane (fighter vs fighter, your fighter partner is a bot)', late: 'BOT lane as the marksman (your bot support follows you)', support: 'BOT lane as the support (your bot marksman is your partner)' };
+const SLOT_ROLE = ['mage', 'front', 'late', 'support', 'jungle'], SLOT_LANE = ['mid', 'top', 'bot', 'bot', 'top'];
+const ROLE_CH = { mage: [0, 1, 4], front: [3, 2], late: [1, 0], support: [4], jungle: [5] };                       // base champions that suit each role (CH: 0 Pyra, 1 Glacia, 2 Volt, 3 Terra, 4 Lumi)
+const LANE_TIP = { jungle: 'JUNGLE as the Ancient Feather: clear camps, take the Dragon and Drovalt, ambush lanes', mage: 'MID lane (mage vs mage)', front: 'TOP lane (fighter vs fighter)', late: 'BOT lane as the marksman (your bot support follows you)', support: 'BOT lane as the support (your bot marksman is your partner)' };
 for (const c of CH) c.sk = SPELLS;
+const JGI = (() => { const o = {}; for (const [i, x] of SPELLS.entries()) if (x.jg) o[x.jg] = i; return { fd: o.fd, spl: o.spl, song: o.song, flock: o.flock, shd: o.shd, shell: o.shell, rect: o.rect, laser: o.laser, call: o.call, clone: o.clone, magma: o.magma, swarm: o.swarm }; })();   // Phoenix spell indices by key
 const WOUND_CAP = .4, WOUND_DUR = 3, PURIFY_DUR = 3;   // counter items: max 40% cut, lasts 3s (set WOUND_DUR = 2 for a shorter wound); Purify blocks new wounds for PURIFY_DUR
 const FXK = ['arcward', 'hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead', 'ovsh'];
 const ITEMS = [   // [name, icon, cost, stats, category, description]
@@ -275,6 +276,7 @@ const BOT_BUILDS = {
   front: ['Bruiser Gauntlet', 'Wayfarer Boots', 'Bonecleaver Mail', 'Vampiric Plate', 'Colossus Heart', 'Earthshaker Gem'].map(itemId),
   late: ['Training Sword', 'Windstring Bow', 'Bloodletter Fang', 'Crimson Fletching', 'Phantom Bowstring', 'Skyfall Longbow'].map(itemId),
   support: ['Spirit Lantern', 'Wayfarer Boots', 'Sprig Wand', 'Lifespring Chalice', 'Bastion Sigil', 'Aegisbloom Censer'].map(itemId),
+  jungle: ['Bruiser Gauntlet', 'Wayfarer Boots', 'Cinder Wand', 'Vampiric Plate', 'Colossus Heart', 'Earthshaker Gem'].map(itemId),   // bot Phoenix jungler: hybrid bruiser build
 };
 
 
@@ -697,7 +699,7 @@ class Game {
     h.joinTip = { t: this.t + 2.5, s: 'You play the ' + LANE_TIP[role] + '. Bots cover the other roles.' };
     return h;
   }
-  dropHuman(p, keep) { const h = p.hero; if (!h) return; if (keep && p.sid && this.phase !== 'end') { h.rsv = p.sid; this.resv.set(p.sid, { h, name: h.name, ch: h.ch, role: h.role, items: (h.items || []).slice(), gold: h.gold }); } h.p = null; h.bot = true; h.role = SLOT_ROLE[h.slot]; if (h.ch === PH_CH) h.ch = 3; h.fd = null; h.egg = null; h.inv = 0; h.noAtk = 0; h.lane = SLOT_LANE[h.slot]; h.joinTip = null; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
+  dropHuman(p, keep) { const h = p.hero; if (!h) return; if (keep && p.sid && this.phase !== 'end') { h.rsv = p.sid; this.resv.set(p.sid, { h, name: h.name, ch: h.ch, role: h.role, items: (h.items || []).slice(), gold: h.gold }); } h.p = null; h.bot = true; h.role = SLOT_ROLE[h.slot]; h.ch = SLOT_ROLE[h.slot] === 'jungle' ? PH_CH : (h.ch === PH_CH ? 3 : h.ch); h.fd = null; h.egg = null; h.inv = 0; h.noAtk = 0; h.lane = SLOT_LANE[h.slot]; h.joinTip = null; if (h.chan && h.chan.tgt) h.chan.tgt.revBy = 0; h.chan = null; h.name = h.name + ' (bot)'; h.dir = null; this.players.delete(p.id); }
   // ---------- vision ----------
   prepVision() {
     for (const t of [0, 1]) this.vs[t].length = 0;
@@ -1504,6 +1506,8 @@ class Game {
       if (hpf < .45 && d < 9 && go(24, h.x + (h.x - e.x), h.z + (h.z - e.z))) return;            // Quickdraw away from the enemy
       if (d <= ar + 2) { if (hpf < .55 && go(32)) return; if (go(26) || go(29)) return; if (mana) for (const i of [25, 27, 30, 34]) if (go(i)) return; }   // Crimson Pact / ultimates / buffs
       if (mana) for (const i of [35, 28, 33, 31]) if (inR(i) && go(i)) return;                   // Hail of Arrows, Headshot, Piercing Arrow, Siphon Shot
+    } else if (role === 'jungle') { // PHOENIX JUNGLER
+      this.botCastJg(h, e, d, false);
     } else if (role === 'front') {  // FIGHTER: full spell-book brain (see botFront)
       this.botFront(h, e, d);
     } else if (role === 'support') { // supports do their casting in botSupport(); this only runs when no buddy exists
@@ -1627,6 +1631,7 @@ class Game {
     const low = h.hp < h.maxhp * .32, path = LANES[h.lane].slice(); if (h.team) path.reverse();
     if (low || (h.mp < 30 && h.hp < h.maxhp * .6)) { h.chase = 0; if (!inB && (!h.path.length || t - (h.pathT || 0) > 2)) { h.path = findPath(h.x, h.z, f[0], f[1]); h.pathT = t; } if (inB && h.hp >= h.maxhp * .9) { h.botBack = 0; } if (!inB) return; if (h.hp < h.maxhp * .9) return; }
     if (role === 'support' && this.botSupport(h, t, f)) return;
+    if (role === 'jungle' && this.botJungle(h, t, f)) return;
     // pick a fight
     let target = null, td = 1e9; const rng = role === 'late' ? this.atkRng(h) : CH[h.ch].rng;
     const skipId = h.skip && h.skip.until > t ? h.skip.id : 0;   // a target we could not reach is ignored for a while (stops bots freezing in front of a wall / camp)
@@ -1645,6 +1650,128 @@ class Game {
     for (const m of this.minions) if (m.team === h.team && m.ln === h.lane) { const idx = m.wp; if (idx > best) { best = idx; tx = m.x; tz = m.z; } }
     if (tx === null) { const tur = this.blds.filter(b => b.team === h.team && b.kind === 't' && b.alive && b.lane === h.lane).sort((a, b) => hyp(a.x - f[0], a.z - f[1]) - hyp(b.x - f[0], b.z - f[1])).pop(); if (tur) { tx = tur.x - (h.team ? -3 : 3); tz = tur.z - (h.team ? -3 : 3); } else { tx = path[2][0]; tz = path[2][1]; } }
     if (hyp(tx - h.x, tz - h.z) > 4 && (!h.path.length || t - (h.pathT || 0) > 1.2)) { h.path = findPath(h.x, h.z, tx + rnd(-3, 3), tz + rnd(-3, 3)); h.pathT = t; }
+  }
+
+  // ---------- PHOENIX JUNGLER brain (bots) ----------
+  // Priorities each AI tick: 1) enemy champion close: fight it (or fall back when outnumbered)  2) help an ally who is fighting  3) gank a weak / exposed enemy
+  // 4) Dragon / Drovalt when strong enough and uncontested  5) clear jungle camps (own side first)  6) otherwise push the lane with the most advanced allied wave.
+  // Returns true when it set the movement / target this tick; false hands control to the normal fight-and-push code (which also casts through botCastJg).
+  botCastJg(h, e, d, farm) {
+    const t = this.t, hpf = h.hp / h.maxhp, mana = h.mp > h.maxmp * (farm ? .45 : .25), J = JGI, go = (i, x, z, id) => this.botGo(h, i, x === undefined ? e.x : x, z === undefined ? e.z : z, id === undefined ? e.id : id);
+    if (!farm) {
+      if (hpf < .28 && d < 32 && go(J.shell, h.x, h.z, 0)) return;
+      if (hpf < .65 && d < 28 && go(J.shd, h.x, h.z, 0)) return;
+      if (e.cls === 'h') {
+        const eh = e.hp / e.maxhp;
+        if (d <= 38 && (eh < .6 || this.heroes.filter(q => q.team !== h.team && !q.dead && hyp(q.x - e.x, q.z - e.z) < 9).length >= 2) && go(J.call)) return;   // Phoenix Call
+        if (eh < .45 && go(J.swarm)) return;                                                                                                       // Phoenix Souls
+        if (d <= 26 && go(J.song)) return;                                                                                                          // Song first: it marks the target for +20% from the next skill
+      }
+    }
+    if (h.fd) { if (d <= 35 && t - h.fd.t0 > .4 && go(J.fd)) return; }
+    else if (d <= 34 && mana && go(J.fd)) return;
+    if (!mana) return;
+    if (d <= 40 && go(J.laser)) return;
+    if (d <= 28 && go(J.rect)) return;
+    if (d <= 24 && go(J.spl)) return;
+    if (farm) { if (d < 12 && go(J.magma, h.x, h.z, 0)) return; return; }
+    if (d <= 28 && go(J.clone)) return;
+    if (d < 13 && go(J.magma, h.x, h.z, 0)) return;
+    if (hpf < .75 && go(J.flock, h.x, h.z, 0)) return;
+  }
+  botJungle(h, t, f) {
+    const hpf = h.hp / h.maxhp, me = h, J = JGI;
+    const foesNear = []; for (const e of this.heroes) if (e.team !== h.team && !e.dead) { const d = hyp(e.x - h.x, e.z - h.z); if (d < 30 && this.seen(h.team, e.x, e.z, e)) foesNear.push(e); }
+    const allyNear = this.heroes.filter(a => a !== h && a.team === h.team && !a.dead && hyp(a.x - h.x, a.z - h.z) < 26).length;
+    // 1) enemy champion in our face
+    if (foesNear.length) {
+      const outnum = foesNear.length >= allyNear + 2 || (foesNear.length > allyNear + 1 && hpf < .5) || hpf < .4;
+      if (outnum) { h.chase = 0; h.jm = null; if (!h.path.length || t - (h.pathT || 0) > 1) { h.path = findPath(h.x, h.z, f[0], f[1]); h.pathT = t; } return true; }   // fall back toward the fountain / allied towers
+      return false;                                                                                                                                                  // fight (normal code: botCast -> botCastJg)
+    }
+    // keep the current mission for a short while so the bot does not dither
+    const stillOk = h.jm && h.jm.until > t && this.jmValid(h, h.jm);
+    if (!stillOk) h.jm = this.jmPick(h, t, f);
+    const m = h.jm;
+    if (!m) { h.lane = this.jgPushLane(h); return false; }
+    if (m.k === 'push') { h.lane = m.lane; return false; }
+    if (m.k === 'help' || m.k === 'gank') {
+      const tg = this.byId(m.id); if (!tg) { h.jm = null; return false; }
+      if (!h.path.length || t - (h.pathT || 0) > .8) { h.path = findPath(h.x, h.z, tg.x, tg.z); h.pathT = t; }
+      return true;
+    }
+    // camp / dragon / drovalt: walk there, then kill every monster
+    const c = m.camp, mons = c.mons.filter(q => q.hp > 0), cd = hyp(c.x - h.x, c.z - h.z);
+    if (!mons.length) {      // camp not up yet (about to respawn): wait next to it; cleared: pick the next job
+      if (c.respT > 0 && c.respT < 9 && cd < 22) { h.path = []; h.chase = 0; return true; }
+      h.jm = null; return false;
+    }
+    if (cd > 20) { h.chase = 0; if (!h.path.length || t - (h.pathT || 0) > 1.5) { h.path = findPath(h.x, h.z, c.x, c.z); h.pathT = t; } return true; }
+    // inside the camp: attack the nearest monster, firing the cheap damage spells at it
+    let tg = null, td = 1e9; for (const q of mons) { const d = hyp(q.x - h.x, q.z - h.z); if (d < td) { td = d; tg = q; } }
+    if ((m.k === 'dragon' || m.k === 'drovalt') && hpf < .42) { h.jm = null; h.noObj = t + 30; h.chase = 0; return false; }   // too hurt for the big monster: back off, do something else
+    h.chase = tg.id;
+    if (hpf > .45) this.botCastJg(h, tg, td, true);
+    return true;
+  }
+  jmValid(h, m) {
+    if (m.k === 'help' || m.k === 'gank') { const tg = this.byId(m.id); return !!tg && !tg.dead && (m.k === 'help' || this.seen(h.team, tg.x, tg.z, tg)); }
+    if (m.k === 'camp' || m.k === 'dragon' || m.k === 'drovalt') return h.hp > h.maxhp * .3;
+    return true;
+  }
+  jmPick(h, t, f) {
+    const hpf = h.hp / h.maxhp, jt = until => ({ until: t + until });
+    const dist = (a, b) => hyp(a.x - b.x, a.z - b.z);
+    const enemyTurrets = this.blds.filter(b => b.team !== h.team && b.alive && b.kind === 't');
+    const exposed = e => !enemyTurrets.some(b => hyp(b.x - e.x, b.z - e.z) < b.range + 4);     // not under an enemy tower
+    // 2) help an ally who is in a fight
+    if (hpf > .5) for (const a of this.heroes) {
+      if (a === h || a.team !== h.team || a.dead || dist(a, h) > 85) continue;
+      const foe = this.heroes.find(e => e.team !== h.team && !e.dead && hyp(e.x - a.x, e.z - a.z) < 22 && this.seen(h.team, e.x, e.z, e));
+      if (foe && exposed(foe)) return Object.assign(jt(5), { k: 'help', id: a.id });
+    }
+    // 3) gank a weak / exposed enemy champion (needs level 3 and a healthy jungler)
+    if (hpf > .6 && h.lvl >= 3 && (h.gankT || 0) < t) {
+      let best = null, bs = 0;
+      for (const e of this.heroes) {
+        if (e.team === h.team || e.dead || !this.seen(h.team, e.x, e.z, e)) continue;
+        const d = dist(e, h); if (d > 85 || !exposed(e)) continue;
+        const eh = e.hp / e.maxhp, alone = !this.heroes.some(q => q !== e && q.team === e.team && !q.dead && hyp(q.x - e.x, q.z - e.z) < 20);
+        const sc = (1 - eh) * 60 + (alone ? 25 : 0) - d * .35 + (e.role !== 'front' ? 8 : 0) + this.heroes.filter(a => a.team === h.team && !a.dead && a !== h && hyp(a.x - e.x, a.z - e.z) < 24).length * 18;
+        if (sc > bs && sc > 22) { bs = sc; best = e; }
+      }
+      if (best) { h.gankT = t + 14; return Object.assign(jt(7), { k: 'gank', id: best.id }); }
+    }
+    // 4) Dragon / Drovalt when strong enough and uncontested
+    if ((h.noObj || 0) < t && hpf > .7) {
+      for (const c of this.camps) {
+        if (c.kind !== 'dragon' && c.kind !== 'drovalt') continue;
+        const need = c.kind === 'dragon' ? 7 : 11; if (h.lvl < need || !c.mons.length) continue;
+        const d = hyp(c.x - h.x, c.z - h.z); if (d > 170) continue;
+        const contested = this.heroes.some(e => e.team !== h.team && !e.dead && hyp(e.x - c.x, e.z - c.z) < 32 && this.seen(h.team, e.x, e.z, e)) && !this.heroes.some(a => a !== h && a.team === h.team && !a.dead && hyp(a.x - c.x, a.z - c.z) < 30);
+        if (!contested) return Object.assign(jt(14), { k: c.kind, camp: c });
+      }
+    }
+    // 5) jungle camps: nearest ready camp, own half first (the other half only once strong and while no enemy is around)
+    const ownHalf = c => hyp(c.x - f[0], c.z - f[1]) < hyp(c.x + f[0], c.z + f[1]);
+    let best = null, bd = 1e9;
+    for (const c of this.camps) {
+      if (c.kind === 'dragon' || c.kind === 'drovalt') continue;
+      const ready = c.mons.length || c.respT < 8; if (!ready) continue;
+      const own = ownHalf(c); if (!own && (h.lvl < 9 || hpf < .7)) continue;
+      const d = hyp(c.x - h.x, c.z - h.z) + (own ? 0 : 45) + (c.mons.length ? 0 : 18);
+      if (this.heroes.some(e => e.team !== h.team && !e.dead && hyp(e.x - c.x, e.z - c.z) < 20 && this.seen(h.team, e.x, e.z, e))) continue;
+      if (d < bd) { bd = d; best = c; }
+    }
+    if (best) return Object.assign(jt(10), { k: 'camp', camp: best });
+    // 6) nothing to clear: help the push
+    return Object.assign(jt(6), { k: 'push', lane: this.jgPushLane(h) });
+  }
+  // lane with the allied wave that is furthest advanced (or an allied player's lane): the jungler joins it and pushes
+  jgPushLane(h) {
+    let best = null, bw = -1;
+    for (const ln of LNAMES) { let w = -1; for (const m of this.minions) if (m.team === h.team && m.ln === ln && m.wp > w) w = m.wp; const hum = this.heroes.some(a => a.team === h.team && a.p && !a.dead && a.lane === ln); if (hum) w += 3; if (w > bw) { bw = w; best = ln; } }
+    return best || 'mid';
   }
   // ---------- inbound ----------
   onMsg(p, m) {
