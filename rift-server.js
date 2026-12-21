@@ -719,7 +719,7 @@ class Game {
     let majorN = 0; for (const it of h.items) if (it != null && MAJOR_ITEM(ITEMS[it])) majorN++;
     const lvHp = 50 * Math.max(0, h.lvl - 6), itemHp = 10 * majorN;    // +50 max HP every level from 7, +10 max HP per major magic / effect item
     h.maxhp = Math.round((c.hp[0] + c.hp[1] * L + s.hp + lvHp + itemHp) * (1 + .03 * this.drag[h.team]));
-    h.maxmp = Math.round(c.mp[0] + c.mp[1] * L + s.mp);
+    h.maxmp = Math.round(c.mp[0] + c.mp[1] * L + s.mp) + 300 + 20 * L;   // every champion: +300 mana, plus 20 per level gained
     h.ap = Math.round((s.ap + bonusAp) * (1 + s.apPct)); h.ad = (c.ad[0] + c.ad[1] * L + s.ad + (B.dv > this.t ? DV.buffDmg : 0)) * dm * (B.red > this.t ? 1.12 : 1);
     if (h.role === 'late') h.ad += 3 * L + (h.lvl > 10 ? 5 * (h.lvl - 10) : 0);                    // LATE BLOOM passive: scales hard with level
     if (fx.bloom) h.ad += 2 * fx.bloom * h.lvl;                                                  // Skyfall Longbow
@@ -1795,6 +1795,57 @@ class Game {
     if (d < 30) { this.botCast(h, best, d); if (!h.chan && !h.orb) h.chase = best.id; } else this.botMove(h, best.x, best.z, f[0], f[1]);
     return true;
   }
+  // makes sure every spell in the kit gets used: escapes, saves and heals first, then everything offensive in a fight
+  botKit(h) {
+    if (h.dead || h.chan || h.orb || h.rc > 0) return;
+    const t = this.t, role = h.role || 'mage', hpf = h.hp / h.maxhp, f = FOUNT[h.team], dist = a => hyp(a.x - h.x, a.z - h.z);
+    const foes = this.heroes.filter(e => e.team !== h.team && !e.dead && dist(e) < 44 && this.seen(h.team, e.x, e.z, e)).sort((a, b) => dist(a) - dist(b)), e = foes[0], d = e ? dist(e) : 1e9;
+    const allies = this.heroes.filter(a => a.team === h.team && !a.dead && dist(a) < 46), fr = a => a.hp / a.maxhp, weak = allies.slice().sort((a, b) => fr(a) - fr(b))[0] || h;
+    const go = (i, x = h.x, z = h.z, id = 0) => this.botGo(h, i, x, z, id), at = (i, u) => go(i, u.x, u.z, u.id);
+    const home = () => { const L = hyp(f[0] - h.x, f[1] - h.z) || 1; return [h.x + (f[0] - h.x) / L * 14, h.z + (f[1] - h.z) / L * 14]; };
+    const pressed = a => foes.some(q => hyp(q.x - a.x, q.z - a.z) < 18);
+    if (role === 'mage') {
+      if (hpf < .4 && d < 16 && go(6, ...home())) return;                                          // Wind Blink out
+      if (e && hpf > .6 && fr(e) < .35 && d > 16 && d < 30 && !this.blds.some(b => b.team !== h.team && b.alive && b.kind === 't' && hyp(e.x - b.x, e.z - b.z) < b.range) && at(6, e)) return;   // or in to finish
+      if (e && d < 30 && go(3, e.x + (h.x - e.x) * .25, e.z + (h.z - e.z) * .25)) return;          // Arcane Trap in their path
+      if (d < 26 && hpf < .85 && go(7)) return;
+    } else if (role === 'support') {
+      if (fr(weak) < .35 && pressed(weak) && (at(23, weak) || weak !== h && dist(weak) > 12 && at(22, weak))) return;
+      if (fr(weak) < .6 && (at(14, weak) || pressed(weak) && (at(17, weak) || at(13, weak)))) return;
+      if (fr(weak) < .75 && h.mp > h.maxmp * .6 && go(18, weak.x, weak.z)) return;                                        // Life Drainer on a nearby tree
+      if (e && allies.filter(a => pressed(a)).length >= 2 && at(20, weak)) return;
+    } else if (role === 'late') {
+      if (d < 14 && hpf < .7 && go(24, ...home())) return;
+    } else if (role === 'jungle') {
+      if (hpf < .3 && (d < 32 || t - (h.lastDmg || -9) < 2) && go(JGI.shell)) return;               // Shell when besieged and low
+      if (hpf < .6 && d < 26 && (go(JGI.shd) || go(JGI.flock))) return;
+    }
+    if (!e) return;
+    const base = ROLE_BASE[role], reach = this.atkRng(h);
+    for (let i = base + 11; i >= base; i--) {   // big spells first
+      const a = SPELLS[i], k = a.k;
+      if (['line', 'circle', 'bh', 'vortex', 'hail', 'curse', 'jfd', 'jspl', 'jsong', 'jrect', 'jlaser', 'jcall', 'jclone', 'jmagma', 'jswarm'].includes(k)) { if (d <= (a.rng || 16) - 1 && at(i, e)) return; }
+      else if (k === 'lbuf') { if (d <= reach + 4 && at(i, e)) return; }
+      else if (['zap', 'burst', 'hurr', 'cyl', 'fbuf', 'jflock'].includes(k)) { if (d <= 12 && at(i, e)) return; }
+      else if (a.leapy && role === 'front') { if (hpf > .5 && d > 7 && d <= (a.dist || 14) + 3 && at(i, e)) return; }   // Titan Leap in
+    }
+  }
+  // big spells get first call on mana, before the cheaper ones spend it
+  botUlt(h) {
+    if (h.dead || h.chan || h.orb || h.rc > 0) return;
+    const gap = (a, b) => hyp(a.x - b.x, a.z - b.z), foes = this.heroes.filter(e => e.team !== h.team && !e.dead && gap(e, h) < 44 && this.seen(h.team, e.x, e.z, e));
+    if (!foes.length) return;
+    if (h.role === 'late') {
+      const e = foes.find(q => gap(q, h) <= this.atkRng(h) + 3); if (!e) return;
+      if (h.hp < h.maxhp * .75 && this.botGo(h, 32, h.x, h.z, 0)) return;   // Crimson Pact
+      this.botGo(h, 29, h.x, h.z, 0);                                       // Deadeye
+    } else if (h.role === 'support') {
+      const a = this.heroes.find(a => a.team === h.team && !a.dead && a.hp < a.maxhp * .55 && gap(a, h) < 36 && foes.some(e => gap(e, a) < 18));
+      if (a && this.botGo(h, 23, a.x, a.z, a.id)) return;                   // Divine Intervention
+      const b = this.heroes.find(a => a !== h && a.team === h.team && !a.dead && a.hp < a.maxhp * .65 && gap(a, h) > 9 && gap(a, h) < 50 && foes.some(e => gap(e, a) < 16));
+      if (b) this.botGo(h, 22, b.x, b.z, b.id);                             // Rescue Pull
+    }
+  }
   botDefend(h, t, f) {
     const d = this.baseThreat(h.team); if (!d) return false;
     const dist = u => hyp(u.x - h.x, u.z - h.z), toNex = u => hyp(u.x - d.n[0], u.z - d.n[1]);
@@ -1904,9 +1955,10 @@ class Game {
     this.botMove(h, sx, sz, c.x, c.z); return true;   // hold the zone
   }
   botAI(h, dt) {
-    const due = (h.aiT || 0) - dt <= 0; this.botThink(h, dt); if (due) this.botNoOverchase(h);
+    const due = (h.aiT || 0) - dt <= 0; if (due) this.botUlt(h); this.botThink(h, dt); if (due) { this.botNoOverchase(h); this.botKit(h); }
   }
   botThink(h, dt) {
+    if (h.chan && h.chan.k === 'drain') { h.chase = 0; h.path = []; return; }   // stand still while draining a tree
     const t = this.t; h.aiT = (h.aiT || 0) - dt; if (h.aiT > 0) return; h.aiT = .25;
     const f = FOUNT[h.team], inB = hyp(h.x - f[0], h.z - f[1]) < FR + 6, role = h.role || 'mage';
     h.dir = null;
