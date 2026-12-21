@@ -663,9 +663,9 @@ class Game {
     for (const team of [0, 1]) for (const [k, ln, tier, x, z] of BLD_BLUE) {
       const p = team ? neg([x, z]) : [x, z];
       const b = { id: this.nid++, kind: k, team, lane: ln, tier, x: p[0], z: p[1], alive: true, atkT: 0, tg: 0, stk: 0, ar: 45, mr: 45, respT: 0 };
-      b.maxhp = b.hp = k === 'i' ? 2500 : tier === 0 ? 2800 : tier === 1 ? 3000 : tier === 2 ? 3200 : 2400; b.r = k === 'i' ? 3 : 2.6; this.blds.push(b);
+      b.maxhp = b.hp = k === 'i' ? 5500 : ln === 'nex' ? 5900 : tier === 0 ? 2800 : tier === 1 ? 3000 : 3200; b.r = k === 'i' ? 3 : 2.6; this.blds.push(b);
     }
-    for (const team of [0, 1]) { const p = NEX[team]; this.blds.push({ id: this.nid++, kind: 'n', team, lane: 'nex', tier: 9, x: p[0], z: p[1], alive: true, hp: 14000, maxhp: 14000, ar: 95, mr: 95, r: 4.5 }); }
+    for (const team of [0, 1]) { const p = NEX[team]; this.blds.push({ id: this.nid++, kind: 'n', team, lane: 'nex', tier: 9, x: p[0], z: p[1], alive: true, hp: 16000, maxhp: 16000, ar: 95, mr: 95, r: 4.5 }); }
     for (const b of this.blds) { const nx = b.kind === 't' && b.lane === 'nex'; b.range = nx ? 23 : 17.5; b.dmg = b.kind !== 't' ? 0 : nx ? 240 : 160; }
     for (let i = 0; i < CAMPS.length; i++) { const [kind, x, z] = CAMPS[i]; this.camps.push({ kind, x, z, mons: [], respT: CAMP_FIRST[kind], id: i }); }
     for (const p of this.players.values()) { this.heroes.push(p.hero); if (p.hero && p.hero.id >= this.nid) this.nid = p.hero.id + 1; }   // FIX: never hand out an id a returning human hero already owns
