@@ -310,6 +310,67 @@ body.spec.mob #port{grid-template-columns:repeat(5,22px);gap:3px}
 #specbar #spName{min-width:150px;text-align:center}
 .mob #specbar{bottom:calc(8px + env(safe-area-inset-bottom,0px));font-size:12px;padding:4px 8px}.mob #specbar #spName{min-width:110px}
 </style>
+<style id="potcss">
+#items div.pslot{position:relative;border-color:#5fd36f;background:linear-gradient(#0d2a1a,#0a1626);margin-left:4px;overflow:hidden}
+#items div.pslot.off{opacity:.55;border-color:#6a6a6a}
+#items div.pslot .pt{position:absolute;left:0;right:0;bottom:0;line-height:11px;font-size:10px;font-weight:bold;color:#c8ffd0;background:rgba(0,0,0,.65);text-shadow:0 0 2px #000}
+#items div.pslot.low .pt{color:#ffd27a}
+#items div.pslot .pb{position:absolute;left:0;bottom:0;height:3px;background:#5fd36f}
+#inv div.pslot{position:relative;border-color:#5fd36f;margin-left:8px;overflow:hidden}#inv div.pslot.off{opacity:.55;border-color:#6a6a6a}
+#inv div.pslot .pt{position:absolute;left:0;right:0;bottom:0;line-height:12px;font-size:10px;color:#c8ffd0;background:rgba(0,0,0,.65)}
+.it.pot{border-color:#3f9a52}.it.pot .pst{color:#8fe89c;font-size:11px;display:block;margin-top:2px}
+</style>
+<style id="shopcss">
+/* inventory slots now carry a tiny item name */
+#inv div{width:62px!important;height:58px!important;line-height:normal!important;padding:3px 2px 0!important;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;position:relative;overflow:hidden}
+#inv div .iic{font-size:22px;line-height:26px;height:26px;flex:none}
+#inv div em,#items div em{font-style:normal;font-size:9px;line-height:10px;color:#e8dcb8;max-width:100%;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word;margin-top:1px;letter-spacing:0}
+#inv div.sel{border-color:#ffe27a;box-shadow:0 0 7px #ffe27a99}
+#inv div.pslot .pt{top:0;bottom:auto;line-height:11px}#inv div.pslot .iic{margin-top:8px;height:20px;line-height:20px;font-size:19px}
+.mob #inv div{width:54px!important;height:52px!important}.mob #inv div em{font-size:8px;line-height:9px}
+body:not(.mob) #items div{width:48px!important;height:52px!important;line-height:normal!important;font-size:20px!important;padding-top:2px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+body:not(.mob) #items div em{font-size:8px;line-height:9px}
+/* shop list cards */
+.it{position:relative}.it .own{position:absolute;right:4px;top:4px;font-size:10px;background:#1e6a34;color:#c8ffd0;border-radius:3px;padding:0 5px}
+/* item detail page */
+#sdet{display:none;margin-top:8px}
+#shop.det #tabs,#shop.det #igrid{display:none}#shop.det #sdet{display:block}
+#sdet .sbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+#sdet button{font:inherit;cursor:pointer;color:#e8dcb8;border:1px solid #8a6d2f;background:#0b1626;border-radius:4px;padding:8px 14px;font-size:14px;touch-action:manipulation}
+#sdet button:active{background:#1c2c42}#sdet button:disabled{opacity:.4;cursor:not-allowed}
+#sdet .sback{background:#7a5a1a;color:#fff;font-weight:bold}
+#sdet .stag{font-size:12px;opacity:.75;text-transform:uppercase;letter-spacing:1px}
+#sdet .sdh{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+#sdet .sic{font-size:46px;width:72px;height:72px;line-height:72px;text-align:center;border:2px solid #8a6d2f;border-radius:8px;background:#0a1626;flex:none}
+#sdet h3{margin:0 0 4px;font-size:20px;letter-spacing:1px}
+#sdet .spr{color:#f0c050;font-weight:bold;font-size:17px}#sdet .spr span{color:#8fe8a0;font-size:12px;margin-left:8px;font-weight:normal}
+#sdet .sacts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#sdet .sacts .buy{background:#1d6a34;border-color:#6fe08c;color:#fff;font-weight:bold}
+#sdet .sacts .upg{background:#1a4a7a;border-color:#6ab4ff;color:#fff;font-weight:bold}
+#sdet .sacts .sell{background:#7a2a1a;border-color:#ff8a6a;color:#fff;font-weight:bold}
+#sdet .ssec{border:1px solid #3a2f16;background:#08111f;border-radius:5px;padding:8px 10px;margin-top:8px}
+#sdet .ssec h4{margin:0 0 5px;font-size:12px;letter-spacing:2px;color:#e8c060;text-transform:uppercase}
+#sdet .schips{display:flex;gap:5px;flex-wrap:wrap}#sdet .schips b{font-weight:normal;font-size:13px;background:#10243c;border:1px solid #2c4a6c;border-radius:12px;padding:2px 9px;color:#bfe8ff}
+#sdet .ssec p{margin:0;font-size:13px;line-height:1.45;opacity:.92}
+#sdet .snote{font-size:12px;opacity:.7;margin-top:6px}#sdet .swarn{font-size:13px;color:#ffb070;margin-top:4px}
+#sdet .urow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #1c2c42}#sdet .urow:first-of-type{border-top:0}
+#sdet .urow .ui{font-size:26px;flex:none;width:34px;text-align:center}#sdet .urow .ut{flex:1;min-width:0;font-size:13px}#sdet .urow .ut small{display:block;opacity:.75;font-size:11px}
+#sdet .urow .ut a{color:#8fe8ff;cursor:pointer;text-decoration:underline}
+.mob #sdet .sic{width:56px;height:56px;line-height:56px;font-size:34px}.mob #sdet h3{font-size:16px}.mob #sdet button{padding:7px 10px;font-size:13px}
+/* shop layout: ONE scroll container (the box), sticky header, everything inside scrolls (touch drag handled in JS too) */
+#hud #shop .box{display:block!important;overflow-y:auto!important;overflow-x:hidden!important;max-height:92vh;max-height:92dvh;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.mob #hud #shop .box{max-height:calc(100vh - 8px);max-height:calc(100dvh - 8px)}
+#hud #shop,#hud #shop .box,#hud #shop .box *{touch-action:none!important}
+#shop h2{position:sticky;top:0;z-index:5;background:#060e1a;padding:4px 0;margin:0 0 4px!important}
+#shop #sscroll{overflow:visible}
+#shop #tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;padding-bottom:3px}
+#shop #tabs b{white-space:nowrap;flex:none}
+#shop.det #tabs{display:none}
+#hud .mob #igrid,.mob #igrid{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))!important}
+.mob #shop #inv{flex-wrap:nowrap;overflow-x:auto;gap:3px;margin:4px 0}.mob #shop #inv>span{display:none}
+.mob #shop #inv div{flex:none;width:48px!important;height:46px!important}.mob #inv div .iic{font-size:18px;line-height:20px;height:20px}
+.mob #shop .it{min-height:0;padding:5px}
+</style>
 </head><body>
 <canvas id="gl"></canvas>
 <div id="err"></div><div id="rot"><div class="ph">📱</div><b>Rotate your phone</b><span>AETHERION plays in landscape</span></div>
@@ -338,7 +399,7 @@ body.spec.mob #port{grid-template-columns:repeat(5,22px);gap:3px}
   <div id="bc"><div id="skills"></div><div id="bars"><div id="items"></div><div class="bar thin" id="xpb"><i></i></div></div></div>
   <div id="mctl"><div id="joy"><i></i></div><div id="fan"></div></div>
   <div id="shop"><div class="box"><h2><span>⚔ ITEM SHOP <span class="gold" id="sg"></span></span><span id="xs">✕</span></h2>
-    <div id="inv"></div><div class="tabs" id="tabs"></div><div id="igrid"></div></div></div>
+    <div id="inv"></div><div class="tabs" id="tabs"></div><div id="sscroll"><div id="igrid"></div><div id="sdet"></div></div></div></div>
   <div id="score"><div class="box"><table id="stb"></table><div id="scx" style="text-align:center;margin-top:8px;font-size:14px;padding:8px;border:1px solid #8a6d2f;border-radius:6px;cursor:pointer">✕ Close</div></div></div>
   <div id="finflash"></div><div id="lbt"></div><div id="lbb"></div><div id="finbanner"></div>
   <div id="over"><div id="ovbox"><b id="ov"></b><div id="ovs"></div><div id="ovt"></div><button class="btn" id="ovhome">🏠 BACK TO HOME</button></div></div>
@@ -1110,8 +1171,10 @@ function updateHUD(){
   $('mpb').firstChild.style.width=(me.mp/me.mmp*100)+'%';$('xpb').firstChild.style.width=(me.xp/me.xn*100)+'%';
   $('stt').innerHTML=`<span title="Ability power">🔮${me.ap}</span><span title="Armor">🛡${me.ar}</span><span title="Magic resist">🧿${me.mr}</span><span title="Move speed">👟${me.ms.toFixed(1)}</span>`+(me.cdr?`<span>⏱${me.cdr}%</span>`:'')+(me.hw?`<span title="Heal power">💗${me.hw}%</span>`:'')+(me.sw?`<span title="Shield power">🔰${me.sw}%</span>`:'')+(myRole==='late'?`<span title="Attack speed bonus">⚡${me.as}%</span><span title="Crit chance">🎯${me.cr}%</span>`+(me.ls?`<span title="Lifesteal">🩸${me.ls}%</span>`:''):'');
   $('kda').textContent=`${me.k} / ${me.d} / ${me.a}   ·   🌾 ${me.cs}`;$('gd').textContent=me.g;
-  const it=$('items'),ik=me.it.join(',');if(it.__k!==ik){it.__k=ik;it.innerHTML='';for(let i=0;i<6;i++){const d=document.createElement('div');const x=me.it[i];d.textContent=x!=null?DEF.items[x][1]:'';if(x!=null)d.title=DEF.items[x][0];it.appendChild(d)}}
-  $('buffs').innerHTML=me.bf.map(b=>`<b style="color:${b[0]==='blue'?'#6ac8ff':b[0]==='red'?'#ff8a6a':b[0]==='swift'?'#6affd0':b[0]==='vigor'?'#ffc060':'#d0a0ff'}">${b[0]==='dv'?'Drovalt +100 dmg':b[0]==='blue'?'Blue':b[0]==='swift'?'Swift +25% speed':b[0]==='vigor'?'Vigor regen':'Red'} ${b[1]}s</b>`).join('')+(me.dr?`<b style="color:#ffb070">🐉 ×${me.dr}</b>`:'')+(me.pot?'<b style="color:#8f8">Potion</b>':'')+(myRole==='front'?'<b style="color:#ff9a4a" title="Unbreakable: +25% max HP, bonus armor / magic resist and regeneration. Every spell hit on an enemy champion stacks Grit (max 5, 6s): -4% damage taken per stack.">🛡 Unbreakable'+(me.gr?' · Grit x'+me.gr+' (-'+me.gr*4+'%)':'')+'</b>':'')+(myRole==='late'?'<b style="color:#ffb070" title="Late Bloom: +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level. Weak early, a monster late.">🌸 Late Bloom +'+(3*me.l+(me.l>10?5*(me.l-10):0))+' AD</b>':'')+(myRole==='support'?'<b style="color:#d8b0ff" title="Soul Link: your basic attacks mark an enemy for 3s. Allies who hit it heal 5 + 2/level + 10% AP.">🔗 Soul Link</b>':'');
+  const it=$('items'),P=me.pt||null,ik=me.it.join(',')+'|'+(P?P[0]+':'+P[2]:'');if(it.__k!==ik){it.__k=ik;it.innerHTML='';for(let i=0;i<7;i++){const d=document.createElement('div');const x=me.it[i];if(x!=null){d.innerHTML='<span>'+DEF.items[x][1]+'</span><em>'+shortNm(DEF.items[x][0])+'</em>';d.title=DEF.items[x][0]}it.appendChild(d)}
+    const pd=document.createElement('div');pd.className='pslot'+(P&&P[2]!==1?' off':'');pd.innerHTML=(P?DEF.items[P[0]][1]:'')+'<span class="pt"></span><i class="pb"></i>';pd.title=P?DEF.items[P[0]][0]:'Potion slot (potions only)';it.appendChild(pd)}
+  {const pd=it.querySelector('.pslot');if(pd&&P){const tt=pd.querySelector('.pt'),pb=pd.querySelector('.pb');tt.textContent=P[2]===1?fmtT(P[1]):P[2]===2?'respawn':'spent';pb.style.width=P[2]===1?Math.min(100,P[1]/420*100)+'%':'0';pd.classList.toggle('low',P[2]===1&&P[1]<60)}}
+  $('buffs').innerHTML=me.bf.map(b=>`<b style="color:${b[0]==='blue'?'#6ac8ff':b[0]==='red'?'#ff8a6a':b[0]==='swift'?'#6affd0':b[0]==='vigor'?'#ffc060':'#d0a0ff'}">${b[0]==='dv'?'Drovalt +100 dmg':b[0]==='blue'?'Blue':b[0]==='swift'?'Swift +25% speed':b[0]==='vigor'?'Vigor regen':'Red'} ${b[1]}s</b>`).join('')+(me.dr?`<b style="color:#ffb070">🐉 ×${me.dr}</b>`:'')+(me.pot?'<b style="color:#8f8">Potion</b>':'')+(me.pt&&me.pt[2]!==0?'<b style="color:'+(me.pt[2]===1&&me.pt[1]<60?'#ffd27a':'#8fe89c')+'">'+DEF.items[me.pt[0]][1]+' '+DEF.items[me.pt[0]][0].split(':')[0]+' '+(me.pt[2]===1?fmtT(me.pt[1]):'starts on respawn')+'</b>':'')+(myRole==='front'?'<b style="color:#ff9a4a" title="Unbreakable: +25% max HP, bonus armor / magic resist and regeneration. Every spell hit on an enemy champion stacks Grit (max 5, 6s): -4% damage taken per stack.">🛡 Unbreakable'+(me.gr?' · Grit x'+me.gr+' (-'+me.gr*4+'%)':'')+'</b>':'')+(myRole==='late'?'<b style="color:#ffb070" title="Late Bloom: +3 AD per level (+5 more per level after 10) and +1.5% attack speed per level. Weak early, a monster late.">🌸 Late Bloom +'+(3*me.l+(me.l>10?5*(me.l-10):0))+' AD</b>':'')+(myRole==='support'?'<b style="color:#d8b0ff" title="Soul Link: your basic attacks mark an enemy for 3s. Allies who hit it heal 5 + 2/level + 10% AP.">🔗 Soul Link</b>':'');
   {let cb=$('chb');if(!cb){cb=document.createElement('div');cb.id='chb';cb.innerHTML='<div id="chn"></div><div class="bar"><i id="chi" style="width:0"></i></div>';$('hud').appendChild(cb)}
    if(me.cn&&sdef(me.cn[0])){cb.style.display='block';$('chn').textContent=sdef(me.cn[0]).n+'…';$('chi').style.width=Math.min(100,(1-me.cn[1]/Math.max(.1,me.cn[2]))*100)+'%'}else cb.style.display='none'}
   for(let i=0;i<12;i++)updCd(skEls[i],SB+i);fanEls.forEach(d=>updCd(d,+d.dataset.i));updPortraits();
@@ -1196,7 +1259,7 @@ addEventListener('keydown',e=>{if(!inGame||e.target.tagName==='INPUT')return;con
   if(e.repeat&&k in KMAP)return;
   if(k in KMAP){startAim(KMAP[k]+SB,'mouse');e.preventDefault();return}
   if(k==='b'){send({t:'rc'});return}if(k==='p'){toggleShop();return}if(k==='tab'){e.preventDefault();showScore(true);return}
-  if(k==='escape'){aim=null;closeShop()}
+  if(k==='escape'){aim=null;if($('shop').style.display==='flex'&&shopSel!=null)shopGo(null);else closeShop()}
   if('wasd'.includes(k)||k.startsWith('arrow'))keys[k]=1;
 });
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();delete keys[k];if(k==='tab')showScore(false);if(k in KMAP&&aim&&aim.i===KMAP[k]+SB&&aim.src==='mouse')endAim(true)});
@@ -1237,23 +1300,93 @@ setInterval(()=>{if(atkTouch!==null&&inGame)send({t:'atk'})},350);
 // minimap tap = move (desktop click on minimap)
 
 // ---------- shop ----------
-let shopTab='all';
-const TABS=[['all','All'],['starter','Starter'],['counter','Counter'],['support','Support'],['marksman','Marksman'],['fighter','Front'],['magic','Magic'],['health','Health'],['defense','Defense'],['boots','Boots'],['effect','Effects'],['use','Potion']];
-function statTxt(s){const n={ap:'AP',ad:'AD',hp:'HP',ar:'Armor',mr:'MR',mp:'Mana',ms:'Speed',cdr:'CDR',hpr:'HP/s',mpen:'MPen',apPct:'AP%',gw:'Anti-heal',sbk:'Anti-shield',hpw:'Heal Power',shpw:'Shield Power',as:'Atk Speed',crit:'Crit',critd:'Crit Dmg',apen:'Armor Pen',lvamp:'Lifesteal'};return Object.entries(s).filter(([k])=>n[k]).map(([k,v])=>`+${k==='cdr'||k==='mpen'||k==='apPct'||k==='hpw'||k==='shpw'||k==='gw'||k==='sbk'||k==='as'||k==='crit'||k==='critd'||k==='apen'||k==='lvamp'?Math.round(v*100)+'%':v} ${n[k]||k}`).join(', ')||'—'}
-function openShop(){if(!me)return;$('shop').style.display='flex';renderShop()}function closeShop(){$('shop').style.display='none'}function toggleShop(){$('shop').style.display==='flex'?closeShop():openShop()}
+let shopTab='all',shopSel=null,__shopTop=false,__shopBusy=false,shopFollow=null;
+const TABS=[['all','All'],['starter','Starter'],['counter','Counter'],['support','Support'],['marksman','Marksman'],['fighter','Front'],['magic','Magic'],['health','Health'],['defense','Defense'],['boots','Boots'],['effect','Effects'],['potion','Potions'],['use','Drink']];
+const fmtT=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function statTxt(s){const n={vamp:'Spell Vamp',mps:'Mana/s',barrier:'Barrier',fmp:'Flat MPen',fap:'Flat Armor Pen',ap:'AP',ad:'AD',hp:'HP',ar:'Armor',mr:'MR',mp:'Mana',ms:'Speed',cdr:'CDR',hpr:'HP/s',mpen:'MPen',apPct:'AP%',gw:'Anti-heal',sbk:'Anti-shield',hpw:'Heal Power',shpw:'Shield Power',as:'Atk Speed',crit:'Crit',critd:'Crit Dmg',apen:'Armor Pen',lvamp:'Lifesteal'};return Object.entries(s).filter(([k])=>n[k]).map(([k,v])=>`+${k==='cdr'||k==='vamp'||k==='mpen'||k==='apPct'||k==='hpw'||k==='shpw'||k==='gw'||k==='sbk'||k==='as'||k==='crit'||k==='critd'||k==='apen'||k==='lvamp'?Math.round(v*100)+'%':v} ${n[k]||k}`).join(', ')||'—'}
+function openShop(){if(!me)return;$('shop').style.display='flex';renderShop()}function closeShop(){$('shop').style.display='none';shopSel=null;shopFollow=null}function toggleShop(){$('shop').style.display==='flex'?closeShop():openShop()}
 $('xs').onclick=closeShop;$('bshop').onclick=openShop;
+const shortNm=n=>n.replace(/^Potion \d+:\s*/,'');
+const TABN={starter:'Starter',counter:'Counter',support:'Support',marksman:'Marksman',fighter:'Front line',magic:'Magic',health:'Health',defense:'Defense',boots:'Boots',effect:'Effect',potion:'Potion',use:'Consumable'};
+function shopGo(i){shopSel=i;__shopTop=true;renderShop()}
+function shopLocked(){if(__shopBusy)return true;__shopBusy=true;setTimeout(()=>{__shopBusy=false},260);return false}
+function renderShopDetail(el){
+  const i=shopSel,it=DEF.items[i],P=me.pt,isP=it[4]==='potion',potLv=DEF.potLv||11;
+  const slot=isP?-1:me.it.indexOf(i),potOwned=isP&&!!P&&P[0]===i,owned=isP?potOwned:slot>=0;
+  const cnt=isP?(potOwned?1:0):me.it.filter(x=>x===i).length,filled=me.it.filter(x=>x!=null).length;
+  const um=DEF.upg&&DEF.upg[i],fromOwned=um!=null&&me.it.includes(um);
+  const ups=[];if(DEF.upg)DEF.items.forEach((_,j)=>{if(DEF.upg[j]===i)ups.push(j)});
+  const price=fromOwned?it[2]-DEF.items[um][2]:it[2];
+  let sellV=0;if(potOwned){const left=P[2]===2?420:P[2]===1?P[1]:0;sellV=Math.floor(it[2]*.7*left/420)}else if(slot>=0)sellV=Math.floor(it[2]*.7);
+  const fx=statTxt(it[3]),chips=fx==='—'?'<b>No direct stats</b>':fx.split(', ').map(x=>'<b>'+x+'</b>').join('');
+  const btn=(cls,label,ok,fn)=>({cls,label,ok,fn});const acts=[];let note='',warn='';
+  if(isP){
+    if(me.l<potLv)warn='🔒 Unlocks at level '+potLv;
+    else if(P&&!potOwned)warn='Sell your current potion first: only one potion at a time.';
+    else if(potOwned&&P[2]===1)note='✔ Active: the timer is on your HUD.';
+    else if(potOwned&&P[2]===2)note='Bought: it starts when you respawn.';
+    else if(potOwned)note='↻ Spent: buy it again to refresh.';
+    const canBuy=me.l>=potLv&&(!P||(potOwned&&P[2]===0));
+    if(canBuy)acts.push(btn('buy',(potOwned?'↻ Buy again':'Buy')+' · '+it[2]+' g',me.g>=it[2],()=>send({t:'buy',it:i})));
+  }else if(!owned){
+    const full=!fromOwned&&filled>=7,boots=it[4]==='boots'&&me.it.some(x=>x!=null&&DEF.items[x][4]==='boots');
+    if(full)warn='Inventory full: sell an item first.';else if(boots)warn='You already own boots: sell them first.';
+    acts.push(btn(fromOwned?'upg':'buy',fromOwned?'⬆ Upgrade from '+DEF.items[um][0]+' · '+price+' g':'Buy · '+price+' g',me.g>=price&&!full&&!boots,()=>send({t:'buy',it:i})));
+  }else if(it[4]!=='boots'&&it[4]!=='use'&&filled<7){
+    acts.push(btn('',"+ Buy another · "+it[2]+' g',me.g>=it[2],()=>send({t:'buy',it:i})));
+  }
+  if(owned)acts.push(btn('sell','Sell · +'+sellV+' g',true,()=>{send(isP?{t:'sell',p:1}:{t:'sell',s:slot});tone(300,.1)}));
+  const ct=document.createElement('div');
+  ct.innerHTML=`<div class="sbar"><button class="sback">← Back to shop</button><span class="stag">${TABN[it[4]]||it[4]}</span></div>
+  <div class="sdh"><div class="sic">${it[1]}</div><div><h3>${it[0]}</h3><div class="spr">${fromOwned&&!owned?'⬆ Upgrade price '+price+' g <span>(full price '+it[2]+' g)</span>':it[2]+' g'}${owned?'<span>✔ Owned'+(cnt>1?' ×'+cnt:'')+' · sells for '+sellV+' g</span>':''}</div></div></div>
+  <div class="sacts"></div>${warn?'<div class="swarn">'+warn+'</div>':''}${note?'<div class="snote">'+note+'</div>':''}
+  <div class="ssec"><h4>Effects</h4><div class="schips">${chips}</div></div>
+  <div class="ssec"><h4>Description</h4><p>${it[5]||'A plain stat item: no special passive effect.'}</p></div>`;
+  const ac=ct.querySelector('.sacts');
+  acts.forEach(a=>{const b=document.createElement('button');b.className=a.cls;b.textContent=a.label;b.disabled=!a.ok;b.onclick=()=>{if(shopLocked())return;a.fn();if(a.cls!=='sell')tone(800,.1,'sine',.06,1200)};ac.appendChild(b);if(!a.ok&&a.cls!=='sell'&&!warn){const w=document.createElement('div');w.className='swarn';w.style.width='100%';w.textContent='Not enough gold: you need '+(price>me.g&&a.cls!=='' ?price-me.g:it[2]-me.g)+' more.';ac.appendChild(w)}});
+  if(owned&&!isP&&slot>=0&&!ups.length&&false){}
+  if(ups.length){const sec=document.createElement('div');sec.className='ssec';sec.innerHTML='<h4>'+(owned?'Upgrades available':'Upgrades into')+'</h4>';
+    ups.forEach(j=>{const u=DEF.items[j],cost=u[2]-it[2],r=document.createElement('div');r.className='urow';
+      r.innerHTML=`<div class="ui">${u[1]}</div><div class="ut"><b>${u[0]}</b><small>${statTxt(u[3])} · <a>details</a></small></div>`;
+      r.querySelector('a').onclick=()=>shopGo(j);
+      if(owned){const b=document.createElement('button');b.className='upg';b.textContent='⬆ Upgrade · '+cost+' g';b.disabled=me.g<cost;b.onclick=()=>{if(shopLocked())return;send({t:'buy',it:j});shopFollow={i:j,until:Date.now()+1500};tone(800,.1,'sine',.06,1200)};r.appendChild(b)}
+      else{const sp=document.createElement('span');sp.style.cssText='font-size:12px;color:#f0c050';sp.textContent=cost+' g after owning this';r.appendChild(sp)}
+      sec.appendChild(r)});ct.appendChild(sec)}
+  const nt=document.createElement('div');nt.className='snote';nt.textContent='Buying and selling only works at your base (or while dead). Selling returns 70% of the price.';ct.appendChild(nt);
+  ct.querySelector('.sback').onclick=()=>shopGo(null);
+  el.innerHTML='';while(ct.firstChild)el.appendChild(ct.firstChild);
+}
 function renderShop(){
   if(!DEF||!me)return;const t=$('tabs');if(!t.children.length)TABS.forEach(x=>{const b=document.createElement('b');b.textContent=x[1];b.dataset.k=x[0];b.onclick=()=>{shopTab=x[0];renderShop()};t.appendChild(b)});
+  if(shopFollow){if(me.it.includes(shopFollow.i)){shopSel=shopFollow.i;shopFollow=null;__shopTop=true}else if(Date.now()>shopFollow.until)shopFollow=null}
   [...t.children].forEach(b=>b.classList.toggle('on',b.dataset.k===shopTab));
-  const inv=$('inv');inv.innerHTML='<span style="font-size:12px;opacity:.7">Your items (tap to sell 70%):</span>';for(let i=0;i<6;i++){const d=document.createElement('div');const x=me.it[i];d.textContent=x!=null?DEF.items[x][1]:'';d.title=x!=null?DEF.items[x][0]:'';d.onclick=()=>{if(x!=null){send({t:'sell',s:i});tone(300,.1)}};inv.appendChild(d)}
-  const g=$('igrid');g.innerHTML='';DEF.items.forEach((it,i)=>{if(shopTab==='starter'){if(!/^STARTER/.test(it[5]||''))return}else if(shopTab!=='all'&&it[4]!==shopTab)return;const um=DEF.upg&&DEF.upg[i],up=um!=null&&me.it.includes(um),pr=up?it[2]-DEF.items[um][2]:it[2];const d=document.createElement('div');d.className='it'+(me.g<pr?' no':'');d.innerHTML=`<div class="ic">${it[1]}</div><b>${it[0]}</b><small>${statTxt(it[3])}</small>${it[5]?`<small class="fxd">${it[5]}</small>`:''}<span class="c">${up?'⬆ Upgrade '+pr:pr} g</span>`;d.onclick=()=>{send({t:'buy',it:i});tone(800,.1,'sine',.06,1200)};g.appendChild(d)});
+  const sh=$('shop');sh.classList.toggle('det',shopSel!=null);
+  const inv=$('inv');inv.innerHTML='<span style="font-size:12px;opacity:.7">Your items (tap one for details, upgrade or sell):</span>';
+  for(let i=0;i<7;i++){const d=document.createElement('div');const x=me.it[i];if(x!=null){d.innerHTML='<span class="iic">'+DEF.items[x][1]+'</span><em>'+shortNm(DEF.items[x][0])+'</em>';d.title=DEF.items[x][0];if(x===shopSel)d.classList.add('sel');d.onclick=()=>shopGo(x)}inv.appendChild(d)}
+  {const P=me.pt,d=document.createElement('div');d.className='pslot'+(P&&P[2]!==1?' off':'');d.innerHTML=P?'<span class="iic">'+DEF.items[P[0]][1]+'</span><em>'+shortNm(DEF.items[P[0]][0])+'</em><span class="pt">'+(P[2]===1?fmtT(P[1]):P[2]===2?'respawn':'spent')+'</span>':'';d.title=P?DEF.items[P[0]][0]:'Potion slot (potions only)';if(P&&P[0]===shopSel)d.classList.add('sel');d.onclick=()=>{if(P)shopGo(P[0])};inv.appendChild(d)}
+  if(shopSel!=null){renderShopDetail($('sdet'));return}
+  const g=$('igrid');g.innerHTML='';DEF.items.forEach((it,i)=>{if(shopTab==='starter'){if(!/^STARTER/.test(it[5]||''))return}else if(shopTab!=='all'&&it[4]!==shopTab)return;const um=DEF.upg&&DEF.upg[i],up=um!=null&&me.it.includes(um),pr=up?it[2]-DEF.items[um][2]:it[2];const d=document.createElement('div');const isP=it[4]==='potion',P=me.pt,lock=isP&&me.l<(DEF.potLv||11),own=isP?(P&&P[0]===i):me.it.includes(i);d.className='it'+(isP?' pot':'')+(me.g<pr&&!own?' no':'');d.innerHTML=`${own?'<span class="own">Owned</span>':''}<div class="ic">${it[1]}</div><b>${it[0]}</b><small>${statTxt(it[3])}</small>${lock?'<span class="pst">🔒 Level '+(DEF.potLv||11)+'</span>':''}<span class="c">${up?'⬆ Upgrade '+pr:pr} g</span>`;d.onclick=()=>shopGo(i);g.appendChild(d)});
 }
+// ---------- shop touch scrolling: drag anywhere in the shop to scroll it (vertical = whole shop, horizontal = tab / inventory rows) ----------
+(function(){const box=$('shop').querySelector('.box');let g=null,drag=false,raf=0;
+  const hs=el=>{while(el&&el!==box){if(el.scrollWidth>el.clientWidth+2&&/(auto|scroll)/.test(getComputedStyle(el).overflowX))return el;el=el.parentElement}return null};
+  const fling=(v)=>{cancelAnimationFrame(raf);const st=()=>{if(Math.abs(v.y)<.02&&Math.abs(v.x)<.02)return;if(v.el)v.el.scrollLeft+=v.x*16;else box.scrollTop+=v.y*16;v.x*=.94;v.y*=.94;raf=requestAnimationFrame(st)};st()};
+  $('shop').addEventListener('touchstart',e=>{if(e.touches.length!==1)return;cancelAnimationFrame(raf);const t=e.touches[0];g={x:t.clientX,y:t.clientY,top:box.scrollTop,el:hs(e.target),left:0,axis:null,lx:t.clientX,ly:t.clientY,lt:performance.now(),vx:0,vy:0};g.left=g.el?g.el.scrollLeft:0;drag=false},{passive:true});
+  $('shop').addEventListener('touchmove',e=>{if(!g)return;const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+    if(!g.axis){if(Math.abs(dx)<6&&Math.abs(dy)<6)return;g.axis=(g.el&&Math.abs(dx)>Math.abs(dy))?'x':'y'}
+    drag=true;e.preventDefault();const now=performance.now(),dt=Math.max(1,now-g.lt);
+    if(g.axis==='x'){g.el.scrollLeft=g.left-dx;g.vx=(g.lx-t.clientX)/dt}else{box.scrollTop=g.top-dy;g.vy=(g.ly-t.clientY)/dt}
+    g.lx=t.clientX;g.ly=t.clientY;g.lt=now},{passive:false});
+  const end=()=>{if(g&&drag){const v=g.axis==='x'?{x:g.vx,y:0,el:g.el}:{x:0,y:g.vy,el:null};fling(v);setTimeout(()=>{drag=false},100)}g=null};
+  $('shop').addEventListener('touchend',end,{passive:true});$('shop').addEventListener('touchcancel',end,{passive:true});
+  $('shop').addEventListener('click',e=>{if(drag){e.stopPropagation();e.preventDefault();drag=false}},true);
+})();
 // ---------- scoreboard / over ----------
 function showScore(v){if(v)renderScore();$('score').style.display=v?'flex':'none'}
 $('bscore').onclick=()=>showScore(true);$('score').onclick=()=>showScore(false);
 function renderScore(){if(!ro)return;const rows=ro.rows;let h='';
   for(const team of[myTeam,1-myTeam]){h+=`<tr><th colspan="7" style="text-align:left;color:${team?'#ff8a7a':'#8ac4ff'}">${SPEC?(team?'RED TEAM':'BLUE TEAM · ALLIED'):team===myTeam?'YOUR TEAM':'ENEMY TEAM'} (${kl[team]} kills)</th></tr><tr style="opacity:.6"><td></td><td>Name</td><td>Lv</td><td>K/D/A</td><td>CS</td><td>Items</td><td>Gold</td></tr>`;
-    rows.filter(r=>r[2]===team).forEach(r=>{h+=`<tr class="${team?'r':'b'}${r[0]===myId?' me':''}"><td>${DEF.ch[r[3]].n[0]}</td><td>${esc(r[1])}</td><td>${r[4]}</td><td>${r[5]}/${r[6]}/${r[7]}</td><td>${r[8]}</td><td>${r[9].filter(x=>x!=null).map(x=>DEF.items[x][1]).join('')}</td><td class="gold">${r[10]}</td></tr>`})}
+    rows.filter(r=>r[2]===team).forEach(r=>{h+=`<tr class="${team?'r':'b'}${r[0]===myId?' me':''}"><td>${DEF.ch[r[3]].n[0]}</td><td>${esc(r[1])}</td><td>${r[4]}</td><td>${r[5]}/${r[6]}/${r[7]}</td><td>${r[8]}</td><td>${r[9].filter(x=>x!=null).map(x=>DEF.items[x][1]).join('')}${r[14]!=null&&r[14]>=0?' | '+DEF.items[r[14]][1]:''}</td><td class="gold">${r[10]}</td></tr>`})}
   $('stb').innerHTML=h}
 function showOver(m){
   try{BL.clearAll()}catch(e){}
@@ -1265,7 +1398,7 @@ function showOver(m){
   for(const team of[m.w,1-m.w]){const tr=rows.filter(r=>r[2]===team),kk=tr.reduce((a,r)=>a+r[5],0);
     h+=`<table><tr><th colspan="12" style="color:${team?'#ff8a7a':'#8ac4ff'}">${team===m.w?'🏆 WINNERS':'DEFEATED'} — ${team?'RED':'BLUE'} TEAM${team===myTeam&&!SPEC?' (YOU)':''} · ${kk} kills</th></tr><tr class="hd"><td></td><td>Player</td><td>Lv</td><td>K / D / A</td><td>KDA</td><td>CS</td><td>Damage to champions</td><td>Healing</td><td>Towers</td><td>Items</td><td>Gold</td></tr>`;
     for(const r of tr){const c=DEF.ch[r[3]],col='#'+(c.col>>>0).toString(16).padStart(6,'0'),kda=((r[5]+r[7])/Math.max(1,r[6])).toFixed(1);
-      h+=`<tr class="${team?'r':'b'}${r[0]===myId?' me':''}"><td><span class="ovc" style="background:${col}">${c.n[0]}</span></td><td>${esc(r[1])}${r===best?' 👑':''}</td><td>${r[4]}</td><td>${r[5]} / ${r[6]} / ${r[7]}</td><td>${kda}</td><td>${r[8]}</td><td><div class="ovd"><i style="width:${Math.round((r[11]||0)/maxD*100)}%"></i><span>${(r[11]||0).toLocaleString()}</span></div></td><td>${(r[12]||0).toLocaleString()}</td><td>${r[13]||0}</td><td>${r[9].filter(x=>x!=null).map(x=>DEF.items[x][1]).join('')}</td><td class="gold">${r[10]}</td></tr>`}
+      h+=`<tr class="${team?'r':'b'}${r[0]===myId?' me':''}"><td><span class="ovc" style="background:${col}">${c.n[0]}</span></td><td>${esc(r[1])}${r===best?' 👑':''}</td><td>${r[4]}</td><td>${r[5]} / ${r[6]} / ${r[7]}</td><td>${kda}</td><td>${r[8]}</td><td><div class="ovd"><i style="width:${Math.round((r[11]||0)/maxD*100)}%"></i><span>${(r[11]||0).toLocaleString()}</span></div></td><td>${(r[12]||0).toLocaleString()}</td><td>${r[13]||0}</td><td>${r[9].filter(x=>x!=null).map(x=>DEF.items[x][1]).join('')}${r[14]!=null&&r[14]>=0?' | '+DEF.items[r[14]][1]:''}</td><td class="gold">${r[10]}</td></tr>`}
     h+='</table>'}
   $('ovt').innerHTML=h;if(first)say(SPEC?(m.w?'Red team wins':'Blue team wins'):(win?'Victory':'Defeat'));
 }
@@ -2693,9 +2826,9 @@ let __fs=null;function fogSpr(){if(__fs)return __fs;const c=document.createEleme
 .mob #shop .box{max-height:calc(100vh - 12px);max-height:calc(100dvh - 12px)}
 `;document.head.appendChild(st)})();
 const __rs=renderShop;let __shopKey='';
-renderShop=function(){if(!DEF||!me)return;const k=shopTab+'|'+me.it.join(',')+'|'+DEF.items.map(it=>me.g>=it[2]?1:0).join('');
+renderShop=function(){if(!DEF||!me)return;const k=shopTab+'|'+shopSel+'|'+(shopSel!=null?me.g+':'+(me.pt?me.pt[1]:'')+':'+me.l:'')+'|'+me.it.join(',')+'|'+(me.pt?me.pt[0]+':'+me.pt[2]:'')+'|'+(me.l>=(DEF.potLv||11)?1:0)+'|'+DEF.items.map(it=>me.g>=it[2]?1:0).join('');
   const sg=$('sg');if(sg)sg.textContent=me.g+' g';
-  if(k===__shopKey&&$('igrid').children.length)return;__shopKey=k;const bx=$('shop').querySelector('.box'),st=bx.scrollTop;__rs();bx.scrollTop=st};
+  if(k===__shopKey&&($('igrid').children.length||shopSel!=null))return;__shopKey=k;const bx=$('shop').querySelector('.box'),st=__shopTop?0:bx.scrollTop;__shopTop=false;__rs();bx.scrollTop=st};
 (function(){const d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');for(const id of['stt','buffs']){const el=$(id);if(!el||el.__gh)continue;el.__gh=1;Object.defineProperty(el,'innerHTML',{configurable:true,get(){return d.get.call(this)},set(v){if(this.__h===v)return;this.__h=v;d.set.call(this,v)}})}})();   // __gh: tells guardHTML() this element is already guarded (redefining it threw 'Cannot redefine property: innerHTML' on every HUD update)
 (function(){
   const resetJoy=()=>{if(joy.id!==null||joy.x||joy.z){joy.id=null;joy.x=joy.z=0;const k=$('joy').firstElementChild;if(k)k.style.transform='';send({t:'dir',x:0,z:0})}};
