@@ -648,6 +648,10 @@ const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: R
 // third spell of every set (spells 3, 6, 9, 12 of each role): 2% shorter cooldown
 SPELLS.forEach((a, i) => { if (i % 3 === 2) a.cd = Math.round(a.cd * 98) / 100; });
 const JG_FARM_AT = 480;   // bot marksman stays out of the jungle before 8:00
+// bots fill the 7th item slot too: the first of these their build does not already have
+for (const [role, names] of Object.entries({ mage: ['Archmage Diadem', 'Void Prism'], front: ['Sunforged Aegis', 'Frostguard Mantle'], late: ['Lastlight Longbow', 'Skyfall Longbow'], support: ['Lifeline Reliquary', 'Starfall Mantle'], jungle: ['Sunforged Aegis', 'Titan Heart'] })) {
+  const b = BOT_BUILDS[role], extra = names.map(itemId).find(i => !b.includes(i)); if (b.length < MAXI && extra !== undefined) b.push(extra);
+}
 const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0] + 500, ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG, potLv: POT_MIN_LVL });
 
 class Game {
@@ -702,7 +706,7 @@ class Game {
   buyPotion(h, p, it) {
     const d = ITEMS[it], pt = h.pt, msg = s => this.to(p, { t: 'ev', k: 'msg', s });
     if (h.lvl < POT_MIN_LVL) { msg('Potions unlock at level ' + POT_MIN_LVL + '.'); return; }
-    if (pt && pt.id !== it) { msg('Sell your current potion first: only one potion at a time.'); return; }
+    if (pt && pt.id !== it && pt.on) { msg('Sell your current potion first: only one potion at a time.'); return; }
     if (pt && pt.on) { const l = Math.ceil(pt.until - this.t); msg('This potion is still active (' + Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0') + ' left). Buy it again when it ends.'); return; }
     if (pt && pt.pend) { msg('Already bought: it starts when you respawn.'); return; }
     if (h.gold < d[2]) { msg('Not enough gold.'); return; }
@@ -903,7 +907,8 @@ class Game {
       u.alive = false; u.hp = 0; const team = 1 - u.team; if (killer && u.kind === 't') killer.tk = (killer.tk || 0) + 1;
       this.emit({ k: 'bd', id: u.id, kind: u.kind, team: u.team, lane: u.lane }, null, null);
       for (const h of this.heroes) if (h.team === team) { if (h === killer) this.give(h, u.kind === 't' ? 250 : 50, u.x, u.z); else this.give(h, u.kind === 't' ? 70 : 20, u.x, u.z); }
-      if (u.kind === 'i') u.respT = 240;
+      // inhibitors (no attack) come back: 5 min, then 8, 11, 14... (+3 per takedown of that inhibitor). Turrets stay down.
+      if (u.kind === 'i') { u.downs = (u.downs || 0) + 1; u.respT = 300 + 180 * (u.downs - 1); }
       if (u.kind === 'n') { this.phase = 'end'; this.winner = team; this.endT = 0; this.emit({ k: 'fin', w: team, nt: u.team, x: r1(u.x), z: r1(u.z), all: 1 }); this.sendScore(); }
       return;
     }
@@ -1322,7 +1327,7 @@ class Game {
     for (let i = this.spawnQ.length - 1; i >= 0; i--) if (this.spawnQ[i].t <= t) { const s = this.spawnQ.splice(i, 1)[0]; this.mkMinion(s.team, s.ln, s.kd); }
     for (const c of this.camps) if (!c.mons.length) { c.respT -= dt; if (c.respT <= 0) this.spawnCamp(c); }
     for (const b of this.blds) if (b.kind === 'n' && b.alive && b.hp < b.maxhp && this.t - (b.lastHit || -99) > 8) b.hp = Math.min(b.maxhp, b.hp + 60 * dt);   // nexus slowly mends if left alone: pushes must be committed
-    for (const b of this.blds) if (b.kind === 'i' && !b.alive) { b.respT -= dt; if (b.respT <= 0) { b.alive = true; b.hp = b.maxhp; } }
+    for (const b of this.blds) if (!b.alive && b.respT > 0) { b.respT -= dt; if (b.respT <= 0) { b.alive = true; b.hp = b.maxhp; } }
     // heroes
     for (const h of this.heroes) this.tickHero(h, dt);
     for (const m of this.minions.slice()) this.tickMinion(m, dt);
@@ -1744,7 +1749,7 @@ class Game {
     if (down.length) {
       const n = NEX[team], R = Math.max(...this.blds.filter(b => b.team === team && b.kind === 'i').map(b => hyp(b.x - n[0], b.z - n[1]))) + 25, inR = u => hyp(u.x - n[0], u.z - n[1]) < R;
       const mins = this.minions.filter(m => m.team !== team && m.hp > 0 && inR(m)), foes = this.heroes.filter(e => e.team !== team && !e.dead && inR(e) && this.seen(team, e.x, e.z, e));
-      if (mins.length || foes.length) v = { n, R, mins, foes };
+      if (foes.length || mins.length >= 9 || mins.some(m => hyp(m.x - n[0], m.z - n[1]) < 30)) v = { n, R, mins, foes };   // a few stray minions do not call everyone home
     }
     C[team] = { until: this.t + .5, v }; return v;
   }
@@ -1845,6 +1850,36 @@ class Game {
       const b = this.heroes.find(a => a !== h && a.team === h.team && !a.dead && a.hp < a.maxhp * .65 && gap(a, h) > 9 && gap(a, h) < 50 && foes.some(e => gap(e, a) < 16));
       if (b) this.botGo(h, 22, b.x, b.z, b.id);                             // Rescue Pull
     }
+  }
+  // ---------- PUSH: group on one lane and take turrets, inhibitor, core ----------
+  sieging(team) {
+    const C = this.sg || (this.sg = []); if (C[team] && this.t < C[team].until) return C[team].v;
+    const foe = 1 - team, dead = this.heroes.filter(h => h.team === foe && h.dead).length, fallen = this.blds.filter(b => b.team === foe && !b.alive);
+    let v = null;
+    if (this.t > 600 || fallen.some(b => b.kind === 'i') || (this.t > 420 && dead >= 2)) {
+      const open = this.blds.filter(b => b.team === foe && b.alive && this.targetable(b)), prev = C[team] && C[team].v;
+      // core first, then base turrets, then the lane that is furthest broken (stick with the current target's lane)
+      const worth = b => b.kind === 'n' ? 100 : b.lane === 'nex' ? 90 : fallen.filter(q => q.lane === b.lane).length * 10 + (b.kind === 'i' ? 5 : 0) + (prev && prev.lane === b.lane ? 3 : 0) + (b.lane === 'mid' ? 1 : 0) + b.maxhp / Math.max(1, b.hp);
+      const tgt = open.sort((a, b) => worth(b) - worth(a))[0];
+      if (tgt) v = { tgt, lane: tgt.lane, allIn: dead >= 3 };
+    }
+    C[team] = { until: this.t + 1, v }; return v;
+  }
+  botSiege(h, t, f) {
+    const s = this.sieging(h.team); if (!s || h.hp < h.maxhp * .35) return false;
+    const b = s.tgt, p = this.obPlan && this.obPlan[h.team]; if (!b.alive || !this.targetable(b)) return false;
+    // only Drovalt is worth leaving the push for, and only while their base is still shut and the game is young
+    if (p && p.camp.kind === 'drovalt' && this.t < 1200 && !s.allIn && !this.blds.some(q => q.team !== h.team && q.kind === 'i' && !q.alive)) return false;
+    const gap = (a, c) => hyp(a.x - c.x, a.z - c.z), d = gap(h, b), reach = this.atkRng(h) + (b.r || 2);
+    const e = this.heroes.filter(q => q.team !== h.team && !q.dead && gap(q, h) < 24 && this.seen(h.team, q.x, q.z, q)).sort((x, y) => x.hp - y.hp)[0];
+    const group = this.heroes.filter(a => a.team === h.team && !a.dead && gap(a, b) < 40).length;
+    const wave = this.minions.some(m => m.team === h.team && gap(m, b) < (b.range || 10) + 3);
+    const safe = b.kind !== 't' || wave || s.allIn || (group >= (this.t > 1200 ? 2 : 3) && h.hp > h.maxhp * (this.t > 1200 ? .4 : .55));
+    if (b.kind === 'n' && d < reach + 14 && (s.allIn || !e || gap(h, e) > 9)) { h.chase = b.id; return true; }   // the core comes before fighting
+    if (e) { this.botCast(h, e, gap(h, e)); if (h.chan || h.orb) return true; if (gap(h, e) <= this.atkRng(h) + 3 && (safe || gap(e, b) > (b.range || 0) + 2)) { h.chase = e.id; return true; } }
+    if (safe && d < reach + 14) { h.chase = b.id; return true; }
+    const L = hyp(f[0] - b.x, f[1] - b.z) || 1, back = safe ? 0 : (b.range || 10) + 5;   // no wave yet: wait just outside turret range
+    this.botMove(h, b.x + (f[0] - b.x) / L * back, b.z + (f[1] - b.z) / L * back, f[0], f[1]); return true;
   }
   botDefend(h, t, f) {
     const d = this.baseThreat(h.team); if (!d) return false;
@@ -1965,11 +2000,16 @@ class Game {
     if (role === 'front' && this.botFrontSafety(h, t, f)) return;
     const BB0 = BOT_BUILDS[role] || BOT_BUILD, nextIt = BB0[h.items.length], foeNear = this.heroes.some(e => e.team !== h.team && !e.dead && hyp(e.x - h.x, e.z - h.z) < 38 && this.seen(h.team, e.x, e.z, e));
     if (h.rc > 0) { if (foeNear || inB) h.rc = 0; else { h.chase = 0; h.path = []; return; } }      // channel the recall standing still; an enemy showing up cancels it
-    if (!inB && nextIt != null && h.items.length < 6 && h.gold >= ITEMS[nextIt][2] + 50 && !foeNear && t - (h.lastRc || 0) > 45 && !(this.obPlan && this.obPlan[h.team] && !h.obOut) && h.hp > h.maxhp * .35) { h.lastRc = t; h.rc = 10; h.path = []; h.chase = 0; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); return; }   // enough gold for the next item: recall and shop
-    if (inB) { const BB = BB0; let guard = 0; while (guard++ < 3 && h.items.length < 6 && h.items.filter(i => i != null).length < BB.length) { const id = BB[h.items.length]; if (id == null || h.gold < ITEMS[id][2]) break; h.gold -= ITEMS[id][2]; h.items.push(id); h.dirty = true; } }
+    if (!inB && nextIt != null && h.items.length < MAXI && h.gold >= ITEMS[nextIt][2] + 50 && !foeNear && t - (h.lastRc || 0) > 45 && !(this.obPlan && this.obPlan[h.team] && !h.obOut) && !this.sieging(h.team) && h.hp > h.maxhp * .35) { h.lastRc = t; h.rc = 10; h.path = []; h.chase = 0; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); return; }   // enough gold for the next item: recall and shop
+    if (inB && h.items.length >= BB0.length && h.lvl >= POT_MIN_LVL && h.gold >= POT_COST && !(h.pt && h.pt.on)) {
+      const want = { mage: 0, front: 3, late: 4, support: 2, jungle: 1 }[role], pots = ITEMS.map((x, i) => x[4] === 'potion' ? i : -1).filter(i => i >= 0);
+      this.buyPotion(h, h.p || {}, h.pt ? h.pt.id : pots[want]);
+    }
+    if (inB) { const BB = BB0; let guard = 0; while (guard++ < 3 && h.items.length < MAXI && h.items.filter(i => i != null).length < BB.length) { const id = BB[h.items.length]; if (id == null || h.gold < ITEMS[id][2]) break; h.gold -= ITEMS[id][2]; h.items.push(id); h.dirty = true; } }
     const low = h.hp < h.maxhp * .32, path = LANES[h.lane].slice(); if (h.team) path.reverse();
     if (low || (h.mp < 30 && h.hp < h.maxhp * .6)) { h.chase = 0; if (!inB && (!h.path.length || t - (h.pathT || 0) > 2)) { h.path = this.escapePath(h); h.pathT = t; } if (inB && h.hp >= h.maxhp * .9) { h.botBack = 0; } if (!inB) return; if (h.hp < h.maxhp * .9) return; }
     if (this.botDefend(h, t, f)) return;
+    if (this.botSiege(h, t, f)) return;
     if (this.botAssist(h, t, f)) return;
     if (this.botObjective(h, t, f)) return;
     if (role === 'late' && t >= JG_FARM_AT && !foeNear && !this.minions.some(m => m.team !== h.team && hyp(m.x - h.x, m.z - h.z) < 30)) {
