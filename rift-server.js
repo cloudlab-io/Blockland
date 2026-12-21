@@ -483,8 +483,9 @@ function escapeCell(x, z) {
   }
   return best || nearestFree(i, j);
 }
-function findPath(sx, sz, gx, gz) {
-  if (walkClear(sx, sz, gx, gz)) return [[gx, gz]];
+function safeLine(ax, az, bx, bz, cost) { const n = Math.ceil(hyp(bx - ax, bz - az) / 3); for (let i = 1; i <= n; i++) if (cost(ax + (bx - ax) * i / n, az + (bz - az) * i / n) > 0) return false; return true; }
+function findPath(sx, sz, gx, gz, cost) {
+  if (walkClear(sx, sz, gx, gz) && (!cost || safeLine(sx, sz, gx, gz, cost))) return [[gx, gz]];
   let si = cellOf(sx), sj = cellOf(sz), moved = false; if (blockedCell(si, sj)) { const f = escapeCell(sx, sz); if (f) { [si, sj] = f; moved = true; } }
   let gi = cellOf(gx), gj = cellOf(gz);
   if (blockedCell(gi, gj)) { const f = nearestFree(gi, gj); if (!f) return []; [gi, gj] = f; }
@@ -498,7 +499,7 @@ function findPath(sx, sz, gx, gz) {
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (blockedCell(ni, nj)) continue;
       if (di && dj && (blockedCell(ci + di, cj) || blockedCell(ci, cj + dj))) continue;
-      const nk = key(ni, nj), ng = g.get(k) + (di && dj ? 1.414 : 1); if (g.has(nk) && g.get(nk) <= ng) continue;
+      const nk = key(ni, nj), ng = g.get(k) + (di && dj ? 1.414 : 1) + (cost ? cost(cellMid(ni), cellMid(nj)) : 0); if (g.has(nk) && g.get(nk) <= ng) continue;
       g.set(nk, ng); from.set(nk, k); push(ng + h(ni, nj), nk);
     }
   }
@@ -506,7 +507,7 @@ function findPath(sx, sz, gx, gz) {
   while (k !== sk) { pts.push([(k % GN) * CS - GO + 1, ((k / GN) | 0) * CS - GO + 1]); k = from.get(k); } pts.reverse();
   if (moved) pts.unshift([cellMid(si), cellMid(sj)]);
   const out = []; let cx = sx, cz = sz, i = 0;        // string pulling
-  while (i < pts.length) { let j = Math.min(pts.length - 1, i + 24); while (j > i && !walkClear(cx, cz, pts[j][0], pts[j][1])) j--; out.push(pts[j]); cx = pts[j][0]; cz = pts[j][1]; i = j + 1; }
+  while (i < pts.length) { let j = Math.min(pts.length - 1, i + 24); while (j > i && (!walkClear(cx, cz, pts[j][0], pts[j][1]) || cost && !safeLine(cx, cz, pts[j][0], pts[j][1], cost))) j--; out.push(pts[j]); cx = pts[j][0]; cz = pts[j][1]; i = j + 1; }
   if (found && !blockedAt(gx, gz) && out.length) out[out.length - 1] = [gx, gz];
   return out;
 }
@@ -1752,19 +1753,47 @@ class Game {
     const base = ROLE_BASE[h.role || 'mage'];
     for (let i = base; i < base + 12; i++) { const a = SPELLS[i]; if (i % 3 !== 2 && ['line', 'circle', 'zap', 'burst', 'lbuf'].includes(a.k) && d <= (a.rng || this.atkRng(h)) && this.botGo(h, i, tg.x, tg.z, tg.id)) return; }
   }
-  // no diving after a champion: into their base, under their turret, for too long, or while nearly dead
+  // way home that avoids standing enemy turrets, visible enemies and enemy waves: jungle when a lane is dangerous, the lane when it is clear
+  escapePath(h) {
+    const f = FOUNT[h.team], bad = [];
+    for (const b of this.blds) if (b.team !== h.team && b.alive && b.kind === 't') bad.push([b.x, b.z, b.range + 3, 25]);
+    for (const e of this.heroes) if (e.team !== h.team && !e.dead && this.seen(h.team, e.x, e.z, e)) bad.push([e.x, e.z, 18, 8]);
+    for (const m of this.minions) if (m.team !== h.team && hyp(m.x - h.x, m.z - h.z) < 70) bad.push([m.x, m.z, 9, 3]);
+    return findPath(h.x, h.z, f[0], f[1], (x, z) => { let c = 0; for (const [bx, bz, r, w] of bad) if ((x - bx) * (x - bx) + (z - bz) * (z - bz) < r * r && w > c) c = w; return c; });
+  }
+  // chase freely, but pass at most 2 standing enemy turrets, never into the core, and break off when nearly dead
   botNoOverchase(h) {
-    const e = h.chase && this.heroes.find(q => q.id === h.chase && q.team !== h.team), t = this.t;
-    if (!e) { h.huntId = 0; return; }
-    const n = NEX[1 - h.team], f = FOUNT[h.team], d = hyp(e.x - h.x, e.z - h.z), inRange = d <= this.atkRng(h) + .5;
+    const t = this.t, e = h.chase && this.heroes.find(q => q.id === h.chase && q.team !== h.team);
+    const zone = this.blds.filter(b => b.team !== h.team && b.alive && b.kind === 't' && hyp(h.x - b.x, h.z - b.z) < b.range + 2);
+    if (!e) { if (!zone.length && t - (h.huntSeen || 0) > 4) { h.huntId = 0; h.passed = null; } return; }
+    const d = hyp(e.x - h.x, e.z - h.z), inRange = d <= this.atkRng(h) + .5, n = NEX[1 - h.team];
+    if (h.huntId !== e.id) { h.huntId = e.id; h.huntT = t; h.huntD = d; if (!h.passed || t - (h.huntSeen || 0) > 4) h.passed = new Set(); }
+    h.huntSeen = t; for (const b of zone) h.passed.add(b.id);
+    if (inRange || d < h.huntD - 3) { h.huntT = t; h.huntD = d; }   // still catching up: keep going
     const backed = this.minions.some(m => m.team === h.team && hyp(m.x - e.x, m.z - e.z) < 16);
-    const deep = hyp(e.x - n[0], e.z - n[1]) < 60 || this.blds.some(b => b.team !== h.team && b.alive && b.kind === 't' && hyp(e.x - b.x, e.z - b.z) < 16);
-    if (h.huntId !== e.id || inRange && h.hp > e.hp) { h.huntId = e.id; h.huntT = t; }
-    if ((deep && !backed) || (!inRange && (h.hp < h.maxhp * .4 || t - h.huntT > 3.5))) {
-      h.chase = 0; h.huntId = 0; h.noHunt = { id: e.id, until: t + 6 };
+    const tooDeep = h.passed.size > 2 || (hyp(e.x - n[0], e.z - n[1]) < 40 && !backed);
+    const hurt = h.hp < h.maxhp * .3 && !(inRange && e.hp < h.hp);
+    const lost = !inRange && t - h.huntT > 8;
+    if (tooDeep || hurt || lost) h.noHunt = { id: e.id, until: t + 5 };
+    if (h.noHunt && h.noHunt.id === e.id && h.noHunt.until > t) { h.chase = 0; if (tooDeep || hurt) { h.path = this.escapePath(h); h.pathT = t; } }
+  }
+  // the front leaves its lane to back up teammates who are fighting, and goes in first
+  botAssist(h, t, f) {
+    if (h.role !== 'front' || h.hp < h.maxhp * .4) return false;
+    const gap = (a, b) => hyp(a.x - b.x, a.z - b.z), n = NEX[1 - h.team], p = this.obPlan && this.obPlan[h.team];
+    if (p && p.foes.length) return false;   // a fight at the objective comes first
+    const live = this.heroes.filter(q => !q.dead), foes = live.filter(e => e.team !== h.team && this.seen(h.team, e.x, e.z, e) && hyp(e.x - n[0], e.z - n[1]) > 50 && !(h.noHunt && h.noHunt.id === e.id && h.noHunt.until > t));
+    let best = null, bd = p ? 50 : 110;   // while the team is taking an objective, only answer fights close by
+    for (const a of live) {
+      if (a === h || a.team !== h.team || gap(a, h) >= bd) continue;
+      const near = foes.filter(e => gap(e, a) < 20); if (!near.length) continue;
+      if (near.length > live.filter(q => q.team === h.team && q !== h && gap(q, a) < 30).length + 1) continue;   // hopeless fight: do not feed
+      bd = gap(a, h); best = near.sort((x, y) => x.hp - y.hp)[0];
     }
-    if (h.noHunt && h.noHunt.id === e.id && h.noHunt.until > t && !inRange) h.chase = 0;
-    if (!h.chase && deep && !backed) { h.path = findPath(h.x, h.z, f[0], f[1]); h.pathT = t; }   // step back out
+    if (!best) return false;
+    const d = gap(h, best);
+    if (d < 30) { this.botCast(h, best, d); if (!h.chan && !h.orb) h.chase = best.id; } else this.botMove(h, best.x, best.z, f[0], f[1]);
+    return true;
   }
   botDefend(h, t, f) {
     const d = this.baseThreat(h.team); if (!d) return false;
@@ -1887,8 +1916,9 @@ class Game {
     if (!inB && nextIt != null && h.items.length < 6 && h.gold >= ITEMS[nextIt][2] + 50 && !foeNear && t - (h.lastRc || 0) > 45 && !(this.obPlan && this.obPlan[h.team] && !h.obOut) && h.hp > h.maxhp * .35) { h.lastRc = t; h.rc = 10; h.path = []; h.chase = 0; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); return; }   // enough gold for the next item: recall and shop
     if (inB) { const BB = BB0; let guard = 0; while (guard++ < 3 && h.items.length < 6 && h.items.filter(i => i != null).length < BB.length) { const id = BB[h.items.length]; if (id == null || h.gold < ITEMS[id][2]) break; h.gold -= ITEMS[id][2]; h.items.push(id); h.dirty = true; } }
     const low = h.hp < h.maxhp * .32, path = LANES[h.lane].slice(); if (h.team) path.reverse();
-    if (low || (h.mp < 30 && h.hp < h.maxhp * .6)) { h.chase = 0; if (!inB && (!h.path.length || t - (h.pathT || 0) > 2)) { h.path = findPath(h.x, h.z, f[0], f[1]); h.pathT = t; } if (inB && h.hp >= h.maxhp * .9) { h.botBack = 0; } if (!inB) return; if (h.hp < h.maxhp * .9) return; }
+    if (low || (h.mp < 30 && h.hp < h.maxhp * .6)) { h.chase = 0; if (!inB && (!h.path.length || t - (h.pathT || 0) > 2)) { h.path = this.escapePath(h); h.pathT = t; } if (inB && h.hp >= h.maxhp * .9) { h.botBack = 0; } if (!inB) return; if (h.hp < h.maxhp * .9) return; }
     if (this.botDefend(h, t, f)) return;
+    if (this.botAssist(h, t, f)) return;
     if (this.botObjective(h, t, f)) return;
     if (role === 'late' && t >= JG_FARM_AT && !foeNear && !this.minions.some(m => m.team !== h.team && hyp(m.x - h.x, m.z - h.z) < 30)) {
       let m = null, md = 35; for (const c of this.camps) if (c.kind !== 'dragon' && c.kind !== 'drovalt') for (const q of c.mons) { const d = hyp(q.x - h.x, q.z - h.z); if (q.hp > 0 && d < md && h.hp > h.maxhp * .6) { md = d; m = q; } }
