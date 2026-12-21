@@ -167,7 +167,7 @@ const LANE_TIP = { jungle: 'JUNGLE as the Ancient Feather: clear camps, take the
 for (const c of CH) c.sk = SPELLS;
 const JGI = (() => { const o = {}; for (const [i, x] of SPELLS.entries()) if (x.jg) o[x.jg] = i; return { fd: o.fd, spl: o.spl, song: o.song, flock: o.flock, shd: o.shd, shell: o.shell, rect: o.rect, laser: o.laser, call: o.call, clone: o.clone, magma: o.magma, swarm: o.swarm }; })();   // Phoenix spell indices by key
 const WOUND_CAP = .4, WOUND_DUR = 3, PURIFY_DUR = 3;   // counter items: max 40% cut, lasts 3s (set WOUND_DUR = 2 for a shorter wound); Purify blocks new wounds for PURIFY_DUR
-const FXK = ['arcward', 'hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead', 'ovsh'];
+const FXK = ['arcward', 'hshield', 'aid', 'last', 'gw', 'sbk', 'burn', 'chill', 'vamp', 'lvamp', 'thorns', 'ward', 'surge', 'exec', 'combo', 'mref', 'trim', 'voidt', 'm2ap', 'wind', 'bast', 'cold', 'outms', 'slowres', 'sshield', 'melt', 'freeze', 'chain', 'razor', 'cull', 'blade', 'hpw', 'shpw', 'slink', 'dome', 'phoenix', 'warden', 'drain', 'as', 'crit', 'critd', 'apen', 'bloom', 'dead', 'ovsh', 'mps', 'barrier', 'fmp', 'fap'];
 const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Vital Draught', '🧪', 50, {}, 'use', 'Drink: heal 120 over 6s.'],
   ['Spark Tome', '📘', 435, { ap: 20 }, 'magic', ''],
@@ -267,6 +267,20 @@ const ITEMS = [   // [name, icon, cost, stats, category, description]
   ['Starfall Mantle', '🌠', 2400, { ap: 70, hp: 200, mr: 25, mp: 200, arcward: 1 }, 'magic', 'ARCANE WARD: when you drop below 35% HP you automatically gain +40 magic resist and a shield of 150 + 60% AP for 30s. 90s cooldown.'],
   ['Lastlight Longbow', '🛡️', 2500, { ad: 55, as: .15, last: 1 }, 'marksman', 'LAST STAND: when you drop below 35% HP you automatically gain +40 magic resist and a 150 (+100% AD) shield for 30s. 90s cooldown.'],
 ];
+// ---- POTIONS (category 'potion'): they live in their own potion-only slot, cost 3500g and last 7 minutes ----
+// stat keys: hp / ap / ad / ar / mr / hpr are normal stats; hpw = heal + shield power; mps = mana per second;
+// barrier = a shield that stays up and refills after BARRIER_DELAY s without damage; fmp / fap = FLAT magic / armor penetration.
+const POT_DUR = 420, POT_COST = 4000, POT_MIN_LVL = 11, MAXI = 7, BARRIER_DELAY = 6;   // potions are LATE GAME: level 11+ (level cap is 15)   // MAXI = normal item slots (6 + 1 new). The 8th slot is the potion slot.
+ITEMS.push(
+  ['Potion 1: Sorcery', '🧪', POT_COST, { hp: 500, ap: 220, vamp: .25, barrier: 150 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Spell power monster: +220 AP, heal 25% of spell damage, 150 barrier.'],
+  ['Potion 2: Might', '⚗️', POT_COST, { hp: 900, ad: 70, lvamp: .10, vamp: .10, barrier: 200, hpr: 20 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Brawler: +900 HP, +70 AD, 10% lifesteal, 10% spell vamp, 200 barrier, +20 HP/s.'],
+  ['Potion 3: Mending', '🍶', POT_COST, { hp: 800, ap: 90, hpw: 1.5, barrier: 350, hpr: 10 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Teamfight healer: +150% heal and shield power, +90 AP, 350 barrier, +10 HP/s.'],
+  ['Potion 4: Ironhide', '🧴', POT_COST, { hp: 500, mr: 100, ar: 100, ad: 25, ap: 25, hpr: 10 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Frontline: +100 armor, +100 magic resist, +25 AD and AP, +10 HP/s.'],
+  ['Potion 5: Duelist', '🍷', POT_COST, { hp: 700, ap: 110, ad: 60, lvamp: .06, vamp: .12, barrier: 150 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Hybrid carry: +110 AP, +60 AD, 6% lifesteal, 12% spell vamp, 150 barrier.'],
+  ['Potion 6: Vitality', '🍵', POT_COST, { hp: 800, hpr: 45, barrier: 400, ad: 40, ap: 40 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Unkillable bruiser: +45 HP/s, 400 barrier, +40 AD and AP.'],
+  ['Potion 7: Wellspring', '🧃', POT_COST, { hp: 800, mps: 30, barrier: 400, ap: 100, cdr: .10, hpr: 10 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Endless caster: +30 mana/s, +100 AP, 10% cooldown reduction, 400 barrier, +10 HP/s.'],
+  ['Potion 8: Piercing', '🏺', POT_COST, { hp: 800, fmp: 90, fap: 50, lvamp: .05, vamp: .10, barrier: 150 }, 'potion', 'LATE-GAME POTION (level 11+, 7 min): Shredder: 90 flat magic pen, 50 flat armor pen, 5% lifesteal, 10% spell vamp, 150 barrier.']
+);
 const UPG = {};   // major item index -> the minor item it upgrades from (you only pay the price difference)
 { const ix = n => ITEMS.findIndex(d => d[0] === n); for (const [mj, mn] of [['Bloodthorn Spike', 'Rotten Thorn'], ['Withering Scepter', 'Rotten Thorn'], ['Shatterblade', 'Cracked Prism'], ['Prismbreaker', 'Cracked Prism']]) UPG[ix(mj)] = ix(mn); }
 // major = a costly magic or effect item. Each one adds +10 max HP (see calc) and says so in the shop.
@@ -606,7 +620,7 @@ const TREE_REGROW = 20, TREE_IDX = [];
 const TREE_HITS = 3, TREE_HITS_GROVE = 4, TREE_WINDOW = 6;
 BUSHES.forEach((b, i) => { if (b[3] === 1 || b[3] === 3) TREE_IDX.push(i); });
 const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
-const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG });
+const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG, potLv: POT_MIN_LVL });
 
 class Game {
   constructor(id) {
@@ -642,14 +656,36 @@ class Game {
   }
   resetHero(h) {
     Object.assign(h, { lvl: +process.env.START_LVL || 1, xp: 0, gold: 500 + Math.min(2500, Math.floor(this.t * 2)), items: [], k: 0, d: 0, a: 0, cs: 0, dmgH: 0, healed: 0, tk: 0, dead: false, respT: 0, x: 0, z: 0, f: 0, path: [], chase: 0, dir: null, dirT: 0, atkT: 0,
-      cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mkc: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
+      cd: new Array(SPELLS.length).fill(0), chan: null, mk: {}, hur: null, orb: null, fb: null, dr: null, grit: null, hot: null, gh: false, revBy: 0, ccImm: 0, inv: 0, noAtk: 0, curse: null, sl: null, shBrk: null, stun: 0, root: 0, air: 0, bn: null, kb: null, wardT: 0, fx: {}, slow: [0, 0], haste: [0, 0], sh: [0, 0], rc: 0, buffs: {}, dash: null, hitBy: new Map(), streak: 0, mkc: 0, mkT: 0, hz: false, hzT: 0, pot: 0, potT: 0, pt: null, rev: [0, 0], dirty: true, lastDmg: -9, tcd: 0, stk: 0, tgt: 0, fresh: false });
     this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp;
     const f = FOUNT[h.team], a = h.slot * 1.26; h.x = f[0] + Math.cos(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12); h.z = f[1] + Math.sin(a) * 5 * (h.team ? -1 : 1) * (.6 + h.slot * .12);
     h.f = h.team ? Math.PI * .75 : -Math.PI * .25;
   }
+  potStart(h, it) {   // start / refresh the potion countdown and give its stats back
+    const m0 = h.maxhp; h.pt = { id: it, until: this.t + POT_DUR, on: true, pend: false }; this.calc(h);
+    if (h.maxhp > m0) h.hp += h.maxhp - m0;
+    const B = h.fx.barrier; if (B && !(h.sh[1] > this.t && h.sh[0] >= B)) h.sh = [B, this.t + 99999];
+  }
+  potEnd(h, msg) {   // effects end (time ran out, death or sold). The empty bottle stays in the slot until sold or bought again.
+    if (!h.pt || !h.pt.on) return; h.pt.on = false; h.pt.pend = false; h.dirty = true;
+    if (h.sh && h.sh[1] > this.t + 5000) h.sh = [0, 0];   // drop the barrier (spell shields never last this long)
+    if (msg && h.p) this.to(h.p, { t: 'ev', k: 'msg', s: msg });
+  }
+  buyPotion(h, p, it) {
+    const d = ITEMS[it], pt = h.pt, msg = s => this.to(p, { t: 'ev', k: 'msg', s });
+    if (h.lvl < POT_MIN_LVL) { msg('Potions unlock at level ' + POT_MIN_LVL + '.'); return; }
+    if (pt && pt.id !== it) { msg('Sell your current potion first: only one potion at a time.'); return; }
+    if (pt && pt.on) { const l = Math.ceil(pt.until - this.t); msg('This potion is still active (' + Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0') + ' left). Buy it again when it ends.'); return; }
+    if (pt && pt.pend) { msg('Already bought: it starts when you respawn.'); return; }
+    if (h.gold < d[2]) { msg('Not enough gold.'); return; }
+    h.gold -= d[2];
+    if (h.dead) { h.pt = { id: it, until: 0, on: false, pend: true }; msg('Potion bought: it starts when you respawn.'); }
+    else { this.potStart(h, it); msg(d[0] + ' active for 7:00.'); }
+  }
   calc(h) {
     const c = CH[h.ch], L = h.lvl - 1, s = { ap: 0, hp: 0, ar: 0, mr: 0, mp: 0, ms: 0, hpr: 0, cdr: 0, mpen: 0, apPct: 0, ad: 0 }, fx = {};
     for (const it of h.items) if (it != null) { const st = ITEMS[it][3]; for (const k in st) { if (k in s) s[k] += st[k]; else fx[k] = (fx[k] || 0) + st[k]; } }
+    if (h.pt && h.pt.on) { const st = ITEMS[h.pt.id][3]; for (const k in st) { if (k in s) s[k] += st[k]; else fx[k] = (fx[k] || 0) + st[k]; } }   // the active potion adds its stats like an item
     h.fx = fx;
     const B = h.buffs, bonusAp = (B.dv > this.t ? DV.buffDmg : 0), dm = 1 + .05 * this.drag[h.team];
     let majorN = 0; for (const it of h.items) if (it != null && MAJOR_ITEM(ITEMS[it])) majorN++;
@@ -663,6 +699,7 @@ class Game {
     h.ar = c.ar[0] + c.ar[1] * L + s.ar; h.mr = c.mr[0] + c.mr[1] * L + s.mr; h.ms0 = (c.ms + s.ms) * (B.swift > this.t ? 1.25 : 1);   // SWIFT: +25% move speed
      h.hpr = 1.2 + L * .35 + s.hpr; h.mpr = 2.2 + L * .22 + (B.blue > this.t ? 3 : 0) + (B.vigor > this.t ? h.maxmp * .012 : 0);   // VIGOR: +1.5% max HP and +1.2% max mana per second
     if (B.vigor > this.t) h.hpr += h.maxhp * .015;
+    if (fx.mps) h.mpr += fx.mps;   // potion: +mana per second
     if (h.role === 'support') { h.maxhp = Math.round(h.maxhp * 1.3); h.ar += 14 + L * 1.6; h.mr += 14 + L * 1.6; h.hpr += 1.8; }   // supports are sturdier: +30% HP, extra armor / magic resist, faster regen
     if (h.role === 'mage') { h.maxhp = Math.round(h.maxhp * 1.15); h.mr += 6 + L * 1; h.ar += 4 + L * .8; h.mpr += 1.6 + L * .2; }   // MAGE passive ARCANE RESERVE: +15% HP, a little armor / MR, faster mana regen
     if (h.role === 'front') { h.maxhp = Math.round(h.maxhp * 1.25); h.ar += 8 + L * 1.4; h.mr += 8 + L * 1.4; h.hpr += 1.5; h.mpr += 1.2 + L * .2; }   // FRONT passive UNBREAKABLE: +25% HP, extra armor / MR, regen
@@ -697,7 +734,7 @@ class Game {
     const pool = botsOf(team);
     const h = (role === 'jungle' ? pool.find(q => q.slot === 4) : null) || pool.find(q => SLOT_ROLE[q.slot] === role) || pool[0];
     if (!h) return null;
-    h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.role = role; h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = SLOT_LANE[h.slot]; h.items = []; h.buffs = {}; h.dirty = true; this.calc(h);
+    h.bot = false; h.p = p; p.hero = h; h.name = name; h.ch = ch; h.role = role; h.gold = 500 + Math.min(2500, Math.floor(this.t * 2)); h.lane = SLOT_LANE[h.slot]; h.items = []; h.pt = null; h.sh = [0, 0]; h.buffs = {}; h.dirty = true; this.calc(h);
     h.hp = h.maxhp; h.mp = h.maxmp;
     h.joinTip = { t: this.t + 2.5, s: 'You play the ' + LANE_TIP[role] + '. Bots cover the other roles.' };
     return h;
@@ -779,6 +816,8 @@ class Game {
     if (ty === 'm' && src && src.mpen) res *= 1 - src.mpen;
     if (ty === 'p' && tgt.shred && tgt.shred.until > this.t) res *= 1 - Math.min(.4, tgt.shred.n * .08);   // Sunder: stacking armor shred
     if (ty === 'p' && src && src.fx && src.fx.apen) res *= 1 - Math.min(.6, src.fx.apen);                 // Sunder Tips: armor penetration
+    if (ty === 'm' && src && src.fx && src.fx.fmp) res = Math.max(0, res - src.fx.fmp);                    // Piercing Potion: FLAT magic penetration (applied after % pen)
+    if (ty === 'p' && src && src.fx && src.fx.fap) res = Math.max(0, res - src.fx.fap);                    // Piercing Potion: FLAT armor penetration
     if (ty === 'm' && tgt.melt && tgt.melt[1] > this.t) res *= 1 - tgt.melt[0];      // Inferno Brand: MELT
     if (tgt.kind && src && src.cls === 'h' && src.role === 'late') amt *= LATE_BLD;   // Late Bloom: -25% damage to buildings
     if (tgt.kind === 'n' && this.blds.some(q => q.team === tgt.team && q.kind === 'i' && q.alive)) amt *= .65;   // nexus aegis: any standing inhibitor shields the nexus
@@ -859,7 +898,7 @@ class Game {
     }
   }
   killHero(v, src) {
-    if (v.chan && v.chan.tgt) v.chan.tgt.revBy = 0; v.chan = null; v.revBy = 0; v.inv = 0; v.dead = true; v.hp = 0; v.respT = clamp(5 + v.lvl * 2.4 + this.t / 60 * .5, 6, 50); v.d++; v.rc = 0; v.dash = null; v.path = []; v.chase = 0; v.dir = null;
+    if (v.chan && v.chan.tgt) v.chan.tgt.revBy = 0; v.chan = null; v.revBy = 0; v.inv = 0; v.dead = true; this.potEnd(v, 'You died: potion effects lost. Buy the same potion again to get them back.'); v.hp = 0; v.respT = clamp(5 + v.lvl * 2.4 + this.t / 60 * .5, 6, 50); v.d++; v.rc = 0; v.dash = null; v.path = []; v.chase = 0; v.dir = null;
     const killer = src && src.cls === 'h' ? src : null, st = src ? src.team : 1 - v.team;
     const assists = this.heroes.filter(h => h.team === st && h !== killer && v.hitBy.has(h.id) && this.t - v.hitBy.get(h.id) < 10);
     let first = false, extra = '', shut = v.streak >= 3;
@@ -1322,8 +1361,12 @@ class Game {
   }
   tickHero(h, dt) {
     const t = this.t;
-    if (h.dead) { if (h.hur || h.orb) { h.hur = null; h.orb = null; h.gh = false; h.inv = 0; h.noAtk = 0; } h.respT -= dt; if (h.respT <= 0) { h.dead = false; const f = FOUNT[h.team]; h.x = f[0] + rnd(-4, 4); h.z = f[1] + rnd(-4, 4); this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp; h.stun = 0; h.root = 0; h.air = 0; h.bn = null; h.kb = null; h.slow = [0, 0]; h.sh = [0, 0]; h.hitBy.clear(); this.emit({ k: 'resp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } return; }
+    if (h.dead) { if (h.hur || h.orb) { h.hur = null; h.orb = null; h.gh = false; h.inv = 0; h.noAtk = 0; } h.respT -= dt; if (h.respT <= 0) { h.dead = false; const f = FOUNT[h.team]; h.x = f[0] + rnd(-4, 4); h.z = f[1] + rnd(-4, 4); this.calc(h); h.hp = h.maxhp; h.mp = h.maxmp; h.stun = 0; h.root = 0; h.air = 0; h.bn = null; h.kb = null; h.slow = [0, 0]; h.sh = [0, 0]; h.hitBy.clear(); if (h.pt && h.pt.pend) this.potStart(h, h.pt.id); this.emit({ k: 'resp', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } return; }
     if (h.dirty) this.calc(h);
+    if (h.pt && h.pt.on) {   // POTION: 7 minute countdown; the BARRIER shield refills after BARRIER_DELAY s without damage
+      if (t >= h.pt.until) this.potEnd(h, 'Your potion wore off. Buy it again to refresh it.');
+      else { const B = h.fx.barrier; if (B && t - h.lastDmg > BARRIER_DELAY && !(h.sh[1] > t && h.sh[0] >= B)) h.sh = [B, t + 99999]; }
+    }
     this.tickFront(h, dt);
     if (h.ccImm > t) { h.stun = 0; h.root = 0; h.air = 0; h.kb = null; h.slow = [0, 0]; h.bn = null; h.curse = null; h.melt = null; }   // PURIFY: immune to every debuff / crowd control for 3s
     if (!h.gh && blockedAt(h.x, h.z)) { const c = nearestFree(cellOf(h.x), cellOf(h.z)); if (c) { h.x = c[0] * CS - GO + 1; h.z = c[1] * CS - GO + 1; h.path = []; h.kb = null; } }
@@ -1800,11 +1843,18 @@ class Game {
       case 'sk': h.skin = (m.sk | 0) % 3; this.cast(h, m.i | 0, +m.x || h.x, +m.z || h.z, m.id | 0); break;
       case 'rc': if (!h.dead && !h.rc && h.stun <= now) { h.rc = 10; h.path = []; h.chase = 0; h.dir = null; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); } break;
       case 'buy': { const it = m.it | 0, d = ITEMS[it]; if (!d || h.dead && false) break; const f = FOUNT[h.team]; if (!(h.dead || hyp(h.x - f[0], h.z - f[1]) < FR + 10)) { this.to(p, { t: 'ev', k: 'msg', s: 'You can only shop at your base (or while dead).' }); break; }
+        if (d[4] === 'potion') { this.buyPotion(h, p, it); break; }
         const um = UPG[it], us = um != null ? h.items.indexOf(um) : -1, cost = us >= 0 ? d[2] - ITEMS[um][2] : d[2]; if (h.gold < cost) { this.to(p, { t: 'ev', k: 'msg', s: 'Not enough gold.' }); break; } if (it === 0) { h.gold -= d[2]; h.pot = (h.pot > now ? h.pot : now) + 6; h.hp = Math.min(h.maxhp, h.hp + 0); break; }
-        const slot = us >= 0 ? us : h.items.findIndex(x => x == null); if (us < 0 && h.items.length >= 6 && slot < 0) { this.to(p, { t: 'ev', k: 'msg', s: 'Inventory full.' }); break; }
+        const slot = us >= 0 ? us : h.items.findIndex(x => x == null); if (us < 0 && h.items.length >= MAXI && slot < 0) { this.to(p, { t: 'ev', k: 'msg', s: 'Inventory full.' }); break; }
         if (d[4] === 'boots' && h.items.some(x => x != null && ITEMS[x][4] === 'boots')) { this.to(p, { t: 'ev', k: 'msg', s: 'You already own boots.' }); break; }
         h.gold -= cost; if (slot >= 0) h.items[slot] = it; else h.items.push(it); h.dirty = true; break; }
-      case 'sell': { const s = m.s | 0, it = h.items[s]; const f = FOUNT[h.team]; if (it == null || !(h.dead || hyp(h.x - f[0], h.z - f[1]) < FR + 10)) break; h.gold += Math.floor(ITEMS[it][2] * .7); h.items[s] = null; h.dirty = true; break; }
+      case 'sell': { const s = m.s | 0, it = h.items[s]; const f = FOUNT[h.team];
+        if (m.p) {   // sell the potion: 70% of the price, scaled by the time left (a spent potion is worth nothing)
+          const pt = h.pt; if (!pt || !(h.dead || hyp(h.x - f[0], h.z - f[1]) < FR + 10)) break;
+          const left = pt.pend ? POT_DUR : pt.on ? Math.max(0, pt.until - this.t) : 0, gain = Math.floor(ITEMS[pt.id][2] * .7 * left / POT_DUR);
+          this.potEnd(h); h.pt = null; h.gold += gain; h.dirty = true; this.to(p, { t: 'ev', k: 'msg', s: 'Potion sold for ' + gain + 'g.' }); break;
+        }
+        if (it == null || !(h.dead || hyp(h.x - f[0], h.z - f[1]) < FR + 10)) break; h.gold += Math.floor(ITEMS[it][2] * .7); h.items[s] = null; h.dirty = true; break; }
     }
   }
   // ---------- outbound ----------
@@ -1856,7 +1906,7 @@ class Game {
     const zn = this.zn.length ? this.zn.map(z => [z.id, r1(z.x), r1(z.z), z.r, r1(z.t), z.team, SPELLS.indexOf(z.ab)]) : null;
     for (const p of this.players.values()) {
       const h = p.hero; if (!h) continue; const s = snaps[h.team];
-      const me = { hp: Math.round(h.hp), sh: h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0, mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), hu: h.hur ? 1 : 0, fd: h.fd ? r1(Math.max(0, h.fd.until - this.t)) : 0, gr: h.grit && h.grit.until > this.t ? h.grit.n : 0, cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, as: Math.round((this.asMul(h) - 1) * 100), cr: Math.round(this.critCh(h) * 100), ls: Math.round(this.lsRate(h) * 100), hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
+      const me = { hp: Math.round(h.hp), sh: h.sh[1] > this.t && h.sh[0] > 0 ? Math.ceil(h.sh[0]) : 0, mhp: h.maxhp, mp: Math.round(h.mp), mmp: h.maxmp, g: Math.round(h.gold), xp: Math.round(h.xp), xn: need(h.lvl), l: h.lvl, cd: h.cd.map(c => Math.max(0, r1(c - this.t))), it: h.items.slice(), x: r1(h.x), z: r1(h.z), rt: h.dead ? r1(h.respT) : 0, rc: r1(h.rc), ap: h.ap, ad: Math.round(h.ad), ar: Math.round(h.ar), mr: Math.round(h.mr), ms: r1(h.ms0), cdr: Math.round(h.cdr * 100), k: h.k, d: h.d, a: h.a, cs: h.cs, pot: h.pot > this.t ? 1 : 0, pt: h.pt ? [h.pt.id, h.pt.on ? r1(Math.max(0, h.pt.until - this.t)) : 0, h.pt.on ? 1 : h.pt.pend ? 2 : 0] : 0, bf: Object.entries(h.buffs).filter(e => e[1] > this.t).map(e => [e[0], Math.round(e[1] - this.t)]), dr: this.drag[h.team], dd: this.drag[1 - h.team], hd: this.hideState(h), hu: h.hur ? 1 : 0, fd: h.fd ? r1(Math.max(0, h.fd.until - this.t)) : 0, gr: h.grit && h.grit.until > this.t ? h.grit.n : 0, cn: h.chan ? [h.chan.i, r1(Math.max(0, h.chan.until - this.t)), r1(h.chan.until - h.chan.t0)] : 0, as: Math.round((this.asMul(h) - 1) * 100), cr: Math.round(this.critCh(h) * 100), ls: Math.round(this.lsRate(h) * 100), hw: Math.round((((h.fx && h.fx.hpw) || 0)) * 100), sw: Math.round((((h.fx && h.fx.shpw) || 0)) * 100) };
       const o = { t: 's', T: r1(this.t), ph: this.phase, pre: r1(this.pre), h: s.H, m: s.M, j: s.J, p: s.P, me, ev: this.msg[h.team].length ? this.msg[h.team] : undefined, bd: bl || undefined, zn: zn || undefined, tr: s.TR.length ? s.TR : undefined, bh: s.BH.length ? s.BH : undefined, dw: s.DW.length ? s.DW : undefined, dg: s.DG.length ? s.DG : undefined, dm: s.DM.length ? s.DM : undefined, px: s.PX.length ? s.PX : undefined, sw: s.SW.length ? s.SW : undefined, kl: this.kills };
       this.to(p, o);
     }
@@ -1869,7 +1919,7 @@ class Game {
     this.bc = (this.bc || 0) + 1; if (this.bc % 20 === 0) this.sendScore(false);
   }
   sendScore(final) {
-    const rows = this.heroes.map(h => [h.id, h.name, h.team, h.ch, h.lvl, h.k, h.d, h.a, h.cs, h.items.slice(), Math.round(h.gold), Math.round(h.dmgH || 0), Math.round(h.healed || 0), h.tk || 0]);
+    const rows = this.heroes.map(h => [h.id, h.name, h.team, h.ch, h.lvl, h.k, h.d, h.a, h.cs, h.items.slice(), Math.round(h.gold), Math.round(h.dmgH || 0), Math.round(h.healed || 0), h.tk || 0, h.pt ? h.pt.id : -1]);
     const ro = { t: 'ro', rows, final: final === false ? 0 : this.phase === 'end' ? 1 : 0, w: this.winner, T: r1(this.t) };
     for (const p of this.players.values()) this.to(p, ro);
     for (const p of this.specs.values()) this.to(p, ro);
