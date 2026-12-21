@@ -467,16 +467,34 @@ function inNestWall(x, z) { for (const c of NESTS) { const [d, a] = nestPolar(c,
 // walking helpers
 function lineClear(ax, az, bx, bz) { const L = hyp(bx - ax, bz - az), n = Math.ceil(L / 1); for (let i = 1; i <= n; i++) { const t = i / n; if (blockedAt(ax + (bx - ax) * t, az + (bz - az) * t)) return false; } return true; }
 function nearestFree(i, j) { for (let r = 0; r < 12; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) if (Math.max(Math.abs(di), Math.abs(dj)) === r && !blockedCell(i + di, j + dj)) return [i + di, j + dj]; return null; }
+// stricter than lineClear (which is for sight): fine steps plus a body width on both sides, so routes do not shave corners and ramp edges
+function walkClear(ax, az, bx, bz) {
+  const L = hyp(bx - ax, bz - az); if (L < .01) return true; const n = Math.ceil(L / .6), px = -(bz - az) / L * .35, pz = (bx - ax) / L * .35;
+  for (let i = 1; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (blockedAt(x, z) || blockedAt(x + px, z + pz) || blockedAt(x - px, z - pz)) return false; }
+  return true;
+}
+const cellMid = k => k * CS - GO + 1;
+// free cell to start from when standing on a wall lip / ramp edge: prefer one that can be walked to directly
+function escapeCell(x, z) {
+  const i = cellOf(x), j = cellOf(z); let best = null, bs = 1e9;
+  for (let dj = -4; dj <= 4; dj++) for (let di = -4; di <= 4; di++) {
+    if (blockedCell(i + di, j + dj)) continue; const cx = cellMid(i + di), cz = cellMid(j + dj), sc = hyp(cx - x, cz - z) + (walkClear(x, z, cx, cz) ? 0 : 50);
+    if (sc < bs) { bs = sc; best = [i + di, j + dj]; }
+  }
+  return best || nearestFree(i, j);
+}
 function findPath(sx, sz, gx, gz) {
-  if (lineClear(sx, sz, gx, gz)) return [[gx, gz]];
-  const si = cellOf(sx), sj = cellOf(sz); let gi = cellOf(gx), gj = cellOf(gz);
+  if (walkClear(sx, sz, gx, gz)) return [[gx, gz]];
+  let si = cellOf(sx), sj = cellOf(sz), moved = false; if (blockedCell(si, sj)) { const f = escapeCell(sx, sz); if (f) { [si, sj] = f; moved = true; } }
+  let gi = cellOf(gx), gj = cellOf(gz);
   if (blockedCell(gi, gj)) { const f = nearestFree(gi, gj); if (!f) return []; [gi, gj] = f; }
   const open = [], g = new Map(), from = new Map(), key = (i, j) => j * GN + i, h = (i, j) => { const dx = Math.abs(i - gi), dj = Math.abs(j - gj); return Math.max(dx, dj) + .414 * Math.min(dx, dj); };
   const push = (f, k) => { open.push([f, k]); let c = open.length - 1; while (c > 0) { const p = (c - 1) >> 1; if (open[p][0] <= open[c][0]) break; [open[p], open[c]] = [open[c], open[p]]; c = p; } };
   const pop = () => { const top = open[0], last = open.pop(); if (open.length) { open[0] = last; let c = 0; for (;;) { let l = c * 2 + 1, r = l + 1, m = c; if (l < open.length && open[l][0] < open[m][0]) m = l; if (r < open.length && open[r][0] < open[m][0]) m = r; if (m === c) break; [open[m], open[c]] = [open[c], open[m]]; c = m; } } return top; };
-  const sk = key(si, sj); g.set(sk, 0); push(h(si, sj), sk); let found = false, it = 0;
-  while (open.length && it++ < 6000) {
+  const sk = key(si, sj); g.set(sk, 0); push(h(si, sj), sk); let found = false, it = 0, near = sk, nh = h(si, sj);
+  while (open.length && it++ < 30000) {
     const [, k] = pop(), ci = k % GN, cj = (k / GN) | 0; if (ci === gi && cj === gj) { found = true; break; }
+    { const d = h(ci, cj); if (d < nh) { nh = d; near = k; } }
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       if (!di && !dj) continue; const ni = ci + di, nj = cj + dj; if (blockedCell(ni, nj)) continue;
       if (di && dj && (blockedCell(ci + di, cj) || blockedCell(ci, cj + dj))) continue;
@@ -484,11 +502,12 @@ function findPath(sx, sz, gx, gz) {
       g.set(nk, ng); from.set(nk, k); push(ng + h(ni, nj), nk);
     }
   }
-  if (!found) return [];
-  const pts = []; let k = key(gi, gj); while (k !== sk) { pts.push([(k % GN) * CS - GO + 1, ((k / GN) | 0) * CS - GO + 1]); k = from.get(k); } pts.reverse();
+  const pts = []; let k = found ? key(gi, gj) : near;   // unreachable goal: get as close as possible
+  while (k !== sk) { pts.push([(k % GN) * CS - GO + 1, ((k / GN) | 0) * CS - GO + 1]); k = from.get(k); } pts.reverse();
+  if (moved) pts.unshift([cellMid(si), cellMid(sj)]);
   const out = []; let cx = sx, cz = sz, i = 0;        // string pulling
-  while (i < pts.length) { let j = pts.length - 1; while (j > i && !lineClear(cx, cz, pts[j][0], pts[j][1])) j--; out.push(pts[j]); cx = pts[j][0]; cz = pts[j][1]; i = j + 1; }
-  if (blockedAt(gx, gz) === false && out.length) out[out.length - 1] = [gx, gz];
+  while (i < pts.length) { let j = Math.min(pts.length - 1, i + 24); while (j > i && !walkClear(cx, cz, pts[j][0], pts[j][1])) j--; out.push(pts[j]); cx = pts[j][0]; cz = pts[j][1]; i = j + 1; }
+  if (found && !blockedAt(gx, gz) && out.length) out[out.length - 1] = [gx, gz];
   return out;
 }
 function stepMove(u, dx, dz, d) {
@@ -497,6 +516,10 @@ function stepMove(u, dx, dz, d) {
   if (!blockedAt(nx, nz)) { u.x = nx; u.z = nz; return true; }
   if (!blockedAt(nx, u.z)) { u.x = nx; return true; }
   if (!blockedAt(u.x, nz)) { u.z = nz; return true; }
+  for (const a of [.6, -.6, 1.1, -1.1, 1.5, -1.5]) {   // glance off a corner / tip instead of stopping dead
+    const c = Math.cos(a), s = Math.sin(a), x = u.x + (dx * c - dz * s) * d, z = u.z + (dx * s + dz * c) * d;
+    if (!blockedAt(x, z)) { u.x = x; u.z = z; return true; }
+  }
   return false;
 }
 
@@ -583,6 +606,7 @@ const need = l => 200 + 90 * l;
       const pts = [], half = c[0] === 'sprites' ? 2 : 1.5; for (let k = -half; k <= half; k++) { const a = base + k * .55, x = c[1] + Math.cos(a) * R, z = c[2] + Math.sin(a) * R; if (okStone(x, z, c)) pts.push([r1(x), r1(z)]); }
       if (pts.length >= 3 && (!best || pts.length > best.length)) best = pts; }
     if (!best) { console.log('camp screen skipped', c[0], c[1], c[2]); continue; }
+    c.screen = { x: Math.cos(base), z: Math.sin(base), lim: Math.min(...best.map(([x, z]) => (x - c[1]) * Math.cos(base) + (z - c[2]) * Math.sin(base))) - 1 };   // monsters stay on the camp side of this line
     for (const [x, z] of best) { ROCKS.push([x, z, SR]); placed.push([x, z]);
       for (let j = cellOf(z - SR - 1); j <= cellOf(z + SR + 1); j++) for (let i = cellOf(x - SR - 1); i <= cellOf(x + SR + 1); i++)
         if (i >= 0 && j >= 0 && i < GN && j < GN && hyp(i * CS - GO + 1 - x, j * CS - GO + 1 - z) < SR + .6) grid[j * GN + i] = 1; }
@@ -620,7 +644,9 @@ const TREE_REGROW = 20, TREE_IDX = [];
 const TREE_HITS = 3, TREE_HITS_GROVE = 4, TREE_WINDOW = 6;
 BUSHES.forEach((b, i) => { if (b[3] === 1 || b[3] === 3) TREE_IDX.push(i); });
 const MAP_MSG = (() => ({ lanes: LANES, nex: NEX, fount: FOUNT, fr: FR, rocks: ROCKS, bushes: BUSHES, camps: CAMPS, lw: LANE_W, gn: GN, cs: CS, go: GO, blk: BLK_RLE }))();
-const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0], ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG, potLv: POT_MIN_LVL });
+// third spell of every set (spells 3, 6, 9, 12 of each role): 2% shorter cooldown
+SPELLS.forEach((a, i) => { if (i % 3 === 2) a.cd = Math.round(a.cd * 98) / 100; });
+const DEFS_MSG = JSON.stringify({ ch: CH.map(c => ({ n: c.n, role: c.role, col: c.col, rng: c.rng, ms: c.ms, hp: c.hp[0] + 500, ad: c.ad[0] })), sp: SPELLS.map(x => ({ n: x.n, ic: x.ic, k: x.k, cd: x.cd, mp: x.mp, rng: x.rng || 0, r: x.r || 0, w: x.w || 0, dist: x.dist || 0, col: x.col, d: x.d, lv: x.lv || 1, core: x.core || 0, torn: x.torn ? 1 : 0, n3: x.cnt || 1, spread: x.spread || 0, sr: x.splash || x.endBurst || x.aoe || (x.land ? x.land.r : 0) || x.share || 0, ec: x.echo ? 1 : 0, lnk: x.link || 0, rap: x.rAp || 0, ch: x.chan || 0, eff: x.eff || '', aim: x.aim ? 1 : 0, pur: x.purify ? 1 : 0, jg: x.jg || '', rw: x.rw || 0, rl: x.rl || 0, ang: x.ang || 0, orb: x.orb || 0, r2: x.r2 || 0, dur: x.dur || 0 })), jg: JG, jsets: JG_SETS, sup: SUP, lb: LB, sets: SUP_SETS, lsets: LATE_SETS, ft: FT, fsets: FRONT_SETS, roles: ROLES, items: ITEMS, upg: UPG, potLv: POT_MIN_LVL });
 
 class Game {
   constructor(id) {
@@ -709,6 +735,7 @@ class Game {
     }
     if (h.fb && h.fb.until > this.t) { h.ad *= 1 + h.fb.adP; h.ap = Math.round(h.ap * (1 + h.fb.apP)); }   // Colossus
     h.cdr = Math.min(.4, s.cdr + (B.blue > this.t ? .1 : 0)); h.mpen = s.mpen; h.dmgMul = dm * (B.red > this.t ? 1.1 : 1);
+    h.maxhp += 500 + 50 * (h.lvl - 1);   // every champion: +500 HP, plus 50 per level gained
     if (h.hp > h.maxhp) h.hp = h.maxhp; h.dirty = false;
   }
   addHuman(p, name, ch, role) {
@@ -1401,7 +1428,17 @@ class Game {
     if (h.gh && h.path.length > 1) h.path = [h.path[h.path.length - 1]];   // ORB FORM: straight line, no path-finding around walls
     if (h.path.length) { h.rc = 0; this.follow(h, ms, dt); }
   }
+  unstick(h) {   // walking but going nowhere: detour through open ground; if that fails too, a bot hops to it
+    const t = this.t; if (!(t - h.stkSeen < .2)) { h.stkT = t; h.stkX = h.x; h.stkZ = h.z; h.stkN = 0; } h.stkSeen = t;
+    if (t - h.stkT < .7) return;
+    if (hyp(h.x - h.stkX, h.z - h.stkZ) < 1) {
+      const f = escapeCell(h.x + rnd(-3, 3), h.z + rnd(-3, 3));
+      if (f) { const x = cellMid(f[0]), z = cellMid(f[1]); if (++h.stkN >= 3 && h.bot && hyp(x - h.x, z - h.z) < 6) { h.x = x; h.z = z; h.stkN = 0; h.path = []; } else { h.path = [[x, z]]; h.pathT = t + .5; } }
+    } else h.stkN = 0;
+    h.stkT = t; h.stkX = h.x; h.stkZ = h.z;
+  }
   follow(h, ms, dt) {
+    this.unstick(h);
     let left = ms * dt; while (left > 0 && h.path.length) {
       const [px, pz] = h.path[0], d = hyp(px - h.x, pz - h.z);
       if (d < .15) { h.path.shift(); continue; } const s = Math.min(d, left); h.f = Math.atan2(pz - h.z, px - h.x); if (!stepMove(h, (px - h.x) / d, (pz - h.z) / d, s)) { h.path = []; break; } left -= s; if (s >= d - .01) h.path.shift();
@@ -1520,20 +1557,40 @@ class Game {
     const d = hyp(wp[0] - m.x, wp[1] - m.z); if (d < 2.5) { m.wp++; return; }
     m.f = Math.atan2(wp[1] - m.z, wp[0] - m.x); stepMove(m, (wp[0] - m.x) / d, (wp[1] - m.z) / d, m.spd * dt);
   }
+  // where a jungle monster may stand: near home, never behind its camp stones; Dragon / Drovalt stay inside their nest and its opening
+  monArea(m, x, z) {
+    if (blockedAt(x, z)) return false; if (hyp(x - m.hx, z - m.hz) < 2) return true;
+    const c = m.camp; if (c.kind === 'dragon' || c.kind === 'drovalt') return inBay(x, z) && hyp(x - m.hx, z - m.hz) < 16;
+    if (c.screen === undefined) c.screen = (CAMPS.find(q => q[1] === c.x && q[2] === c.z) || {}).screen || null;
+    const s = c.screen; return hyp(x - m.hx, z - m.hz) < 14 && (!s || (x - c.x) * s.x + (z - c.z) * s.z < s.lim);
+  }
+  monWalk(m, gx, gz, sp, fenced) {   // path around stones and ledges instead of pushing straight into them
+    if (!m.path || !m.path.length || this.t - m.pathT > .5) { m.path = findPath(m.x, m.z, gx, gz); m.pathT = this.t; }
+    while (m.path.length && hyp(m.path[0][0] - m.x, m.path[0][1] - m.z) < .2) m.path.shift();
+    if (!m.path.length) return false;
+    const [px, pz] = m.path[0], d = hyp(px - m.x, pz - m.z), x = m.x, z = m.z; if (!stepMove(m, (px - x) / d, (pz - z) / d, Math.min(sp, d))) { m.path = []; return false; }
+    if (fenced && !this.monArea(m, m.x, m.z) && this.monArea(m, x, z)) { const nx = m.x, nz = m.z; m.x = x; m.z = z; if (this.monArea(m, nx, z)) m.x = nx; else if (this.monArea(m, x, nz)) m.z = nz; else return false; }
+    return true;
+  }
   tickMon(m, dt) {
     if (m.kb) { this.stepKb(m, dt); return; }
     if (m.stun > this.t || m.root > this.t) return; m.atkT = Math.max(0, m.atkT - dt);
     let tg = m.tg ? this.byId(m.tg) : null;
-    if (tg && (tg.dead || tg.hp <= 0 || hyp(tg.x - m.hx, tg.z - m.hz) > 24)) { tg = null; m.tg = 0; m.back = true; }
+    if (tg && (tg.dead || tg.hp <= 0 || hyp(tg.x - m.hx, tg.z - m.hz) > 24)) { tg = null; m.tg = 0; m.back = true; m.path = []; m.backT = 0; }
     if (!tg && !m.back) {
       for (const h of this.heroes) if (!h.dead && hyp(h.x - m.x, h.z - m.z) < (m.hit ? 14 : 5.5)) { tg = h; m.tg = h.id; for (const o of m.camp.mons) if (!o.tg) o.tg = h.id; break; }
     }
     if (m.hit && this.t - m.hit > 6) m.hit = 0;
-    if (m.back) { const d = hyp(m.hx - m.x, m.hz - m.z); m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .2 * dt); if (d < .5) { m.back = false; } else stepMove(m, (m.hx - m.x) / d, (m.hz - m.z) / d, m.spd * 1.6 * dt); return; }
+    if (m.back) { const d = hyp(m.hx - m.x, m.hz - m.z); m.hp = Math.min(m.maxhp, m.hp + m.maxhp * .2 * dt); m.backT = (m.backT || 0) + dt;
+      if (d < .5 || m.backT > 7) { m.x = m.hx; m.z = m.hz; m.back = false; m.path = []; m.backT = 0; } else this.monWalk(m, m.hx, m.hz, m.spd * 1.6 * dt); return; }
     if (!tg) return;
     const d = hyp(tg.x - m.x, tg.z - m.z); m.f = Math.atan2(tg.z - m.z, tg.x - m.x);
-    if (d <= m.range + m.rad * .5) { if (m.atkT <= 0) { m.atkT = m.rate; const tgt = tg; this.emit({ k: 'at', a: m.id, b: tg.id, ps: 0, c: -9, x: r1(m.x), z: r1(m.z), m: 1 }, m.x, m.z); this.q.push({ t: this.t + .25, fn: () => { if (tgt.hp > 0 && !tgt.dead) this.dealDmg(m, tgt, m.dmg * (1 + this.t / 1500), 'p', { aa: 1 }); } }); } return; }
-    stepMove(m, (tg.x - m.x) / d, (tg.z - m.z) / d, m.spd * dt);
+    if (d <= m.range + m.rad * .5) { m.noReach = 0; if (m.atkT <= 0) { m.atkT = m.rate; const tgt = tg; this.emit({ k: 'at', a: m.id, b: tg.id, ps: 0, c: -9, x: r1(m.x), z: r1(m.z), m: 1 }, m.x, m.z); this.q.push({ t: this.t + .25, fn: () => { if (tgt.hp > 0 && !tgt.dead) this.dealDmg(m, tgt, m.dmg * (1 + this.t / 1500), 'p', { aa: 1 }); } }); } return; }
+    const moved = this.monWalk(m, tg.x, tg.z, m.spd * dt, true); m.noReach = moved ? 0 : (m.noReach || 0) + dt;
+    if (m.noReach > 1) {   // target is outside the habitat: switch to someone reachable, else go home
+      const o = this.heroes.find(h => !h.dead && h !== tg && hyp(h.x - m.x, h.z - m.z) <= m.range + m.rad * .5);
+      if (o) { m.tg = o.id; m.noReach = 0; } else if (m.noReach > 5) { m.tg = 0; m.back = true; m.path = []; m.backT = 0; m.noReach = 0; }
+    }
   }
   tickTurret(b, dt) {
     b.atkT = Math.max(0, b.atkT - dt); let tg = b.tg ? this.byId(b.tg) : null;
@@ -1678,10 +1735,45 @@ class Game {
     else { h.chase = 0; if (dMv > 5 && (!h.path.length || t - (h.pathT || 0) > 1)) { const k = 3 / Math.max(1, hyp(f[0] - mv.x, f[1] - mv.z)); h.path = findPath(h.x, h.z, mv.x + (f[0] - mv.x) * k + rnd(-1, 1), mv.z + (f[1] - mv.z) * k + rnd(-1, 1)); h.pathT = t; } }
     return true;
   }
+  // ---------- BASE DEFENSE: once an own inhibitor is down, come home whenever enemies push in ----------
+  baseThreat(team) {
+    const C = this.thr || (this.thr = []); if (C[team] && this.t < C[team].until) return C[team].v;
+    let v = null; const down = this.blds.filter(b => b.team === team && b.kind === 'i' && !b.alive);
+    if (down.length) {
+      const n = NEX[team], R = Math.max(...this.blds.filter(b => b.team === team && b.kind === 'i').map(b => hyp(b.x - n[0], b.z - n[1]))) + 25, inR = u => hyp(u.x - n[0], u.z - n[1]) < R;
+      const mins = this.minions.filter(m => m.team !== team && m.hp > 0 && inR(m)), foes = this.heroes.filter(e => e.team !== team && !e.dead && inR(e) && this.seen(team, e.x, e.z, e));
+      if (mins.length || foes.length) v = { n, R, mins, foes };
+    }
+    C[team] = { until: this.t + .5, v }; return v;
+  }
+  botDefend(h, t, f) {
+    const d = this.baseThreat(h.team); if (!d) return false;
+    const dist = u => hyp(u.x - h.x, u.z - h.z), toNex = u => hyp(u.x - d.n[0], u.z - d.n[1]);
+    if (hyp(h.x - d.n[0], h.z - d.n[1]) > d.R + 15) {   // far away: recall if it is safe, otherwise run home
+      const near = this.heroes.some(e => e.team !== h.team && !e.dead && dist(e) < 38 && this.seen(h.team, e.x, e.z, e));
+      if (!near && hyp(h.x - f[0], h.z - f[1]) > 100) { h.rc = 10; h.path = []; h.chase = 0; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); }
+      else this.botMove(h, d.n[0], d.n[1], f[0], f[1]);
+      return true;
+    }
+    let foe = null; for (const e of d.foes) if (!e.dead && dist(e) < 24 && (!foe || e.hp < foe.hp)) foe = e;
+    let min = null, ms = 1e9; for (const m of d.mins) if (m.hp > 0) { const sc = dist(m) * .6 + toNex(m); if (sc < ms) { ms = sc; min = m; } }   // the wave closest to the nexus first
+    const tank = h.role === 'front' || h.role === 'jungle';
+    const tg = foe && (tank || !min || dist(foe) <= this.atkRng(h) + 2) ? foe : min || d.foes.find(e => !e.dead);
+    if (!tg) return false;
+    if (tg.cls === 'h') { if (dist(tg) < 34) this.botCast(h, tg, dist(tg)); }
+    else if (h.mp > h.maxmp * .3) {   // wave clear with the normal spells; third spells are saved for champions
+      const base = ROLE_BASE[h.role || 'mage'];
+      for (let i = base; i < base + 12; i++) { const a = SPELLS[i]; if (i % 3 !== 2 && (a.k === 'line' || a.k === 'circle') && dist(tg) <= (a.rng || 0) && this.botGo(h, i, tg.x, tg.z, tg.id)) break; }
+    }
+    if (h.chan || h.orb) return true;
+    h.chase = tg.id; return true;
+  }
+
   // ---------- TEAM OBJECTIVE brain (Dragon / Drovalt): start, zone, teamfight, finish ----------
   obPlan_(team) {
     const t = this.t, P = this.obPlan || (this.obPlan = [null, null]), N = this.obNext || (this.obNext = [0, 0]), C = this.obCool || (this.obCool = [{}, {}]);
     if (t < N[team]) return P[team]; N[team] = t + .5;
+    if (this.baseThreat(team)) return (P[team] = null);   // defending the base comes first
     const near = (h, c, r) => !h.dead && hyp(h.x - c.x, h.z - c.z) < r;
     const bots = this.heroes.filter(h => h.team === team && h.bot && !h.rsv);
     for (const h of bots) { const r = h.hp / h.maxhp; if (h.dead || r < .35) h.obOut = true; else if (r > .65) h.obOut = false; }   // back out / rejoin (hysteresis)
@@ -1766,6 +1858,7 @@ class Game {
     if (inB) { const BB = BB0; let guard = 0; while (guard++ < 3 && h.items.length < 6 && h.items.filter(i => i != null).length < BB.length) { const id = BB[h.items.length]; if (id == null || h.gold < ITEMS[id][2]) break; h.gold -= ITEMS[id][2]; h.items.push(id); h.dirty = true; } }
     const low = h.hp < h.maxhp * .32, path = LANES[h.lane].slice(); if (h.team) path.reverse();
     if (low || (h.mp < 30 && h.hp < h.maxhp * .6)) { h.chase = 0; if (!inB && (!h.path.length || t - (h.pathT || 0) > 2)) { h.path = findPath(h.x, h.z, f[0], f[1]); h.pathT = t; } if (inB && h.hp >= h.maxhp * .9) { h.botBack = 0; } if (!inB) return; if (h.hp < h.maxhp * .9) return; }
+    if (this.botDefend(h, t, f)) return;
     if (this.botObjective(h, t, f)) return;
     if (role === 'support' && this.botSupport(h, t, f)) return;
     if (role === 'jungle' && this.botJungle(h, t, f)) return;
