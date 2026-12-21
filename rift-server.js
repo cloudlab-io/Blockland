@@ -1678,6 +1678,83 @@ class Game {
     else { h.chase = 0; if (dMv > 5 && (!h.path.length || t - (h.pathT || 0) > 1)) { const k = 3 / Math.max(1, hyp(f[0] - mv.x, f[1] - mv.z)); h.path = findPath(h.x, h.z, mv.x + (f[0] - mv.x) * k + rnd(-1, 1), mv.z + (f[1] - mv.z) * k + rnd(-1, 1)); h.pathT = t; } }
     return true;
   }
+  // ---------- TEAM OBJECTIVE brain (Dragon / Drovalt): start, zone, teamfight, finish ----------
+  obPlan_(team) {
+    const t = this.t, P = this.obPlan || (this.obPlan = [null, null]), N = this.obNext || (this.obNext = [0, 0]), C = this.obCool || (this.obCool = [{}, {}]);
+    if (t < N[team]) return P[team]; N[team] = t + .5;
+    const near = (h, c, r) => !h.dead && hyp(h.x - c.x, h.z - c.z) < r;
+    const bots = this.heroes.filter(h => h.team === team && h.bot && !h.rsv);
+    for (const h of bots) { const r = h.hp / h.maxhp; if (h.dead || r < .35) h.obOut = true; else if (r > .65) h.obOut = false; }   // back out / rejoin (hysteresis)
+    const ready = bots.filter(h => !h.dead && !h.obOut), lvl = ready.reduce((a, h) => a + h.lvl, 0) / (ready.length || 1);
+    const foesAt = c => this.heroes.filter(e => e.team !== team && near(e, c, 36) && this.seen(team, e.x, e.z, e));
+    let best = null, bs = 0;
+    for (const c of this.camps) {
+      if (c.kind !== 'dragon' && c.kind !== 'drovalt') continue;
+      const up = c.mons.length > 0, cur = P[team] && P[team].camp === c;
+      if ((!up && !(c.respT < 25 && t > 100)) || (C[team][c.kind] || 0) > t) continue;
+      const foes = foesAt(c), mates = this.heroes.filter(a => a.team === team && !(a.bot && a.obOut) && near(a, c, 36));
+      const humans = mates.filter(a => !a.bot).length, power = ready.length + humans;
+      const started = c.mons.some(m => m.hit && t - m.hit < 6), oursOn = started && mates.length > 0;
+      if (!ready.length) continue;
+      if (foes.length > power + 1) { if (cur) C[team][c.kind] = t + 20; continue; }   // badly outnumbered: give it up for now
+      const need = c.kind === 'dragon' ? 6 : 10;
+      // once committed, whoever is left keeps going while the zone is empty
+      const go = (cur && (!foes.length || power >= foes.length - 1)) || oursOn || (foes.length && up && power >= 2) || (ready.length >= Math.min(3, bots.length) && lvl >= need);
+      if (!go) continue;
+      const sc = (cur ? 4 : 0) + (oursOn ? 5 : 0) + (foes.length ? 3 : 0) + (c.kind === 'drovalt' ? 2 : 1) + (up ? 2 : 0);
+      if (sc > bs) { bs = sc; best = { camp: c, foes }; }
+    }
+    if (best) {
+      const c = best.camp, rank = { front: 0, jungle: 1, mage: 2, late: 3, support: 4 };
+      best.lead = ready.slice().sort((a, b) => rank[a.role] - rank[b.role])[0];   // front leads; if it backs out, the next toughest
+      let fs = -1e9; for (const e of best.foes) { const sc = (1 - e.hp / e.maxhp) * 50 + (e.role !== 'front' ? 12 : 0) - hyp(e.x - best.lead.x, e.z - best.lead.z) * .8; if (sc > fs) { fs = sc; best.focus = e; } }
+      // hand monster aggro from a retreating champion to the leader, so the camp does not reset
+      for (const m of c.mons) { const cur = m.tg && this.byId(m.tg); if (cur && cur.team === team && cur.obOut && near(best.lead, c, 16)) m.tg = best.lead.id; }
+    }
+    return (P[team] = best);
+  }
+  botMove(h, x, z, cx, cz) {   // walk to a formation spot; spots inside walls slide toward (cx, cz)
+    for (let i = 0; i < 6 && blockedAt(x, z); i++) { x += (cx - x) * .3; z += (cz - z) * .3; }
+    h.chase = 0;
+    if (hyp(x - h.x, z - h.z) < 2) { h.path = []; return; }
+    if (!h.path.length || this.t - (h.pathT || 0) > .8) { h.path = findPath(h.x, h.z, x, z); h.pathT = this.t; }
+  }
+  botObjective(h, t, f) {
+    const p = this.obPlan_(h.team); if (!p) return false;
+    const c = p.camp, role = h.role || 'mage';
+    if (h.obOut) { if (hyp(h.x - c.x, h.z - c.z) > 40) return false; this.botMove(h, f[0], f[1], f[0], f[1]); return true; }
+    const lead = p.lead, isLead = h === lead, dl = (a, b) => hyp(a.x - b.x, a.z - b.z);
+    const e = p.focus && !p.focus.dead ? p.focus : p.foes.find(q => !q.dead);
+    // direction the threat comes from
+    const tp = e || { x: FOUNT[1 - h.team][0], z: FOUNT[1 - h.team][1] };
+    const ox = e ? lead.x : c.x, oz = e ? lead.z : c.z, L = hyp(tp.x - ox, tp.z - oz) || 1, ux = (tp.x - ox) / L, uz = (tp.z - oz) / L;
+    // [distance toward the threat, sideways] : front first, carries and support behind
+    const [fw, sd] = e ? { front: [3, 0], jungle: [-3, 7], mage: [-9, -5], late: [-10, 4], support: [-12, 0] }[role] : { front: [10, 0], jungle: [6, 7], mage: [1, -6], late: [0, 6], support: [-3, 0] }[role];
+    const sx = ox + ux * (isLead && e ? 3 : fw) - uz * sd, sz = oz + uz * (isLead && e ? 3 : fw) + ux * sd;
+    if (dl(h, c) > 45 && !(e && dl(h, e) < 25)) { this.botMove(h, c.x + ux * fw - uz * sd, c.z + uz * fw + ux * sd, c.x, c.z); return true; }   // travel to the objective
+    if (e) {   // TEAMFIGHT
+      const d = dl(h, e);
+      if (role === 'support') { const path = h.path, pt = h.pathT; this.botSupport(h, t, f); h.path = path; h.pathT = pt; }
+      else if (d < 34) this.botCast(h, e, d);
+      if (h.chan || h.orb) return true;
+      const onSite = dl(e, c) < 42;
+      const behind = d + 1 >= dl(lead, e), engaged = dl(lead, e) < 14;
+      if (isLead) { if (onSite) { h.chase = e.id; return true; } }
+      else if (d <= this.atkRng(h) + 1 && (behind || engaged)) { h.chase = e.id; return true; }
+      else if (role === 'jungle' && engaged && onSite) { h.chase = e.id; return true; }
+      this.botMove(h, sx, sz, c.x, c.z); return true;
+    }
+    const mons = c.mons.filter(m => m.hp > 0);
+    if (mons.length) {   // zone is clear: take it. The leader pulls first, the rest follow once it has aggro
+      const m = mons[0], pulled = m.tg || (m.hit && t - m.hit < 6);
+      if (isLead || pulled || dl(lead, c) > 45) {
+        if (dl(h, m) < 22) { h.chase = m.id; if (role === 'jungle' && h.hp > h.maxhp * .45) this.botCastJg(h, m, dl(h, m), true); }
+        else this.botMove(h, m.x, m.z, c.x, c.z);
+        return true;
+      }
+    }
+    this.botMove(h, sx, sz, c.x, c.z); return true;   // hold the zone
+  }
   botAI(h, dt) {
     const t = this.t; h.aiT = (h.aiT || 0) - dt; if (h.aiT > 0) return; h.aiT = .25;
     const f = FOUNT[h.team], inB = hyp(h.x - f[0], h.z - f[1]) < FR + 6, role = h.role || 'mage';
@@ -1685,10 +1762,11 @@ class Game {
     if (role === 'front' && this.botFrontSafety(h, t, f)) return;
     const BB0 = BOT_BUILDS[role] || BOT_BUILD, nextIt = BB0[h.items.length], foeNear = this.heroes.some(e => e.team !== h.team && !e.dead && hyp(e.x - h.x, e.z - h.z) < 38 && this.seen(h.team, e.x, e.z, e));
     if (h.rc > 0) { if (foeNear || inB) h.rc = 0; else { h.chase = 0; h.path = []; return; } }      // channel the recall standing still; an enemy showing up cancels it
-    if (!inB && nextIt != null && h.items.length < 6 && h.gold >= ITEMS[nextIt][2] + 50 && !foeNear && t - (h.lastRc || 0) > 45 && h.hp > h.maxhp * .35) { h.lastRc = t; h.rc = 10; h.path = []; h.chase = 0; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); return; }   // enough gold for the next item: recall and shop
+    if (!inB && nextIt != null && h.items.length < 6 && h.gold >= ITEMS[nextIt][2] + 50 && !foeNear && t - (h.lastRc || 0) > 45 && !(this.obPlan && this.obPlan[h.team] && !h.obOut) && h.hp > h.maxhp * .35) { h.lastRc = t; h.rc = 10; h.path = []; h.chase = 0; this.emit({ k: 'rcs', id: h.id, x: r1(h.x), z: r1(h.z) }, h.x, h.z, h.team); return; }   // enough gold for the next item: recall and shop
     if (inB) { const BB = BB0; let guard = 0; while (guard++ < 3 && h.items.length < 6 && h.items.filter(i => i != null).length < BB.length) { const id = BB[h.items.length]; if (id == null || h.gold < ITEMS[id][2]) break; h.gold -= ITEMS[id][2]; h.items.push(id); h.dirty = true; } }
     const low = h.hp < h.maxhp * .32, path = LANES[h.lane].slice(); if (h.team) path.reverse();
     if (low || (h.mp < 30 && h.hp < h.maxhp * .6)) { h.chase = 0; if (!inB && (!h.path.length || t - (h.pathT || 0) > 2)) { h.path = findPath(h.x, h.z, f[0], f[1]); h.pathT = t; } if (inB && h.hp >= h.maxhp * .9) { h.botBack = 0; } if (!inB) return; if (h.hp < h.maxhp * .9) return; }
+    if (this.botObjective(h, t, f)) return;
     if (role === 'support' && this.botSupport(h, t, f)) return;
     if (role === 'jungle' && this.botJungle(h, t, f)) return;
     // pick a fight
