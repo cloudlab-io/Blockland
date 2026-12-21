@@ -870,7 +870,7 @@ function boltFx(x1,y1,z1,x2,y2,z2,col,life=.3){const mk=()=>{const pts=[],n=9,dx
 function chainFx(x1,z1,x2,z2,col){const dx=x2-x1,dz=z2-z1,L=hyp(dx,dz)||1,n=Math.min(36,Math.ceil(L/.8)),g=new THREE.Group(),geo=new THREE.TorusGeometry(.26,.07,5,8),mat=new THREE.MeshBasicMaterial({color:0xb8bcc8,transparent:true}),yaw=-Math.atan2(dz,dx);
   for(let i=0;i<n;i++){const m=new THREE.Mesh(geo,mat),t=(i+.5)/n;m.position.set(x1+dx*t,1.6,z1+dz*t);m.rotation.y=yaw+(i%2?Math.PI/2:0);g.add(m)}fxG.add(g);
   fx.push({m:g,t:0,life:.5,upd:p=>{mat.opacity=1-Math.max(0,(p-.4)/.6)},done:()=>{geo.dispose();mat.dispose()}});puff(x2,1.4,z2,col,10,3,.4,.2);tone(300,.18,'square',.05,120)}
-function updFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const p=Math.min(1,f.t/f.life);f.upd(p);if(p>=1){if(f.done)f.done();fxG.remove(f.m);if(f.m.material&&f.m.material.dispose&&!f.m.material.userData.shared)f.m.material.dispose();fx.splice(i,1)}}if(fx.length>Math.round((MOB?220:400)*(window.AQ||1))){for(let i=0,n=Math.max(1,Math.min(80,fx.length>>2));i<n;i++){const f=fx.shift();fxG.remove(f.m);if(f.done)f.done()}}}
+function updFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;const p=Math.min(1,f.t/f.life);f.upd(p);if(p>=1){if(f.done)f.done();fxG.remove(f.m);if(f.m.material&&f.m.material.dispose&&!f.m.material.userData.shared)f.m.material.dispose();fx.splice(i,1)}}if(fx.length>Math.round((MOB?220:400)*(window.AQ||1))){for(let i=0,n=Math.max(1,Math.min(80,fx.length>>2));i<n;i++){let j=fx.findIndex(q=>q.life<1.3);if(j<0)j=0;const f=fx.splice(j,1)[0];fxG.remove(f.m);if(f.done)f.done()}}}
 // ---------- screen helpers ----------
 function toScr(x,y,z){tmpV.set(x,y,z).project(cam);return[(tmpV.x*.5+.5)*innerWidth,(-tmpV.y*.5+.5)*innerHeight,tmpV.z<1]}
 let __fln=0;
@@ -1322,11 +1322,11 @@ function renderShopDetail(el){
   const btn=(cls,label,ok,fn)=>({cls,label,ok,fn});const acts=[];let note='',warn='';
   if(isP){
     if(me.l<potLv)warn='🔒 Unlocks at level '+potLv;
-    else if(P&&!potOwned)warn='Sell your current potion first: only one potion at a time.';
+    else if(P&&!potOwned&&P[2]!==0)warn='Sell your current potion first: only one potion at a time.';
     else if(potOwned&&P[2]===1)note='✔ Active: the timer is on your HUD.';
     else if(potOwned&&P[2]===2)note='Bought: it starts when you respawn.';
     else if(potOwned)note='↻ Spent: buy it again to refresh.';
-    const canBuy=me.l>=potLv&&(!P||(potOwned&&P[2]===0));
+    const canBuy=me.l>=potLv&&(!P||P[2]===0);
     if(canBuy)acts.push(btn('buy',(potOwned?'↻ Buy again':'Buy')+' · '+it[2]+' g',me.g>=it[2],()=>send({t:'buy',it:i})));
   }else if(!owned){
     const full=!fromOwned&&filled>=7,boots=it[4]==='boots'&&me.it.some(x=>x!=null&&DEF.items[x][4]==='boots');
