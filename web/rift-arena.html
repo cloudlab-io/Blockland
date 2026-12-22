@@ -581,7 +581,7 @@ function symScatter(o){
 const PLAT_P=5,PLAT_R=14.2;
 function basePlat(t){const n=MAP.nex[t],f=MAP.fount[t],ux=f[0]-n[0],uz=f[1]-n[1],ul=Math.hypot(ux,uz),ax=Math.atan2(-uz,-ux);return{x:f[0]+ux/ul*5,z:f[1]+uz/ul*5,ramps:[ax-.61,ax+.61]}}
 function platH(x,z,ss){let m=0;for(const t of[0,1]){const b=basePlat(t),dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz);if(d>60)continue;let v=PLAT_P*(1-ss(PLAT_R,PLAT_R+3.4,d));
-  for(const a of b.ramps){const ux=Math.cos(a),uz=Math.sin(a),al=dx*ux+dz*uz,la=Math.abs(-dx*uz+dz*ux);if(al>PLAT_R-6)v=Math.max(v,PLAT_P*(1-ss(PLAT_R-2,PLAT_R+20,al))*(1-ss(3.4,6.4,la)))}m=Math.max(m,v)}return m}
+  for(const a of b.ramps){const ux=Math.cos(a),uz=Math.sin(a),al=dx*ux+dz*uz,la=Math.abs(-dx*uz+dz*ux);if(al>PLAT_R-6)v=Math.max(v,PLAT_P*(1-Math.max(0,Math.min(1,(al-PLAT_R)/7)))*(1-ss(4.3,6.6,la)))}m=Math.max(m,v)}return m}
 function buildTrees(items,K=3.1){
   const buckets=TREE_KEYS.map(()=>[]);items.forEach((t,i)=>buckets[t.k!=null?t.k:treeTypeFor(t.x,t.z,i)].push([t,i]));
   const out=[];
@@ -693,7 +693,7 @@ function buildWorld(blds){
     for(let i=0;i<30;i++){const a=i/30*6.283;let gap=false;for(const ra of bp.ramps){let dd=Math.abs(a-((ra%6.283)+6.283)%6.283);dd=Math.min(dd,6.283-dd);if(dd<.3)gap=true}if(gap)continue;
       const bx=px0+Math.cos(a)*13.6,bz=pz0+Math.sin(a)*13.6,blk=mesh(G.box,i%2?stone:stoneD,2.4,1.5,1.2,bx,.75,bz);blk.rotation.y=-(a+1.5708);world.add(blk);
       if(i%5===0)world.add(mesh(G.cyl,stone,.8,5,.8,bx,2.8,bz),mesh(G.cyl,stoneD,1.1,.5,1.1,bx,.5,bz),mesh(G.oct,MBB(tc),.55,.9,.55,bx,6.1,bz))}
-    for(const ra of bp.ramps)for(let sI=0;sI<6;sI++)for(const sd of[-1,1]){const al=15+sI*3.4,lx=px0+Math.cos(ra)*al-Math.sin(ra)*4.6*sd,lz=pz0+Math.sin(ra)*al+Math.cos(ra)*4.6*sd;world.add(mesh(G.cyl,stoneD,.45,1.5,.45,lx,.75,lz),mesh(G.oct,MBB(tc),.3,.35,.3,lx,1.7,lz))}
+    for(const ra of bp.ramps)for(let sI=0;sI<6;sI++)for(const sd of[-1,1]){const al=14.6+sI*1.3,lx=px0+Math.cos(ra)*al-Math.sin(ra)*4.6*sd,lz=pz0+Math.sin(ra)*al+Math.cos(ra)*4.6*sd;world.add(mesh(G.cyl,stoneD,.45,1.5,.45,lx,.75,lz),mesh(G.oct,MBB(tc),.3,.35,.3,lx,1.7,lz))}
     for(let i=0;i<4;i++){const a=i/4*6.283+.78,px=px0+Math.cos(a)*9.5,pz=pz0+Math.sin(a)*9.5;world.add(mesh(G.cyl,stoneD,1.1,1.2,1.1,px,1.2,pz),mesh(G.cyl,MB(0x2a2a30),1.3,.5,1.3,px,1.9,pz));const fl=mesh(G.cone,MBB(0xff9a30,{transparent:true,opacity:.9}),.7,1.5,.7,px,2.9,pz);world.add(fl);flames.push(fl)}
     for(let i=0;i<3;i++){const a=i*2.1+1.3,px=px0+Math.cos(a)*12,pz=pz0+Math.sin(a)*12;world.add(mesh(G.cyl,MB(0x5a3a1a),.1,7,.1,px,3.5,pz));const fg=mesh(G.plane,new THREE.MeshBasicMaterial({color:tc,side:THREE.DoubleSide}),2.2,1.4,1,px+1.1,6.2,pz);world.add(fg);banners.push(fg)}
     const fo=mesh(G.cyl,MB(t?0x7a3030:0x2a6aaa,{emissive:t?0x300808:0x082a50}),MAP.fr*.72,.4,MAP.fr*.72,f[0],.4,f[1]);world.add(fo);
@@ -2369,7 +2369,8 @@ const RCP=[[-222,0],[-190,-6],[-158.4,0],[-128,-9],[-96,-4],[-63.6,15],[-32,8],[
 function dRiv(t){const P=RCP,n=P.length;if(t<=P[0][0])return 0;if(t>=P[n-1][0])return 0;let i=0;while(t>P[i+1][0])i++;
   const t0=P[i][0],d0=P[i][1],t1=P[i+1][0],d1=P[i+1][1],m0=i>0?(d1-P[i-1][1])/(t1-P[i-1][0]):(d1-d0)/(t1-t0),m1=i+2<n?(P[i+2][1]-d0)/(P[i+2][0]-t0):(d1-d0)/(t1-t0);
   const h=t1-t0,s=(t-t0)/h,s2=s*s,s3=s2*s;return(2*s3-3*s2+1)*d0+(s3-2*s2+s)*h*m0+(-2*s3+3*s2)*d1+(s3-s2)*h*m1}
-function hwRiv(t){const a=Math.abs(t)-63.6;return(10.2+2.4*Math.sin(t*.03+.5)+1.3*Math.sin(t*.073+1.3))*(1-.38*Math.exp(-a*a/420))*(1.55-.55*Math.exp(-a*a/600))}
+const RIVER_WIDEN=3.5;   // extra half-width of the river; MUST match the server
+function hwRiv(t){const a=Math.abs(t)-63.6;return RIVER_WIDEN+(10.2+2.4*Math.sin(t*.03+.5)+1.3*Math.sin(t*.073+1.3))*(1-.38*Math.exp(-a*a/420))*(1.55-.55*Math.exp(-a*a/600))}
 const sstep=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 function vnoise(x,z,k){const xi=Math.floor(x),zi=Math.floor(z),fx=x-xi,fz=z-zi,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz),h=(a,b)=>hsh(a*12.9898+b*78.233+k*37.7);
   return h(xi,zi)*(1-u)*(1-v)+h(xi+1,zi)*u*(1-v)+h(xi,zi+1)*(1-u)*v+h(xi+1,zi+1)*u*v}
@@ -2377,7 +2378,7 @@ const fbm=(x,z,k)=>vnoise(x,z,k)*.6+vnoise(x*2.1,z*2.1,k+3)*.28+vnoise(x*4.3,z*4
 function riverQ(x,z){const t0=(x+z)/SQ2,CL=T2.CL,i0=Math.max(0,Math.floor((t0+222)/2)-24),i1=Math.min(CL.length-2,i0+50);let best=1e9,bt=0,bw=10;
   for(let i=i0;i<=i1;i++){const a=CL[i],b=CL[i+1],vx=b[0]-a[0],vz=b[1]-a[1],l2=vx*vx+vz*vz;let u=((x-a[0])*vx+(z-a[1])*vz)/l2;u=u<0?0:u>1?1:u;const dx=x-a[0]-vx*u,dz=z-a[1]-vz*u,d=dx*dx+dz*dz;if(d<best){best=d;bt=a[2]+u*2;bw=a[3]+(b[3]-a[3])*u}}
   return{rd:Math.sqrt(best),hw:bw,t:bt,p:(x-z)/SQ2-dRiv(t0)}}
-function HF(x,z){if(!T2.ok)return 0;const N=T2.N,S=T2.S,fx=(x-T2.x0)/S*(N-1),fz=(z-T2.x0)/S*(N-1);if(fx<0||fz<0||fx>=N-1||fz>=N-1)return 0;const i=fx|0,j=fz|0,u=fx-i,v=fz-j,H=T2.H,k=j*N+i;
+function HF(x,z){if(!T2.ok)return 0;if(T2.step){const y=T2.step.get(Math.round(x*3)*4096+Math.round(z*3));if(y!==undefined)return y}const N=T2.N,S=T2.S,fx=(x-T2.x0)/S*(N-1),fz=(z-T2.x0)/S*(N-1);if(fx<0||fz<0||fx>=N-1||fz>=N-1)return 0;const i=fx|0,j=fz|0,u=fx-i,v=fz-j,H=T2.H,k=j*N+i;
   return H[k]*(1-u)*(1-v)+H[k+1]*u*(1-v)+H[k+N]*(1-u)*v+H[k+N+1]*u*v}
 window.HF=HF;
 const WADE=-3.9;   // ford level = the stair / ramp floor; the deep bed (-5.6) lies under the water, units and effects ride at the ford level
@@ -2387,9 +2388,9 @@ function liftInst(im,dy){const m=new THREE.Matrix4(),e=m.elements;for(let i=0;i<
 // [t along the river, half-width, side]: side -1 = blue bank, +1 = red bank, 0 = both banks (lane crossings). MUST match RAMP_T in the server.
 const RAMPT=[[0,11,0],[-35,7.5,-1],[35,7.5,1],[-100,7.5,1],[100,7.5,-1],[-158,13,0],[158,13,0]];
 // 1 where (x,z) lies in the band of a one-sided ramp but on the bank WITHOUT the ramp (the cliff stays a cliff there and the bed stays flat at ford level)
-function rampOpp(x,z){const t=(x+z)/SQ2;let o=0;for(const[c,h,sd]of RAMPT){if(!sd)continue;const k=1-sstep(h-1.0,h-.6,Math.abs(t-c));if(k>0&&((x-z)/SQ2-dRiv(t))*sd<=0)o=Math.max(o,k)}return o}
+function rampOpp(x,z){const t=(x+z)/SQ2;let o=0;for(const[c,h,sd]of RAMPT){if(!sd)continue;const k=1-sstep(h+1.0,h+1.4,Math.abs(t-c));if(k>0&&((x-z)/SQ2-dRiv(t))*sd<=0)o=Math.max(o,k)}return o}
 let NESTC=null;
-function rampW(x,z,dl,rdn){const t=(x+z)/SQ2;let w=1-sstep(9.3,9.7,dl);for(const[c,h,sd]of RAMPT){let k=1-sstep(h-1.0,h-.6,Math.abs(t-c));if(sd&&k>0&&((x-z)/SQ2-dRiv(t))*sd<=0)k*=(rdn===undefined?0:1-sstep(.78,.95,rdn));w=Math.max(w,k)}
+function rampW(x,z,dl,rdn){const t=(x+z)/SQ2;let w=1-sstep(9.3,9.7,dl);for(const[c,h,sd]of RAMPT){let k=1-sstep(h+1.0,h+1.4,Math.abs(t-c));if(sd&&k>0&&((x-z)/SQ2-dRiv(t))*sd<=0)k*=(rdn===undefined?0:1-sstep(.78,.95,rdn));w=Math.max(w,k)}
   return w}
 // Dragon / Drovalt nests: the floor is flat at RIVER level (WADE) and opens into the river through a wide mouth; only the stone arc behind it is raised.
 // MUST match NEST_R / NEST_A / NEST_L in the server (floor radius, half-angle of the mouth from the river direction, how far the mouth reaches).
@@ -2436,7 +2437,7 @@ function terrain2(){const _t0=performance.now();
     let hb=0;for(const c of NEXC){const d=Math.hypot(x-c[0],z-c[1]),lw=1-sstep(8,15,dl),wd=5+9*lw;hb=Math.max(hb,B*(1-sstep(42,42+wd,d)))}
     let h=Math.max(hj,hb)+platH(x,z,sstep);
     // river trench with sloped banks (lerps plateau down to the bed)
-    const rw=rampW(x,z,dl,rdn),sS=1-sstep(.15,1.2,rampOpp(x,z)>.5?Math.min(rdn,.15):rdn),uS=sS*4,fS=Math.floor(uS),stp=Math.min(1,(fS+sstep(.45,1,uS-fS))/4),bedS=-3.9*stp,bedC=-5.6*(1-sstep(.8,.97,rdn)),bed=bedC*(1-rw)+bedS*rw,mS=1-sstep(.95,1.7,rdn),mC=1-sstep(.97,1.06,rdn),m=mC*(1-rw)+mS*rw;h=h*(1-m)+bed*m+(m>0?0:0);h+=.55*(1-rw)*sstep(1.0,1.12,rdn)*(1-sstep(1.5,2.6,rdn));
+    const rw=rampW(x,z,dl,rdn),sS=1-sstep(.15,1.2,rampOpp(x,z)>.5?Math.min(rdn,.15):rdn),bedS=-3.9*sS,bedC=-5.6*(1-sstep(.8,.97,rdn)),bed=bedC*(1-rw)+bedS*rw,mS=1-sstep(.95,1.7,rdn),mC=1-sstep(.97,1.06,rdn),m=mC*(1-rw)+mS*rw;const qs=Math.max(0,Math.min(1,((rampOpp(x,z)>.5&&rq.rd<rq.hw&&dl>9.7?0:rq.rd)-(rq.hw+1-STAIR_L))/STAIR_L));h=(h*(1-mC)+bedC*mC)*(1-rw)+(-3.9*(1-qs)+h*qs)*rw;h+=.55*(1-rw)*sstep(1.0,1.12,rdn)*(1-sstep(1.5,2.6,rdn));
     if(rdn>1.0&&rdn<1.6)h+=.18*Math.sin(rdn*7+x*.2)*(1-sstep(1.0,1.6,rdn));
     // objective nests: the floor is level with the river (WADE) and runs straight into it through a wide mouth; the stone arc behind it is the only raised part
     for(const c of bigC){const dx=x-c[1],dz=z-c[2],d=Math.hypot(dx,dz);if(d>NEST_L+2)continue;let an=Math.atan2(dz,dx)-nestOpen(c[1],c[2]);an=Math.abs(Math.atan2(Math.sin(an),Math.cos(an)));
@@ -2478,11 +2479,13 @@ function terrain2(){const _t0=performance.now();
     else if(rdn>.9&&rdn<1.25&&rampW(x,z,DL[k],rdn)<.2){const f=.55*(1-Math.abs(rdn-1.05)/.2);if(f>0){tr=tr*(1-f)+.8*f;tg=tg*(1-f)+.78*f;tb=tb*(1-f)+.72*f}}
     colA[k*3]=tr;colA[k*3+1]=tg;colA[k*3+2]=tb}
   T2.H=H;T2.ok=true;T2.PM=PM;T2.DL=DL;T2.RDN=RDN;
+  T2.step=null;planStairs();const HD=stairCarve(H,N,x0,cell),SM=stairHeights();T2.step=SM;
   // --- terrain mesh ---
-  const pos=new Float32Array(N*N*3),ind=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;pos[k*3]=x0+i*cell;pos[k*3+1]=H[k];pos[k*3+2]=x0+j*cell}
+  const pos=new Float32Array(N*N*3),ind=[];for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i;pos[k*3]=x0+i*cell;pos[k*3+1]=HD[k];pos[k*3+2]=x0+j*cell}
   for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const a=j*N+i,b=a+1,c=a+N,d=c+1;ind.push(a,c,b,b,c,d)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(colA,3));geo.setAttribute('splat',new THREE.BufferAttribute(SP,4));geo.setIndex(ind);geo.computeVertexNormals();
   const tM=MOSS_T||(MOSS_T=imgTex(MOSS_B64)),tR=imgTex(ROCK_B64),tP=imgTex(DIRT_B64);T2.tex=[tM,tR,tP];
+  T2.step=null;buildStairs(colA,N,x0,cell,tP,tR);T2.step=SM;
   const mat=new THREE.MeshLambertMaterial({vertexColors:true});
   mat.onBeforeCompile=sh=>{sh.uniforms.tM={value:tM};sh.uniforms.tR={value:tR};sh.uniforms.tP={value:tP};
     sh.vertexShader='attribute vec4 splat;varying vec4 vSp;varying vec3 vWP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvSp=splat;vWP=position;');
@@ -2542,16 +2545,16 @@ function terrain2(){const _t0=performance.now();
   const fits=(x,z)=>{const k=Math.floor(x/minD)+','+Math.floor(z/minD);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=cellG.get((Math.floor(x/minD)+a)+','+(Math.floor(z/minD)+b));if(L)for(const q of L)if(Math.hypot(q[0]-x,q[1]-z)<minD)return false}return true};
   const cellAdd=(x,z)=>{const k=Math.floor(x/minD)+','+Math.floor(z/minD);(cellG.get(k)||cellG.set(k,[]).get(k)).push([x,z])};
   const inPM=(x,z)=>{const k=Math.min(N-1,Math.max(0,Math.round((z-x0)/cell)))*N+Math.min(N-1,Math.max(0,Math.round((x-x0)/cell)));return PM[k]>.25};
-  const okF=(x,z)=>{if(ldist(x,z)<22)return false;const rq=riverQ(x,z);if(rq.rd<rq.hw+3.5)return false;if(NEXC.some(c=>Math.hypot(x-c[0],z-c[1])<34))return false;
+  const okF=(x,z)=>{if(ldist(x,z)<22)return false;const rq=riverQ(x,z);if(rq.rd<rq.hw-RIVER_WIDEN+3.5)return false;if(NEXC.some(c=>Math.hypot(x-c[0],z-c[1])<34))return false;
     if(camps.some(c=>Math.hypot(x-c[1],z-c[2])<((c[0]==='dragon'||c[0]==='drovalt')?26:9.5)))return false;if(MAP.bushes.some(b=>Math.hypot(x-b[0],z-b[1])<b[2]+5))return false;return !inPM(x,z)};
   // sparse single trees, well spaced and mirrored: both halves of the jungle get exactly the same number (the only real cover is the hiding groves)
   symScatter({n:0,minD:MOBL?19:17,seed:4242,lim:128,ok:okF,size:q=>1.6+q()*.8}).forEach((p,i)=>{const b=biomeAt(p[0],p[1]);items.push({x:p[0],z:p[1],s:p[2]+(b>.3?-.1:.08),c:tcol(p[0],p[1],b,i)})});
   // forest wall along the map border (mirrored)
   symScatter({n:MOBL?44:72,minD:9,seed:9191,gen:q=>{const u=q()*296-148,v=(q()<.5?-1:1)*(141+q()*8);return q()<.5?[v,u]:[u,v]},ok:(x,z)=>ldist(x,z)>=10&&NEXC.every(c=>Math.hypot(x-c[0],z-c[1])>=30),size:q=>2.1+q()*.9}).forEach((p,i)=>{const b=biomeAt(p[0],p[1]);items.push({x:p[0],z:p[1],s:p[2],c:tcol(p[0],p[1],b,i)})});
-  buildTrees(items,3.1).forEach(m=>{m.userData.t2=1;liftInst(m);world.add(m)});
+  buildTrees(items.filter(q=>!onStair(q.x,q.z,3)&&!(Math.abs(q.x+q.z)/SQ2>176&&Math.abs(q.x-q.z)/SQ2<32)),3.1).forEach(m=>{m.userData.t2=1;liftInst(m);world.add(m)});
   // --- boulders: river banks, camp rings, dire outcrops ---
   const br=[];const nb=MOBL?70:150;for(let n=0;n<4000&&br.length<nb;n++){const x=R()*290-145,z=R()*290-145,rq=riverQ(x,z),dl=ldist(x,z);if(dl<16)continue;if(NEXC.some(c=>Math.hypot(x-c[0],z-c[1])<30))continue;
-    const bank=rq.rd>rq.hw*.9&&rq.rd<rq.hw+7,b=biomeAt(x,z);if(!(bank&&R()<.55||b>.3&&R()<.12||R()<.04))continue;if(camps.some(c=>Math.hypot(x-c[1],z-c[2])<8.5))continue;br.push([x,z,.55+R()*1.1])}
+    const bank=rq.rd>rq.hw*.9&&rq.rd<rq.hw+7,b=biomeAt(x,z);if(!(bank&&R()<.55||b>.3&&R()<.12||R()<.04))continue;if(camps.some(c=>Math.hypot(x-c[1],z-c[2])<8.5))continue;const bs=.55+R()*1.1;if(!onStair(x,z,bs+.8))br.push([x,z,bs])}
   for(const c of smallC){for(let k=0;k<5;k++){const a=R()*6.283,d=6.8+R()*1.2;br.push([c[1]+Math.cos(a)*d,c[2]+Math.sin(a)*d,.55+R()*.55])}}
   buildRocks(br).forEach(m=>{m.userData.rock=1;m.userData.t2=1;liftInst(m);world.add(m)});
   // --- lava seams along the dire edge (decor) ---
@@ -2991,7 +2994,7 @@ function laneBanners(blds){
     // dense samples along the lane with tangents
     const S=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/L,dz=(b[1]-a[1])/L;for(let s=0;s<L;s+=.5)S.push([a[0]+dx*s,a[1]+dz*s,dx,dz])}
     let i0=0,bd=1e9;S.forEach((s,i)=>{const d=Math.hypot(s[0]-X[0],s[1]-X[1]);if(d<bd){bd=d;i0=i}});
-    for(const dir of[-1,1]){let p=null;for(let i=i0;i>=0&&i<S.length;i+=dir){const rq=riverQ(S[i][0],S[i][1]);if(rq.rd>=rq.hw*1.42){p=S[i];break}}if(!p)continue;
+    for(const dir of[-1,1]){let p=null;for(let i=i0;i>=0&&i<S.length;i+=dir){const rq=riverQ(S[i][0],S[i][1]);if(rq.rd>=rq.hw*1.42&&!onStair(S[i][0],S[i][1],3.2)){p=S[i];break}}if(!p)continue;
       const tx=p[2]*dir,tz=p[3]*dir,nx=-tz,nz=tx;                                          // tx,tz = direction of travel away from the river; (nx,nz) = sideways
       st.push({lane:nm,x:p[0],z:p[1],tx,tz,nx,nz,dir});
       for(const sl of[-1,1]){const px=p[0]+nx*sl*(LWh+2.5),pz=p[1]+nz*sl*(LWh+2.5),gy=Math.max(GY(px,pz),HF(px,pz));
@@ -3041,7 +3044,7 @@ function laneSides(blds){
   const trailSeg=[];(T2.trails||[]).forEach(p=>{for(let i=0;i<p.length-1;i++)trailSeg.push([p[i][0],p[i][1],p[i+1][0],p[i+1][1]])});
   const tdist=(x,z)=>{let d=1e9;for(const s of trailSeg){const vx=s[2]-s[0],vz=s[3]-s[1];let u=((x-s[0])*vx+(z-s[1])*vz)/(vx*vx+vz*vz+1e-9);u=u<0?0:u>1?1:u;const dx=x-s[0]-vx*u,dz=z-s[1]-vz*u,q=dx*dx+dz*dz;if(q<d)d=q}return Math.sqrt(d)};
   const bl=(blds||[]).map(b=>[b[5],b[6]]),stl=(window.__LBST||[]).map(s=>[s.x,s.z]),groves=(MAP.bushes||[]).filter(b=>b[3]===1||b[3]===3||b[3]===2);
-  const okAt=(x,z,pad)=>{if(Math.abs(x)>139||Math.abs(z)>139)return false;if(NEXC.some(c=>Math.hypot(x-c[0],z-c[1])<46))return false;const rq=riverQ(x,z);if(rq.rd<rq.hw+9)return false;
+  const okAt=(x,z,pad)=>{if(Math.abs(x)>139||Math.abs(z)>139)return false;if(NEXC.some(c=>Math.hypot(x-c[0],z-c[1])<46))return false;const rq=riverQ(x,z);if(rq.rd<rq.hw-RIVER_WIDEN+9)return false;
     if(MAP.camps.some(c=>Math.hypot(x-c[1],z-c[2])<((c[0]==='dragon'||c[0]==='drovalt')?30:13)))return false;if(groves.some(b=>Math.hypot(x-b[0],z-b[1])<b[2]+pad+2.5))return false;
     if(bl.some(b=>Math.hypot(x-b[0],z-b[1])<7+pad))return false;if(stl.some(s=>Math.hypot(x-s[0],z-s[1])<10+pad))return false;if(tdist(x,z)<3.4+pad*.3)return false;if(laneDist(x,z)<LWh+3.2)return false;return true};
   const trees=[],rocks=[],flw=[];
@@ -3065,7 +3068,143 @@ function laneSides(blds){
   if(fl.length){const fm=inst(G.sph,MB(0xffffff),fl,(f,dd)=>{dd.position.set(f.x,GY(f.x,f.z)+f.s*1.3,f.z);dd.scale.set(f.s,f.s,f.s);dd.rotation.set(0,0,0);return f.c});fm.userData.t2=1;fm.frustumCulled=false;world.add(fm);
     const sm=inst(G.cone,MB(0xffffff),fl,(f,dd)=>{dd.position.set(f.x,GY(f.x,f.z)+.28,f.z);dd.scale.set(.1,.6,.1);dd.rotation.set(0,0,0);return 0x3a9a3a});sm.userData.t2=1;sm.frustumCulled=false;world.add(sm)}
   window.__LANESIDE={trees:items.length,rocks:rocks.length,flowers:flw.length}}
-const __bwL21=buildWorld;buildWorld=function(b){__bwL21(b);try{laneBanners(b)}catch(e){console.error('laneBanners',e)}try{riverWaves()}catch(e){console.error('riverWaves',e)}try{laneSides(b)}catch(e){console.error('laneSides',e)}};
+// ===================== v22: narrow stone stairs on every ramp + river source landmarks =====================
+// Heroes keep walking on the smooth height field (HF); each tread is set to the HF height at its middle, so feet never catch or bounce.
+const STAIR_N=5,STAIR_L=7.5;   // five steps, short flight
+let STAIRS=[];
+// point on the bank at constant t (the ramp bands are straight lines of constant t) whose distance from the river centre is r half-widths
+function bankPt(t,side,off){const d=dRiv(t),at=o=>[(t+d+side*o)/SQ2,(t-d-side*o)/SQ2];let lo=0,hi=110;
+  for(let i=0;i<22;i++){const m=(lo+hi)/2,p=at(m),q=riverQ(p[0],p[1]);if(q.rd<q.hw+off)lo=m;else hi=m}return at(lo)}
+function riverPt(t){const d=dRiv(t);return[(t+d)/SQ2,(t-d)/SQ2]}   // point on the river centreline
+function planStairs(){STAIRS=[];
+  // jungle ramps: straight across the river inside their band (off = distance beyond the water's edge)
+  for(const[c,h,sd]of RAMPT){if(!sd)continue;
+    STAIRS.push({W:h-.45,P:(u,v)=>bankPt(c+v,sd,1-STAIR_L*u)})}
+  // lane crossings: the stairs follow the road itself (steps stay parallel to the water, sides parallel to the lane)
+  for(const P of Object.values(MAP.lanes)){let X=null,i0=0;
+    for(let i=0;i<P.length-1;i++){const da=P[i][0]-P[i][1],db=P[i+1][0]-P[i+1][1];if(da*db<=0&&!(da===0&&db===0)){const t=da===db?0:da/(da-db);X=[P[i][0]+(P[i+1][0]-P[i][0])*t,P[i][1]+(P[i+1][1]-P[i][1])*t];i0=i;break}}
+    if(!X)continue;
+    for(const dir of[-1,1]){let j=dir>0?i0+1:i0;while(j>0&&j<P.length-1&&Math.hypot(P[j][0]-X[0],P[j][1]-X[1])<4)j+=dir;
+      let dx=P[j][0]-X[0],dz=P[j][1]-X[1];const L=Math.hypot(dx,dz);dx/=L;dz/=L;
+      const on=(v,off)=>{let lo=0,hi=90;for(let i=0;i<22;i++){const m=(lo+hi)/2,q=riverQ(X[0]+dx*m-dz*v,X[1]+dz*m+dx*v);if(q.rd<q.hw+off)lo=m;else hi=m}return[X[0]+dx*lo-dz*v,X[1]+dz*lo+dx*v]};
+      STAIRS.push({W:8.3,low:1,P:(u,v)=>on(v,1-STAIR_L*u)})}}
+  for(const t of[0,1]){const b=basePlat(t);for(const a of b.ramps){const ux=Math.cos(a),uz=Math.sin(a);
+    STAIRS.push({W:4.05,base:1,P:(u,v)=>{const al=PLAT_R+u*7;return[b.x+ux*al-uz*v,b.z+uz*al+ux*v]}})}}
+  for(const s of STAIRS){const f=s.P,m=new Map();s.P=(u,v)=>{const k=u+'_'+v;let p=m.get(k);if(!p)m.set(k,p=f(u,v));return p};const a=s.P(0,0),b=s.P(1,0);s.n=STAIR_N}
+}
+// true if (x,z) is on (or within pad of) any stairway: used to keep boulders and trees off the steps
+function onStair(x,z,pad){for(const s of STAIRS){if(!s.pts){s.pts=[];for(let i=0;i<=40;i++)for(let j=-10;j<=10;j++)s.pts.push(s.P(i/40,s.W*j/10))}
+    for(const p of s.pts)if(Math.abs(p[0]-x)<pad+1&&Math.abs(p[1]-z)<pad+1&&Math.hypot(p[0]-x,p[1]-z)<pad+.6)return true}return false}
+function stairEnds(s,v){return s.e||(s.e=stairEndsRaw(s,0))}
+function stairEndsRaw(s,v){const a=s.P(-.12,v),T=HF(a[0],a[1]);let B=-3.9;if(s.base){const b=s.P(1.08,v);B=HF(b[0],b[1])}return[T,B]}
+// height of the steps at u (0 = top, 1 = foot); the risers are eased so heroes glide up and down
+function stairY(T,B,u){if(u<=0)return T;const k=Math.min(STAIR_N-1,Math.floor(u*STAIR_N)),R=(T-B)/STAIR_N,y=T-(k+.5)*R,f=u*STAIR_N-k;
+  const nx=k<STAIR_N-1?y-R:B;return f>.8?y+(nx-y)*sstep(.8,1,f)*.5:f<.2&&k>=0?y+((k?y+R:T)-y)*(1-sstep(0,.2,f))*.5:y}
+// copy of the height field with the ground pushed just under the steps, so grass and dirt never poke through a tread
+function stairCarve(H,N,x0,cell){const D=H.slice(),done=new Uint8Array(N*N);
+  for(const s of STAIRS){const nu=14,nv=Math.ceil((s.W+.9)*3);
+    for(let i=0;i<=nu;i++)for(let j=-nv;j<=nv;j++){const v=(s.W+.9)*j/nv,p=s.P(.12+.88*i/nu,v),e=stairEnds(s,Math.max(-s.W,Math.min(s.W,v))),gi=Math.round((p[0]-x0)/cell),gj=Math.round((p[1]-x0)/cell);
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const I=gi+a,J=gj+b;if(I<0||J<0||I>=N||J>=N)continue;const k=J*N+I;
+        if(!done[k]&&Math.hypot(x0+I*cell-p[0],x0+J*cell-p[1])<cell*.8){done[k]=1;D[k]=Math.min(H[k],stairY(e[0],e[1],Math.max(0,Math.min(1,i/nu+.2))))-.62}}}}
+  return D}
+function stairHeights(){const M=new Map();
+  for(const s of STAIRS){const nv=Math.ceil(s.W*5);
+    for(let j=-nv;j<=nv;j++){const v=s.W*j/nv,[T,B]=stairEnds(s,v);
+      for(let i=0;i<=44;i++){const u=i/44,p=s.P(u,v),y=stairY(T,B,u)+.05,a=Math.round(p[0]*3),b=Math.round(p[1]*3);
+        for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++){const key=(a+x)*4096+b+z;if(!x&&!z||!M.has(key))M.set(key,y)}}}}
+  return M}
+function buildStairs(colA,N,x0,cell,tP,tR){
+  const mk=()=>({pos:[],nor:[],col:[],uv:[]});
+  const C=h=>new THREE.Color(h),wet=C(0x4f8294);
+  const A=new THREE.Vector3(),B=new THREE.Vector3(),E=new THREE.Vector3();
+  // one metal / bedrock grey (rock texture) for every stairway
+  const grey=k=>{const c=C(0);c.r=c.g=c.b=k;return c};
+  // the ground's own colour at (x,z), so lane stairs carry exactly the same tone as the road they grow out of
+  const gcol=(x,z)=>{const i=Math.max(0,Math.min(N-1,Math.round((x-x0)/cell))),j=Math.max(0,Math.min(N-1,Math.round((z-x0)/cell))),k=(j*N+i)*3,c=C(0);c.r=colA[k];c.g=colA[k+1];c.b=colA[k+2];return c};
+  // a,b,c,d = corners [x,y,z,alpha]; col(point) gives its colour; fade = store alpha
+  const quad=(M,a,b,c,d,col,fade)=>{A.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);B.set(d[0]-a[0],d[1]-a[1],d[2]-a[2]);E.crossVectors(A,B);
+    if(E.lengthSq()<1e-9){A.set(c[0]-b[0],c[1]-b[1],c[2]-b[2]);B.set(d[0]-b[0],d[1]-b[1],d[2]-b[2]);E.crossVectors(A,B)}
+    E.normalize();if(E.y<-.05)E.negate();const side=Math.abs(E.y)<.5;
+    for(const p of[a,b,c,a,c,d]){M.pos.push(p[0],p[1],p[2]);M.nor.push(E.x,E.y,E.z);
+      if(side)M.uv.push((p[0]+p[2])*.06,p[1]*.144);else M.uv.push(p[0]*(M===stone||M===soilS?.055:.07),p[2]*(M===stone||M===soilS?.055:.07));
+      const w=p[1]<-3.15?Math.min(.75,(-3.15-p[1])*1.1+.3):0,cc=col(p);M.col.push(cc.r,cc.g,cc.b);if(fade)M.col.push(p[3])}};
+  const road=mk(),stone=mk(),soilR=mk(),soilS=mk(),rocks=[],ry=new Map();
+  for(const s of STAIRS){const n=s.n,lane=!!s.low,S=stone,soil=soilS,m=Math.max(6,Math.ceil(s.W*2/.9)),lines=[],[T,Bt]=stairEnds(s,0),R=(T-Bt)/n;
+    const ref=(()=>{const p=s.P(-.6,0);return gcol(p[0],p[1])})();
+    const lineY=u=>T+(Bt-T)*Math.max(0,Math.min(1,u)),P=(u,v)=>{const p=s.P(u,v);return[p[0],p[1]]};
+    // hand-laid look: each step edge wanders a little instead of being ruler straight
+    const jit=(k,v)=>s.base||!k?0:.013*Math.sin(v*1.3+k*2.3+T)+.008*Math.sin(v*3.7+k*5.1);
+    for(let j=0;j<=m;j++){const v=-s.W+2*s.W*j/m,L=[],put=(u,y)=>{const p=P(u,v);L.push([p[0],y,p[1],1])};
+      const lv=[T+.06];for(let k=0;k<n;k++)lv.push(T-(k+.5)*R+.05);lv.push(Bt-.1);
+      for(let k=0;k<=n;k++){const u0=k?(k-1)/n+jit(k-1,v):0,u1=k/n+jit(k,v),y=lv[k],next=lv[k+1],r=Math.min(.24,Math.max(0,y-next)*.5);
+        if(!k){put(0,y);put(0,y);put(0,y);put(0,next);continue}put(u0,y);put(u1-.04,y);put(u1,y-r);put(u1,next)}
+      lines.push(L)}
+    const tone=s.base?[1.08,1.22,.72]:lane?[1,1.16,.66]:[1,1.18,.68];
+    for(let j=0;j<m;j++)for(let q=0;q<lines[0].length-1;q++){const part=q%4,k=q>>2,sh=tone[part===0?0:part===1?1:2]*(1+((k*7+(j>>2)*3)%5-2)*.022);
+      quad(S,lines[j][q],lines[j+1][q],lines[j+1][q+1],lines[j][q+1],()=>grey(part===0?.95:part===1?1.15:.62))}
+    // top of the stairs: the ground fades into the first step, no hard seam
+    for(let j=0;j<m;j++){const at=(j2,u,al)=>{const v=-s.W+2*s.W*j2/m,p=P(u,v),y=u<0?Math.max(T,HF(p[0],p[1]))+.07:T+.075;return[p[0],y,p[1],al]};
+      const e=j2=>(j2===0||j2===m)?0:1;
+      quad(soil,at(j,-.42,0),at(j+1,-.42,0),at(j+1,0,e(j+1)),at(j,0,e(j)),()=>grey(1),true)}
+    // sides: an earth shoulder that melts into the surrounding ground, edged with mossy rocks
+    for(const sg of[-1,1]){const K=10,row=[];
+      for(let i=0;i<=K;i++){const u=-.16+1.16*i/K,y=lineY(u),a=P(u,sg*(s.W-.05)),b=P(u,sg*(s.W+.6)),c=P(u,sg*(s.W+2)),gy=HF(c[0],c[1]);
+        row.push([[a[0],y-1.6,a[1],1],[a[0],y+.2,a[1],i?1:0],[b[0],y+.32,b[1],i?1:0],[c[0],Math.max(-4,Math.min(gy+.04,y+.5)),c[1],0]])}
+      for(let i=0;i<K;i++){const dirt=()=>grey(.9);
+        quad(S,row[i][0],row[i+1][0],row[i+1][1],row[i][1],()=>grey(.75));
+        quad(soil,row[i][1],row[i+1][1],row[i+1][2],row[i][2],dirt,true);quad(soil,row[i][2],row[i+1][2],row[i+1][3],row[i][3],dirt,true)}
+      const a0=P(0,sg*s.W),a1=P(1,sg*s.W),cnt=Math.max(4,Math.round(Math.hypot(a1[0]-a0[0],a1[1]-a0[1])/1.35));
+      for(let i=0;i<=cnt;i++){const u=-.08+1.04*i/cnt,h=Math.abs(Math.sin(i*12.9898+sg*4.1+a0[0])),p=P(u,sg*(s.W+(lane?1.15:.75)+h*.35)),r=.5+h*(lane?.3:.55);
+        ry.set(p[0].toFixed(2)+'_'+p[1].toFixed(2),[p[0],p[1],lineY(u)-.1])}}}
+  const add=(M,tex,fade)=>{if(!M.pos.length)return;const g=new THREE.BufferGeometry(),F=(a,n)=>new THREE.Float32BufferAttribute(a,n);
+    const both=(a,n)=>{const o=a.slice();for(let t=0;t<a.length;t+=3*n)for(const k of[0,2,1])for(let c=0;c<n;c++)o.push(a[t+k*n+c]);return o},up=M.nor.map((v,i)=>i%3===1?1:0);
+    g.setAttribute('position',F(both(M.pos,3),3));g.setAttribute('normal',F(both(up,3),3));g.setAttribute('uv',F(both(M.uv,2),2));g.setAttribute('color',F(both(M.col,fade?4:3),fade?4:3));
+    const o=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:tex,vertexColors:true,transparent:!!fade,depthWrite:!fade,polygonOffset:!!fade,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+    o.userData.t2=1;o.frustumCulled=false;if(fade)o.renderOrder=-4;world.add(o)};
+  add(road,tP);add(stone,tR);add(soilR,tP,true);add(soilS,tR,true);
+  const pts=[...ry.values()],yAt=(x,z)=>{let b=1e9,y=0;for(const p of pts){const d=(p[0]-x)**2+(p[1]-z)**2;if(d<b){b=d;y=p[2]}}return y};
+  (rocks.length?buildRocks(rocks):[]).forEach(o=>{const M4=new THREE.Matrix4(),e=M4.elements;for(let i=0;i<o.count;i++){o.getMatrixAt(i,M4);e[13]+=yAt(e[12],e[14]);o.setMatrixAt(i,M4)}o.instanceMatrix.needsUpdate=true;o.userData.rock=1;o.userData.t2=1;world.add(o)})}
+// ---- river source landmarks at BOTH ends of the river: top (fighter) lane end = Sun Serpent amber, bottom (marksman) lane end = Moon Tree green ----
+const SRC_T=188;   // MUST match the server (the river is closed from |t| > SRC_T-5)
+const SRCT={t:{value:0}};
+function riverSources(){
+  const stone=MB(0x8a8f96),stoneD=MB(0x555b64),rockC=[MB(0x6f7176),MB(0x5f6670),MB(0x7d7b76)],moss=MB(0x3f7a46);
+  const fall=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:SRCT.t},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform float t;varying vec2 vUv;
+      float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+      void main(){float s=n(vec2(vUv.x*38.,vUv.y*3.+t*3.4))*.6+n(vec2(vUv.x*90.,vUv.y*7.+t*5.))*.4;
+        float foam=smoothstep(.22,.0,vUv.y)+smoothstep(.93,1.,vUv.y);
+        vec3 c=mix(vec3(.09,.42,.62),vec3(.62,.9,.97),smoothstep(.35,.8,s));c=mix(c,vec3(1.),clamp(foam*(.6+s),0.,1.));
+        float side=smoothstep(.0,.06,vUv.x)*smoothstep(1.,.94,vUv.x);gl_FragColor=vec4(c,(.8+.2*s)*side);}`});
+  const orbs=[],mist=[],rnd=lbRnd(4242);
+  for(const[end,k]of[[-1,'top'],[1,'bot']]){const t=end*SRC_T,P=lbPal(k),g=new THREE.Group(),c=riverPt(t),a=riverPt(t-end*3),hw=hwRiv(t);
+    g.position.set(c[0],0,c[1]);g.rotation.y=Math.atan2(a[0]-c[0],a[1]-c[1]);   // local +z looks down the river, local x spans it
+    const add=(geo,mat,sx,sy,sz,x,y,z)=>{const m=mesh(geo,mat,sx,sy,sz,x,y,z);g.add(m);return m};
+    const W=Math.min(hw*.95,15);
+    // the ledge the water pours over, built from stacked boulders
+    for(let x=-W-1;x<=W+1;x+=3.1)for(let lv=0;lv<3;lv++){const m=add(G.oct,rockC[(rnd()*3)|0],2.4+rnd(),2.1+rnd()*.7,2.2+rnd(),x+(rnd()-.5),-3.8+lv*2.3,-2.4-lv*.25);m.rotation.set(rnd()*3,rnd()*3,rnd()*3)}
+    add(G.box,stoneD,W*2+2,.7,3.4,0,2.9,-2.6);add(G.box,stone,W*2+1,.35,2.6,0,3.4,-2.6);
+    // waterfall curtain
+    const sheet=new THREE.Mesh(new THREE.PlaneGeometry(W*1.45,7,1,1),fall);sheet.position.set(0,.25,-.15);sheet.rotation.x=-.12;sheet.renderOrder=2;g.add(sheet);
+    // carved medallion above the falls
+    add(G.box,stone,7.4,6,1.1,0,6.2,-3.1);add(G.box,stoneD,8.4,.7,1.5,0,9.4,-3.1);
+    const em=new THREE.Mesh(G.plane,new THREE.MeshBasicMaterial({map:lbSigilTex(k),transparent:true,depthWrite:false}));em.scale.set(5.8,5.8,1);em.position.set(0,6.2,-2.5);g.add(em);
+    // two guardian pylons with floating orbs
+    for(const s of[-1,1]){const x=s*(W+1.6);
+      add(G.cyl,stoneD,2.4,1.2,2.4,x,-2.6,-.5);add(G.cyl,stone,1.55,10.5,1.55,x,2.6,-.5);add(G.cyl,stoneD,2.1,.7,2.1,x,8.1,-.5);
+      for(const y of[.4,3.4,6.4])add(G.cyl,MBB(P.glow),1.66,.16,1.66,x,y,-.5);
+      add(G.cone,stoneD,1.5,1.4,1.5,x,9.1,-.5);
+      const o=add(G.oct,MBB(P.glow),.8,1.25,.8,x,11.3,-.5);o.userData.y=11.3;orbs.push(o);
+      add(G.sph,new THREE.MeshBasicMaterial({color:P.glow,transparent:true,opacity:.25,blending:THREE.AdditiveBlending,depthWrite:false}),1.7,1.7,1.7,x,11.3,-.5);
+      for(let i=0;i<6;i++){const m=add(G.oct,i%2?moss:rockC[i%3],1.1+rnd()*1.3,.9+rnd(),1.1+rnd()*1.2,x+s*(1.2+rnd()*2.6),-2.6+rnd()*2,-2+rnd()*4.5);m.rotation.set(rnd(),rnd()*3,rnd())}}
+    // foam and mist where the water lands
+    for(let i=0;i<26;i++){const m=add(G.sph,new THREE.MeshBasicMaterial({color:0xeafaff,transparent:true,opacity:.3,depthWrite:false}),.6,.4,.6,(rnd()-.5)*W*1.4,-3,.5+rnd()*1.6);m.userData.ph=rnd();m.userData.z=m.position.z;mist.push(m)}
+    g.userData.t2=1;world.add(g)}
+  ANIM.push(tm=>{SRCT.t.value=tm;orbs.forEach((o,i)=>{o.position.y=o.userData.y+Math.sin(tm*1.6+i*1.9)*.35;o.rotation.y=tm*.9+i});
+    mist.forEach(m=>{const u=(tm*.55+m.userData.ph)%1,s=.35+u*1.2;m.scale.set(s,s*.6,s);m.position.y=-3.1+u*1.5;m.position.z=m.userData.z+u*1.4;m.material.opacity=.42*(1-u)})})}
+const __bwL21=buildWorld;buildWorld=function(b){__bwL21(b);try{laneBanners(b)}catch(e){console.error('laneBanners',e)}try{riverWaves()}catch(e){console.error('riverWaves',e)}try{riverSources()}catch(e){console.error('riverSources',e)}try{laneSides(b)}catch(e){console.error('laneSides',e)}};
 
 ( function () {
 
