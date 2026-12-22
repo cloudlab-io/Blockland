@@ -364,7 +364,8 @@ const SQ2 = Math.SQRT2, RCP = [[-222, 0], [-190, -6], [-158.4, 0], [-128, -9], [
 function dRiv(t) { const P = RCP, n = P.length; if (t <= P[0][0] || t >= P[n - 1][0]) return 0; let i = 0; while (t > P[i + 1][0]) i++;
   const t0 = P[i][0], d0 = P[i][1], t1 = P[i + 1][0], d1 = P[i + 1][1], m0 = i > 0 ? (d1 - P[i - 1][1]) / (t1 - P[i - 1][0]) : (d1 - d0) / (t1 - t0), m1 = i + 2 < n ? (P[i + 2][1] - d0) / (P[i + 2][0] - t0) : (d1 - d0) / (t1 - t0);
   const h = t1 - t0, s = (t - t0) / h, s2 = s * s, s3 = s2 * s; return (2 * s3 - 3 * s2 + 1) * d0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * d1 + (s3 - s2) * h * m1; }
-function hwRiv(t) { const a = Math.abs(t) - 63.6; return (10.2 + 2.4 * Math.sin(t * .03 + .5) + 1.3 * Math.sin(t * .073 + 1.3)) * (1 - .38 * Math.exp(-a * a / 420)) * (1.55 - .55 * Math.exp(-a * a / 600)); }
+const RIVER_WIDEN = 3.5;   // extra half-width of the river; MUST match the client
+function hwRiv(t) { const a = Math.abs(t) - 63.6; return RIVER_WIDEN + (10.2 + 2.4 * Math.sin(t * .03 + .5) + 1.3 * Math.sin(t * .073 + 1.3)) * (1 - .38 * Math.exp(-a * a / 420)) * (1.55 - .55 * Math.exp(-a * a / 600)); }
 const RCL = []; for (let t = -222; t <= 222; t += 2) { const d = dRiv(t); RCL.push([(t + d) / SQ2, (t - d) / SQ2, hwRiv(t)]); }
 // true (euclidean) distance to the meandering centreline minus half-width: identical to what the client draws (rd - hw), so the cliff you see is the wall you hit. <0 = in the water
 let RG_HW = 10;   // half-width at the centreline point riverGap() last measured against
@@ -460,7 +461,7 @@ function inNestWall(x, z) { for (const c of NESTS) { const [d, a] = nestPolar(c,
   }
 })();
 (function buildChasm() {
-  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const k = j * GN + i; if (grid[k]) continue; const x = i * CS - GO + 1, z = j * CS - GO + 1; { const g = riverGap(x, z); if (g < CLIFF_OUT + CLIFF_PAD && g > -.2 * RG_HW - CLIFF_PAD && !inRamp(x, z) && !inBay(x, z)) grid[k] = 2; }
+  for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const k = j * GN + i; if (grid[k]) continue; const x = i * CS - GO + 1, z = j * CS - GO + 1; { const g = riverGap(x, z); if (g < CLIFF_OUT + CLIFF_PAD && g > -.2 * RG_HW - CLIFF_PAD && !inRamp(x, z) && !inBay(x, z)) grid[k] = 2; if (Math.abs(x + z) / SQ2 > 183 && g < 2) grid[k] = 1; }
     if (!grid[k] && (inNestWall(x, z) || inNestWall(x + 1, z) || inNestWall(x - 1, z) || inNestWall(x, z + 1) || inNestWall(x, z - 1))) grid[k] = 2; }
   for (let i = BUSHES.length - 1; i >= 0; i--) if (blockedAt(BUSHES[i][0], BUSHES[i][1])) BUSHES.splice(i, 1);
 })();
@@ -550,7 +551,7 @@ const need = l => 200 + 90 * l;
   let a = 918273; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))], placed = [];
   const okAt = (px, pz, rl) => {
     if (Math.abs(px) > 128 || Math.abs(pz) > 128) return false;
-    if (riverGap(px, pz) < 20 - rl) return false;                                                    // never near the river
+    if (riverGap(px, pz) + RIVER_WIDEN < 20 - rl) return false;                                                    // never near the river
     for (const n of NEX) if (hyp(px - n[0], pz - n[1]) < 55) return false;
     for (const poly of Object.values(LANES)) if (distPoly(px, pz, poly) < LANE_W / 2 + 14 - rl) return false;
     for (const c of CAMPS) if (hyp(px - c[1], pz - c[2]) < 24 - rl) return false;
@@ -590,7 +591,7 @@ const need = l => 200 + 90 * l;
       if (d < best) { best = d; bp = [qx, qz]; } }
     return [best, bp]; };
   const okStone = (x, z, own) => {
-    if (Math.abs(x) > 138 || Math.abs(z) > 138 || blockedAt(x, z) || riverGap(x, z) < SR + 4) return false;      // never in / at the river
+    if (Math.abs(x) > 138 || Math.abs(z) > 138 || blockedAt(x, z) || riverGap(x, z) + RIVER_WIDEN < SR + 4) return false;      // never in / at the river
     for (const n of NEX) if (hyp(x - n[0], z - n[1]) < 46) return false;
     for (const poly of Object.values(LANES)) if (distPoly(x, z, poly) < LANE_W / 2 + SR + 1.5) return false;      // the road itself stays free
     for (const c of CAMPS) if (c !== own && hyp(x - c[1], z - c[2]) < SR + 8) return false;
@@ -635,6 +636,7 @@ const need = l => 200 + 90 * l;
   console.log('stone cover zones:', cov);
   console.log('camp screens:', arcs, 'arcs,', ROCKS.length, 'stones');
 })();
+for (const c of CAMPS) if (c[0] === 'raptors') { const s = Math.sign(c[1] - c[2]) * 4 / Math.SQRT2; c[1] = +(c[1] + s).toFixed(1); c[2] = +(c[2] - s).toFixed(1); }
 // run-length bitmap (alternating free / solid runs, row by row, starting with a free run) of everything that blocks sight: rock walls + the cliff face. The client clips its fog of war with it.
 const BLK_RLE = (() => { const out = []; let cur = 0, run = 0; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const b = blockedAt(i * CS - GO + 1, j * CS - GO + 1) ? 1 : 0; if (b === cur) run++; else { out.push(run); cur = b; run = 1; } } out.push(run); return out; })();
 // fewer plain bushes deep in the jungle: drop the 4 mid-jungle ones (radius 5, ~60m from every lane). Done last so grove / camp / tree placement above is exactly as before.
