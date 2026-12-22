@@ -1784,11 +1784,11 @@ class Game {
   }
   // the front leaves its lane to back up teammates who are fighting, and goes in first
   botAssist(h, t, f) {
-    if (h.role !== 'front' || h.hp < h.maxhp * .4) return false;
+    if (h.role !== 'front' || h.hp < h.maxhp * .4 || this.laneThreat(h)) return false;
     const gap = (a, b) => hyp(a.x - b.x, a.z - b.z), n = NEX[1 - h.team], p = this.obPlan && this.obPlan[h.team];
     if (p && p.foes.length) return false;   // a fight at the objective comes first
     const live = this.heroes.filter(q => !q.dead), foes = live.filter(e => e.team !== h.team && this.seen(h.team, e.x, e.z, e) && hyp(e.x - n[0], e.z - n[1]) > 50 && !(h.noHunt && h.noHunt.id === e.id && h.noHunt.until > t));
-    let best = null, bd = p ? 50 : 110;   // while the team is taking an objective, only answer fights close by
+    let best = null, bd = p ? 50 : 70;   // while the team is taking an objective, only answer fights close by
     for (const a of live) {
       if (a === h || a.team !== h.team || gap(a, h) >= bd) continue;
       const near = foes.filter(e => gap(e, a) < 20); if (!near.length) continue;
@@ -1856,7 +1856,10 @@ class Game {
     const C = this.sg || (this.sg = []); if (C[team] && this.t < C[team].until) return C[team].v;
     const foe = 1 - team, dead = this.heroes.filter(h => h.team === foe && h.dead).length, fallen = this.blds.filter(b => b.team === foe && !b.alive);
     let v = null;
-    if (this.t > 600 || fallen.some(b => b.kind === 'i') || (this.t > 420 && dead >= 2)) {
+    const inhibDown = fallen.some(b => b.kind === 'i');
+    const wavePhase = (this.t >= 1200 || inhibDown) && this.t % 150 < 90;   // 90 s grouped, 60 s back in own lanes
+    const trade = this.t > 420 && !(this.obPlan && this.obPlan[team]) && this.camps.some(c => (c.kind === 'dragon' || c.kind === 'drovalt') && c.mons.length && this.heroes.filter(e => e.team === foe && !e.dead && hyp(e.x - c.x, e.z - c.z) < 36 && this.seen(team, e.x, e.z, e)).length >= 3);
+    if (trade || (this.t > 420 && dead >= 3) || (this.t > 600 && dead >= 2) || wavePhase) {
       const open = this.blds.filter(b => b.team === foe && b.alive && this.targetable(b)), prev = C[team] && C[team].v;
       // core first, then base turrets, then the lane that is furthest broken (stick with the current target's lane)
       const worth = b => b.kind === 'n' ? 100 : b.lane === 'nex' ? 90 : fallen.filter(q => q.lane === b.lane).length * 10 + (b.kind === 'i' ? 5 : 0) + (prev && prev.lane === b.lane ? 3 : 0) + (b.lane === 'mid' ? 1 : 0) + b.maxhp / Math.max(1, b.hp);
@@ -1870,6 +1873,7 @@ class Game {
     const b = s.tgt, p = this.obPlan && this.obPlan[h.team]; if (!b.alive || !this.targetable(b)) return false;
     // only Drovalt is worth leaving the push for, and only while their base is still shut and the game is young
     if (p && p.camp.kind === 'drovalt' && this.t < 1200 && !s.allIn && !this.blds.some(q => q.team !== h.team && q.kind === 'i' && !q.alive)) return false;
+    if (h.role !== 'support' && h.role !== 'jungle' && !s.allIn && h.lane !== s.lane && this.laneThreat(h)) return false;
     const gap = (a, c) => hyp(a.x - c.x, a.z - c.z), d = gap(h, b), reach = this.atkRng(h) + (b.r || 2);
     const e = this.heroes.filter(q => q.team !== h.team && !q.dead && gap(q, h) < 24 && this.seen(h.team, q.x, q.z, q)).sort((x, y) => x.hp - y.hp)[0];
     const group = this.heroes.filter(a => a.team === h.team && !a.dead && gap(a, b) < 40).length;
@@ -1880,6 +1884,48 @@ class Game {
     if (safe && d < reach + 14) { h.chase = b.id; return true; }
     const L = hyp(f[0] - b.x, f[1] - b.z) || 1, back = safe ? 0 : (b.range || 10) + 5;   // no wave yet: wait just outside turret range
     this.botMove(h, b.x + (f[0] - b.x) / L * back, b.z + (f[1] - b.z) / L * back, f[0], f[1]); return true;
+  }
+  // enemy minions at one of our standing turrets / inhibitor in this bot's own lane
+  laneThreat(h) {
+    const mine = this.blds.filter(b => b.team === h.team && b.alive && b.lane === h.lane);
+    return this.minions.some(m => m.team !== h.team && m.hp > 0 && mine.some(b => hyp(m.x - b.x, m.z - b.z) < 24));
+  }
+  // each bot has its own temper, so they do not all act alike
+  style(h) { return h.sty || (h.sty = { bold: .8 + Math.random() * .4, roam: 20 + Math.random() * 25, side: Math.random() < .5 ? 1 : -1 }); }
+  // ROTATION: with its own lane safe, the mage / front / jungle goes hunting a weak or lonely enemy, coming in from the side
+  botRoam(h, t, f) {
+    if (!['mage', 'front', 'jungle'].includes(h.role)) return false;
+    const st = this.style(h), gap = (a, b) => hyp(a.x - b.x, a.z - b.z), n = NEX[1 - h.team];
+    const drop = () => { h.roam = null; h.roamCd = t + st.roam; return false; };
+    let e = h.roam && this.heroes.find(q => q.id === h.roam.id);
+    if (h.roam && (!e || e.dead || t > h.roam.until || h.hp < h.maxhp * .45 || !this.seen(h.team, e.x, e.z, e) || (h.noHunt && h.noHunt.id === e.id && h.noHunt.until > t))) return drop();
+    if (!h.roam) {
+      if (t < 150 || t < (h.roamCd || 0) || h.hp < h.maxhp * .65 / st.bold || h.mp < h.maxmp * .35 || this.laneThreat(h)) return false;
+      let bs = 0;
+      for (const q of this.heroes) {
+        if (q.team === h.team || q.dead || gap(q, h) > 85 || !this.seen(h.team, q.x, q.z, q) || hyp(q.x - n[0], q.z - n[1]) < 70) continue;
+        if (this.blds.some(b => b.team !== h.team && b.alive && b.kind === 't' && gap(q, b) < b.range + 3)) continue;
+        const friends = this.heroes.filter(a => a !== h && a.team === h.team && !a.dead && gap(a, q) < 28).length, guards = this.heroes.filter(a => a !== q && a.team === q.team && !a.dead && gap(a, q) < 22).length;
+        if (guards > friends) continue;   // only take fights the numbers favour
+        const sc = (1 - q.hp / q.maxhp) * 60 + friends * 20 - guards * 25 + (h.lvl - q.lvl) * 6 + 30 * st.bold - gap(q, h) * .45;
+        if (sc > bs) { bs = sc; e = q; }
+      }
+      if (!e || bs < 22) return false;
+      h.roam = { id: e.id, until: t + 10 };
+    }
+    const d = gap(h, e);
+    if (d < 26) { this.botCast(h, e, d); if (!h.chan && !h.orb) h.chase = e.id; return true; }
+    const ux = (e.x - h.x) / d, uz = (e.z - h.z) / d;   // swing wide, then close in
+    this.botMove(h, e.x - uz * 10 * st.side, e.z + ux * 10 * st.side, e.x, e.z); return true;
+  }
+  // KITE: ranged bots step back from a melee enemy between attacks
+  botKite(h) {
+    if (h.dead || h.chan || h.orb || h.rc > 0 || !['mage', 'late', 'support'].includes(h.role) || !(h.atkT > .3)) return;
+    const e = this.heroes.find(q => q.team !== h.team && !q.dead && this.atkRng(q) < 6 && hyp(q.x - h.x, q.z - h.z) < 8 && this.seen(h.team, q.x, q.z, q));
+    if (!e) return;
+    const L = hyp(h.x - e.x, h.z - e.z) || 1, s = this.style(h).side * .5, ux = (h.x - e.x) / L, uz = (h.z - e.z) / L, x = h.x + (ux - uz * s) * 6, z = h.z + (uz + ux * s) * 6;
+    if (blockedAt(x, z) || this.blds.some(b => b.team !== h.team && b.alive && b.kind === 't' && hyp(x - b.x, z - b.z) < b.range + 1)) return;
+    h.chase = 0; h.path = [[x, z]]; h.pathT = this.t;
   }
   botDefend(h, t, f) {
     const d = this.baseThreat(h.team); if (!d) return false;
@@ -1990,7 +2036,7 @@ class Game {
     this.botMove(h, sx, sz, c.x, c.z); return true;   // hold the zone
   }
   botAI(h, dt) {
-    const due = (h.aiT || 0) - dt <= 0; if (due) this.botUlt(h); this.botThink(h, dt); if (due) { this.botNoOverchase(h); this.botKit(h); }
+    const due = (h.aiT || 0) - dt <= 0; if (due) this.botUlt(h); this.botThink(h, dt); if (due) { this.botNoOverchase(h); this.botKit(h); this.botKite(h); }
   }
   botThink(h, dt) {
     if (h.chan && h.chan.k === 'drain') { h.chase = 0; h.path = []; return; }   // stand still while draining a tree
@@ -2012,6 +2058,7 @@ class Game {
     if (this.botSiege(h, t, f)) return;
     if (this.botAssist(h, t, f)) return;
     if (this.botObjective(h, t, f)) return;
+    if (this.botRoam(h, t, f)) return;
     if (role === 'late' && t >= JG_FARM_AT && !foeNear && !this.minions.some(m => m.team !== h.team && hyp(m.x - h.x, m.z - h.z) < 30)) {
       let m = null, md = 35; for (const c of this.camps) if (c.kind !== 'dragon' && c.kind !== 'drovalt') for (const q of c.mons) { const d = hyp(q.x - h.x, q.z - h.z); if (q.hp > 0 && d < md && h.hp > h.maxhp * .6) { md = d; m = q; } }
       if (m) { this.botClear(h, m, md); h.chase = m.id; return; }
