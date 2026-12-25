@@ -974,10 +974,10 @@ function springLand(x,z,r,dur,col){
     puff(x,gy+.6,z,col,14,r*.8,1.1,.22,4.5);
     floatTxt(x,z,'🌱 LIFE SPRING','#b8ffc8',20,4.8);tone(300,.7,'sine',.09,900);setTimeout(()=>tone(600,.6,'triangle',.07,1200),120);shake(.35);
     const gv=gvAcq('lspring');
-    if(gv){fxG.add(gv.root);gv.root.position.set(x,.3,z);gv.root.rotation.y=Math.random()*6.283;
+    if(gv){fxG.add(gv.root);gv.root.position.set(x,.08,z);gv.root.rotation.y=Math.random()*6.283;
       // faint healing floor so the whole circle reads as "inside the spring"
       const disc=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:gvGlow(),color:0x8dffb0,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
-      disc.rotation.x=-Math.PI/2;disc.position.y=.05;disc.scale.set(GVR.lspring*2.1,GVR.lspring*2.1,1);disc.frustumCulled=false;gv.inner.parent.add(disc);
+      disc.rotation.x=-Math.PI/2;disc.position.y=.015;disc.scale.set(GVR.lspring*2.1,GVR.lspring*2.1,1);disc.frustumCulled=false;gv.inner.parent.add(disc);
       gv.extra=op=>{disc.material.opacity=.2*op};gv.disc=disc;
       springZ.push({x,z,r,dur,t:0,col,acc:0,acc2:0,gv,rate:.5,pr:0});return}
   }
@@ -7075,6 +7075,7 @@ function gvMake(key){
     m.polygonOffset=true;m.polygonOffsetFactor=-4;m.polygonOffsetUnits=-4;
     o.material=m;o.frustumCulled=false;o.renderOrder=6;mats.push({m,op:1});
   });
+  if(key==='lspring')inner.position.y=-.25;   // the model's ground rings sit .26 above its origin: drop them onto the floor
   const mx=new THREE.AnimationMixer(inner);mx.clipAction(g.animations[0]).play();
   return{key,root,inner,mx,mats,dur:g.animations[0].duration,t:0,live:false,extra:null};
 }
@@ -8322,6 +8323,55 @@ const __mhPH=mkHero;mkHero=function(ch,team){return ch===5?PHX.makeHero(ch,team)
 const __mmPH=mkMinion;mkMinion=function(kd,team){if(kd!==4)return __mmPH(kd,team);const g=new THREE.Group(),gh=PHX.ghost(team?0xffb4a0:0xb0ccff,.9);gh.holder.position.y=1.4;gh.mats.forEach(m=>m.opacity=.72);g.add(gh.holder);g.add(shadow(1.4));g.userData.gh=gh;return g};
 HERO_SC[5]=1.2;HERO_LIFT[5]=1.5;CH_H[5]=2.7;
 
+
+// ===== Spell SFX, physically modelled: turbulent air, crackle, struck materials, bubbles. No oscillators. =====
+function spellWave(sr,sk){
+  const d=sk.delay||0,D=Math.min(4,d+2),o=new Float32Array(Math.ceil(sr*D)),R=Math.random,W=()=>R()*2-1,nm=sk.n||'',has=r=>r.test(nm);
+  // turbulent noise band: cutoff and loudness wander like moving air or flame
+  const air=(at,len,f0,f1,v,q,atk,gust)=>{let lo=0,bd=0,m=0,g=0;const s=at*sr|0,n=len*sr|0;for(let i=0;i<n&&s+i<o.length;i++){const t=i/n;
+    if(!(i%64)){m+=((R()*2-1)-m)*.12}g+=(m-g)*.002;const f=Math.min(sr/7,(f0+(f1-f0)*t)*(1+g*(gust||.6))),k=2*Math.sin(Math.PI*f/sr),x=W();
+    lo+=k*bd;const hi=x-lo-bd/q;bd+=k*hi;const e=t<atk?t/atk:Math.pow(1-(t-atk)/(1-atk),2);o[s+i]+=bd*v*e*(1+g*1.5)/Math.sqrt(q)}};
+  // a struck object: a few uneven, quickly dying modes hit by a noisy contact
+  const hit=(at,f,len,v,ratios)=>{const s=at*sr|0;(ratios||[1,2.32,4.25,6.63]).forEach((m,j)=>{const w=2*Math.PI*Math.min(sr/3,f*m*(1+W()*.03))/sr,r=Math.exp(-6.9/(sr*len/(1+j*.6))),c=2*r*Math.cos(w);let a=0,b=0;
+    for(let i=0;i<len*sr&&s+i<o.length;i++){const x=i<sr*.003?W():0,y=c*a-r*r*b+x*Math.sin(w);b=a;a=y;o[s+i]+=y*v/(1+j)*.5}})};
+  const snap=(at,v,len,bright)=>{const s=at*sr|0;let p=0;for(let i=0;i<len*sr&&s+i<o.length;i++){const x=W();p+=(x-p)*(bright||.6);o[s+i]+=p*v*Math.exp(-5*i/(len*sr))}};
+  const crackle=(at,len,n,v,br)=>{for(let i=0;i<n;i++)snap(at+R()*len,v*Math.pow(R(),2.5),.002+R()*.012,br||.5+R()*.5)};
+  const thud=(at,v,len)=>{const s=at*sr|0;let a=0,b=0;for(let i=0;i<len*sr&&s+i<o.length;i++){a+=(W()-a)*.018;b+=(a-b)*.018;o[s+i]+=b*v*14*Math.min(1,i/(sr*.004))*Math.exp(-4*i/(len*sr))}};
+  const rubble=(at,len,n,v)=>{for(let i=0;i<n;i++){const t=at+R()*len;hit(t,180+R()*700,.04+R()*.08,v*R(),[1,1.7,2.9]);snap(t,v*R(),.02,.25)}};
+  const bubble=(at,f,v)=>{const s=at*sr|0,len=.02+30/f*.3;let ph=0;for(let i=0;i<len*sr&&s+i<o.length;i++){const t=i/sr;ph+=2*Math.PI*f*(1+t*9)/sr;o[s+i]+=Math.sin(ph)*v*Math.exp(-t*5/len)*Math.min(1,i/60)}};
+  const chimes=(at,len,n,base,v)=>{for(let i=0;i<n;i++)hit(at+R()*len,base*[1,1.125,1.25,1.5,1.667,2][R()*6|0],1.2,v*(.5+R()*.5),[1,2.76,5.4])};
+  const clang=(at,f,v,len)=>{hit(at,f,len,v,[1,1.47,2.09,2.56,3.39,4.17,5.43]);snap(at,v*.8,.02,.9)};
+  if(d){air(0,d,200,1800,.35,1.2,.95)}   // something coming
+  if(has(/fire|flame|phoenix|meteor|magma/i)){air(0,.7,250,900,.9,.8,.25,1);air(d,1.3,500,180,.8,.7,.1,1.2);crackle(.05,1.4,160,.9);if(d||sk.k!=='line'){thud(d,1,.9);crackle(d,.7,120,1)}if(has(/phoenix/i))air(0,.8,1500,2600,.3,6,.35,.3)}
+  else if(has(/ice|frost|blizzard/i)){air(0,.6,3500,1800,.4,1.5,.3);for(let i=0;i<14;i++)hit(d+R()*.45,2200+R()*4200,.05+R()*.2,.35,[1,1.6,2.4]);crackle(d,.5,90,.8,.95);snap(d+.02,.8,.05,.85);if(sk.k==='self'||sk.k==='circle')air(d,1.8,900,2400,.8,2,.4,1)}
+  else if(has(/thunder|lightning|static|overcharge/i)){crackle(d,.12,60,1,.95);snap(d+.1,1.6,.09,.95);thud(d+.11,1.1,1);for(let i=0;i<7;i++)thud(d+.2+R()*1.1,.6*R(),.35+R()*.5);crackle(d+.15,.6,50,.5)}
+  else if(has(/water|splash/i)){air(0,.35,500,2000,.5,.9,.6);air(d+.12,.6,3200,900,1,.6,.04,.8);thud(d+.12,.4,.3);for(let i=0;i<60;i++)bubble(d+.12+Math.pow(R(),1.6)*.8,500+R()*1800,.14*R())}
+  else if(has(/wind|gust|tornado|hurricane|flock|haste/i)){const L=has(/tornado|hurricane/i)?1.9:1;air(0,L,250,900,1.2,1.6,.35,1.2);air(.1,L*.8,900,600,.5,4,.4,.9);air(.05,L,120,200,1,.8,.3);if(has(/flock/i))for(let i=0;i<14;i++)air(i*.05+R()*.03,.07,900,500,.9,1,.3)}
+  else if(has(/rock|stone|earth|seismic|shockwave|titan|colossus|bulwark cyl/i)){thud(d,1.3,.8);snap(d,.9,.05,.3);air(d,1.3,110,60,1.4,.7,.08,1);rubble(d+.04,.9,55,.6)}
+  else if(has(/black hole|gravity|curse|drain|siphon|crimson|bloodthirst/i)){air(0,1.1,1400,90,1,1.8,.92,1);air(0,1.8,70,45,1.6,1,.5,1);thud(1.05,.9,.7);rubble(.2,.8,12,.15)}
+  else if(has(/heal|mending|blessing|radian|life spring|light|binding|divine|song/i)){chimes(0,.55,9,660,.22);air(0,1.3,2600,3800,.18,3,.4,.3);if(has(/spring/i))for(let i=0;i<35;i++)bubble(R()*1.1,700+R()*1500,.08)}
+  else if(has(/shield|aegis|bulwark|dome|shell|iron will|refuge/i)){clang(0,310,.55,1.2);clang(.03,465,.25,.9);air(0,.5,300,1200,.5,1,.5);thud(0,.4,.25)}
+  else if(has(/shot|barrage|bullet|deadeye|headshot|arrow|quickdraw|focus|sunder/i)){const n=sk.k==='lbuf'||sk.k==='hail'?5:1;for(let i=0;i<n;i++){const t=i*.09;hit(t,190,.12,.7,[1,2.1,3.4]);snap(t,.9,.02,.5);air(t+.02,.28,3800,1400,.6,5,.25,.2)}}
+  else if(has(/hook|charge|pull/i)){for(let i=0;i<12;i++)clang(i*.033+R()*.01,900+R()*900,.16,.09);air(0,.45,400,1300,.6,1.2,.6);thud(.38,.6,.3)}
+  else{air(0,.7,350,2400,.8,2.5,.6,1);chimes(.15,.3,4,880,.1);crackle(.1,.5,25,.35,.8)}
+  if(sk.k==='dash'||sk.k==='flash')air(0,.35,300,2200,.9,1,.5);
+  let p=0;for(let i=0;i<o.length;i++){o[i]=Math.tanh(o[i]*.9);p=Math.max(p,Math.abs(o[i]))}
+  const fade=sr*.08;for(let i=0;i<o.length;i++)o[i]*=.9/(p||1)*Math.min(1,(o.length-i)/fade);
+  return o;
+}
+function spellSound(a,out,sk,vol){
+  const C=a._fx||(a._fx={w:{}});
+  if(!C.ir){C.ir=a.createBuffer(2,a.sampleRate*1.2|0,a.sampleRate);for(let c=0;c<2;c++){const q=C.ir.getChannelData(c);let p=0;for(let i=0;i<q.length;i++){p+=((Math.random()*2-1)-p)*.35;q[i]=p*Math.pow(1-i/q.length,3.5)}}}
+  const key=sk.n+sk.k;let b=C.w[key];if(!b){const w=spellWave(a.sampleRate,sk);b=C.w[key]=a.createBuffer(1,w.length,a.sampleRate);b.getChannelData(0).set(w)}
+  const s=a.createBufferSource(),g=a.createGain(),rv=a.createConvolver(),wet=a.createGain();s.buffer=b;s.playbackRate.value=.95+Math.random()*.1;g.gain.value=vol;rv.buffer=C.ir;wet.gain.value=.25;
+  s.connect(g);g.connect(out);g.connect(rv);rv.connect(wet);wet.connect(out);s.start();
+}
+{let quiet=false,live=0;const oldTone=tone;tone=function(...a){if(!quiet)return oldTone(...a)};
+const prior=castFx;castFx=function(e){quiet=true;try{prior(e)}finally{quiet=false}
+  try{const sk=DEF&&DEF.sp&&DEF.sp[e.i],a=ac();if(!sk||!a||muted||live>=8)return;
+    const at=ent.h[myId]?myPos():[camX,camZ],dist=e.id===myId?0:Math.hypot(e.x-at[0],e.z-at[1]);
+    const set=typeof SET!=='undefined'?SET.sfx/100:1,vol=.55*set*Math.max(0,1-dist/90);if(vol<.02)return;
+    live++;setTimeout(()=>live--,700);spellSound(a,a.destination,sk,vol)}catch(x){}}}
 </script><script>
 /* keeps body.uiopen / body.isdead in sync with the overlays (shop, scoreboard, end screen, respawn) so the floating Recall / Center buttons hide behind them */
 (function(){
