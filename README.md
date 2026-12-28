@@ -26,3 +26,7 @@ In the repository: Settings > Secrets and variables > Actions, add `KEYSTORE_BAS
 ## Updating the game
 Edit `web/index.html`, redeploy the website, and push to rebuild the APK.
 Installed apps keep their old copy until the new APK is installed.
+
+## Rift Arena offline and online
+Offline (default) runs the server on the phone, no address needed. Online asks for your server address.
+After editing `rift-server.js`, run `node tools/embed-server.js` (the APK build does it for you; run it yourself before redeploying the website).
