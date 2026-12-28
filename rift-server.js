@@ -150,7 +150,7 @@ SPELLS.push(
 );
 const ROLES = [
   { id: 'support', n: 'Support', ic: '💚', ok: 1, sub: 'Heal · Shield · Enchant · Warden', d: 'Keeps the team alive. 3 buttons + a set switch = 4 sets (Healer, Shielder, Enchanter, Warden) and the Soul Link passive. Long range, tanky, and most spells are aimed on the ground. Scales with level, AP, Heal Power and Cooldown Reduction.' },
-  { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 1, sub: 'Marksman', d: 'Marksman. Weak early, deadly late: 12 spells that supercharge your basic attacks (Rapid Fire, Deadeye, Bloodlust, Piercing). Deals 25% less damage to buildings: push with your minions.' },
+  { id: 'late', n: 'Late Bloom', ic: '🏹', ok: 1, sub: 'Marksman', d: 'Long-range marksman: attack range and damage grow every level. Weak early, deadly late: 12 spells that supercharge your basic attacks (Rapid Fire, Deadeye, Bloodlust, Piercing). Deals 25% less damage to buildings: push with your minions.' },
   { id: 'mage', n: 'Mage', ic: '🔮', ok: 1, sub: 'Spell damage', d: 'Burst and control with the 12 magic spells. PASSIVE: Arcane Reserve (+15% HP, bonus resists, faster mana regen) and Arcane Surge (each spell hit on a champion stacks +3% spell damage, max 5 for 5s, and refunds 2% mana).' },
   { id: 'front', n: 'Front', ic: '⚔️', ok: 1, sub: 'Fighter · Tank', d: 'Tanky bruiser. 12 spells in 4 sets (Cataclysm, Storm, Bastion, Warbringer): leaps, pulls, a hurricane, a shield cylinder and an orb form. All spell damage is half physical (AD) and half magic (AP), and most spells heal you. PASSIVE: Unbreakable Heal (spell hits on champions heal 1.5% of your max HP, up to 3 times per second) and item vamp / lifesteal is +40% stronger below 50% HP.' },
   { id: 'jungle', n: 'Jungle', ic: '🌲', ok: 1, sub: 'Jungler', d: 'Jungler: only the Ancient Feather (Phoenix) can play it. Hybrid AD / AP, +160% damage to jungle monsters and 25% lifesteal from them, +50% damage to the Dragon and Drovalt (every other role deals 28% less to them). 12 spells in 4 sets: Burst, Blessings, Fire and Vision.' },
@@ -1428,7 +1428,7 @@ class Game {
     if (h.chase) {
       const e = this.byId(h.chase); if (!e || e.dead || e.alive === false || e.hp <= 0 || (e.kind && !this.targetable(e)) || (e.team === h.team && e.team != null) || (e.cls === 'h' && !this.seen(h.team, e.x, e.z, e))) { h.chase = 0; }
       else {
-        const rng = this.atkRng(h) + (e.kind ? e.r : (e.rad || .8)), d = hyp(e.x - h.x, e.z - h.z); h.f = Math.atan2(e.z - h.z, e.x - h.x);
+        const rng = this.atkRng(h, e) + (e.kind ? e.r : (e.rad || .8)), d = hyp(e.x - h.x, e.z - h.z); h.f = Math.atan2(e.z - h.z, e.x - h.x);
         if (d <= rng && !this.wallBlocks(h, e)) { h.path = []; if (h.atkT <= 0 && !(h.noAtk > t)) this.basicAttack(h, e); }
         else { h.rc = 0; if (!h.path.length || t - (h.pathT || 0) > .4) { h.path = findPath(h.x, h.z, e.x, e.z); h.pathT = t; } this.follow(h, ms, dt); }
         return;
@@ -1453,10 +1453,13 @@ class Game {
       if (d < .15) { h.path.shift(); continue; } const s = Math.min(d, left); h.f = Math.atan2(pz - h.z, px - h.x); if (!stepMove(h, (px - h.x) / d, (pz - h.z) / d, s)) { h.path = []; break; } left -= s; if (s >= d - .01) h.path.shift();
     }
   }
-  atkRng(h) { return CH[h.ch].rng + (h.role === 'late' ? LATE_RANGE : 0); }                          // Late Bloom: much longer basic-attack range
+  atkRng(h, e) {   // Marksman: ranged on every champion, and reach grows each level. Against buildings the reach does not grow.
+    if (h.role !== 'late') return CH[h.ch].rng;
+    return Math.max(CH[h.ch].rng, 10) + LATE_RANGE + (e && e.kind ? 0 : .5 * Math.min(14, h.lvl - 1)); }                          // Late Bloom: much longer basic-attack range
   basicAttack(h, e) {
     const c = CH[h.ch]; h.atkT = c.ai / this.asMul(h); h.rc = 0; let dmg = h.ad + h.ap * .1 + (h.haste[1] > this.t && h.ch === 2 ? h.ad * .25 : 0);
     const mk = h.mk || {}; let crit = false; { const cc = this.critCh(h); if (cc > 0 && Math.random() < cc) { crit = true; dmg *= this.critMul(h); } }
+    if (h.role === 'late' && !e.kind) dmg *= 1 + .02 * Math.min(14, h.lvl - 1);   // Marksman: basic attacks hit harder over time
     const lb = h.role === 'late', ps = lb ? Math.max(c.ps || 0, 70) : c.ps, d = hyp(e.x - h.x, e.z - h.z), delay = ps ? d / ps : .12;
     this.emit({ k: 'at', a: h.id, b: e.id, ps, c: h.ch, x: r1(h.x), z: r1(h.z), ar: lb ? 1 : 0, cr: crit ? 1 : 0 }, h.x, h.z, h.team);
     const bfx = h.fx || {}; let blade = 0; if (bfx.blade && h.blade > this.t && !e.kind) { blade = h.ap * bfx.blade; h.blade = 0; }
