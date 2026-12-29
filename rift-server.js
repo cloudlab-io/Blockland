@@ -163,16 +163,16 @@ const m2s = (n, ic, mx, k, cd, mp, col, dmg, d, o) => Object.assign({ n, ic, mx,
 SPELLS.push(
   m2s('Storm Orb', '🔮', 'orb', 'circle', 60, 110, 0x6ad8ff, [60, 8], 'A wide field with a pulsing orb. Electrocutes everything inside every second for 20s and slows it.', { r: 11, ap: .15 }),
   m2s('Scorch Mist', '🌫️', 'mist', 'line', 18, 80, 0xff7a3a, [24, 6], 'A mist that rolls forward and scatters. Scorches anything touching it, and keeps burning 5s after it leaves.', { rng: 26, w: 4, ap: .12 }),
-  m2s('Rift Step', '🌀', 'rift', 'dash', 11, 60, 0xc07aff, [60, 14], 'Dash, tearing a rift that erupts and stuns 1s.', { dist: 12, spd: 60, w: 2 }),
-  m2s('Thunder Chain', '⚡', 'chain', 'line', 9, 70, 0x9ae8ff, [70, 16], 'Lightning leaps between up to 6 enemies, stunning each briefly.', { rng: 28, w: 2 }),
-  m2s('Singularity', '🕳️', 'sing', 'circle', 22, 90, 0x9a5aff, [110, 24], 'Drags enemies inward, then collapses and stuns.', { r: 8 }),
-  m2s('Void Spires', '🔻', 'spire', 'line', 12, 70, 0xb050ff, [80, 18], 'Spires erupt one after another, stunning.', { rng: 30, w: 3 }),
-  m2s('Phantom Surge', '👻', 'surge', 'dash', 14, 65, 0xd8a0ff, [55, 12], 'Dash leaving three phantoms that burst.', { dist: 14, spd: 65, w: 2 }),
-  m2s('Prism Cage', '💠', 'cage', 'circle', 18, 80, 0x7affe0, [70, 15], 'A cage closes after 1s and roots whoever is inside.', { r: 6 }),
-  m2s('Star Rain', '🌠', 'rain', 'circle', 16, 85, 0xffd86a, [45, 10], 'Eight falling stars pound the area and slow.', { r: 9 }),
+  m2s('Time Step', '⏳', 'echo', 'dash', 14, 65, 0x7affd8, [80, 18], 'Her only dash: blink forward, cutting and stunning what lies on the path.', { dist: 14, spd: 65, w: 1 }),
+  m2s('Astral Bloom', '🌸', 'bloom', 'circle', 18, 95, 0xff7ae0, [70, 16], 'A crystal flower opens and pulses three widening waves. The last one stuns.', { r: 10, rng: 28 }),
+  m2s('Singularity', '🕳️', 'sing', 'circle', 22, 90, 0x9a5aff, [110, 24], 'A black hole drags enemies in, then collapses and stuns.', { r: 8 }),
+  m2s('Astral Serpent', '🐍', 'serpent', 'line', 16, 85, 0x6aff8a, [70, 15], 'A living serpent that hunts enemies for 5s, biting and stunning.', { rng: 30, w: 2 }),
+  m2s('Mirror Twin', '👥', 'twin', 'circle', 30, 100, 0xb89aff, [45, 11], 'Summon a twin for 6s that fires lightning at the nearest enemy.', { r: 3, rng: 22 }),
+  m2s('Gravity Flip', '🪨', 'lift', 'circle', 20, 90, 0xc99aff, [110, 22], 'The ground lets go: enemies float helplessly, then slam down.', { r: 7 }),
+  m2s('Moon Orbit', '🌙', 'moons', 'self', 24, 90, 0xa8c8ff, [50, 12], 'Three moons circle you for 8s, striking and slowing what they touch.', { r: 6 }),
   m2s('Halo Burst', '💥', 'halo', 'self', 14, 70, 0xffe9a0, [85, 18], 'A halo blasts outward, throwing enemies back and stunning.', { r: 9 }),
-  m2s('Sun Lance', '☀️', 'lance', 'line', 10, 70, 0xffb040, [95, 22], 'A piercing lance of sunlight.', { rng: 38, w: 2 }),
-  m2s('Judgment', '🌟', 'judge', 'circle', 75, 140, 0xfff0b0, [260, 60], 'ULTIMATE. A column of starlight crushes and stuns a huge area.', { r: 11, rng: 40, ap: .9, lv: 6 }));
+  m2s('Sun Sweep', '☀️', 'beam', 'line', 13, 80, 0xffb040, [95, 22], 'A beam of sunlight that sweeps across a wide arc.', { rng: 30, w: 4 }),
+  m2s('Eclipse', '🌑', 'judge', 'circle', 75, 140, 0xffc860, [260, 60], 'ULTIMATE. A black sun falls on a huge area, crushing and stunning.', { r: 11, rng: 40, ap: .9, lv: 6 }));
 CH.push(Object.assign({}, CH[0], { n: 'Maykr', role: 'Mage II', col: 0xb080ff }));
 const FS = (() => { const o = {}; for (let i = FT; i < FT + 12; i++) o[SPELLS[i].n] = i; return { leap: o['Titan Leap'], well: o['Gravity Well'], hur: o['Hurricane'], cyl: o['Bulwark Cylinder'], shock: o['Static Shock'], orb: o['Orb Form'], roar: o["Challenger's Roar"], iron: o['Iron Will'], colo: o['Colossus'], hook: o['Chain Hook'], wave: o['Shockwave'], slam: o['Seismic Slam'] }; })();
 // ---- SMART ROLE FILL: every team slot owns a fixed role + lane.
@@ -1095,26 +1095,40 @@ class Game {
   m2foes(h, x, z, r) { return this.foes(h.team).filter(e => !e.kind && e.hp > 0 && hyp(e.x - x, e.z - z) <= r + (e.rad || .8)); }
   m2fx(f, x, z, r, d, ab, more) { this.emit(Object.assign({ k: 'm2', f, x: r1(x), z: r1(z), r, d, c: ab.col, n: ab.n }, more), x, z); }
   mk2(h, ab, dmg, dx, dz, ax, az) {
-    const t = this.t, L = this.m2q || (this.m2q = []), mx = ab.mx;
-    let l = hyp(ax - h.x, az - h.z) || 1; const R = Math.min(l, ab.rng), cx = h.x + dx * R, cz = h.z + dz * R;
-    const hit = (delay, x, z, r, o = {}, quiet) => { if (!quiet) this.m2fx('tel', x, z, r, delay, ab); L.push({ at: t + delay, h, ab, x, z, r, o, dmg: dmg * (o.m || 1) }); };
-    if (mx === 'orb') { this.m2fx('orb', cx, cz, ab.r, 20, ab); L.push({ at: t + 1, h, ab, x: cx, z: cz, r: ab.r, dmg, every: 1, until: t + 20.1, o: { slow: 30 } }); }
-    else if (mx === 'mist') for (let i = 0; i < 9; i++) { const q = 3 + i * 2.8, s = (Math.random() - .5) * q * .55, x = h.x + dx * q - dz * s, z = h.z + dz * q + dx * s, w = i * .12; this.m2fx('mist', x, z, 4, 5 + w, ab, { w }); L.push({ at: t + w, h, ab, x, z, r: 4, mist: 1, dmg, every: .5, until: t + 5 + w }); }
-    else if (mx === 'rift') for (let i = 1; i <= 4; i++) hit(.8, h.x + dx * i * 3, h.z + dz * i * 3, 2.6, { stun: 1 });
-    else if (mx === 'surge') for (let i = 1; i <= 3; i++) hit(.35 + i * .2, h.x + dx * i * 4.6, h.z + dz * i * 4.6, 3.5);
-    else if (mx === 'spire') for (let i = 1; i <= 8; i++) hit(.25 + i * .1, h.x + dx * i * 3.6, h.z + dz * i * 3.6, 2.6, { stun: .7 });
-    else if (mx === 'lance') for (let i = 1; i <= 12; i++) hit(.3, h.x + dx * i * 3.1, h.z + dz * i * 3.1, 2.2, { once: t }, i % 2);
-    else if (mx === 'sing') { this.m2fx('void', cx, cz, ab.r, 1.5, ab); for (let i = 1; i < 6; i++) hit(i * .22, cx, cz, ab.r, { m: .08, pull: 2 }, 1); hit(1.5, cx, cz, 5, { stun: 1 }); }
-    else if (mx === 'cage') { this.m2fx('cage', cx, cz, ab.r, 2.6, ab); hit(1, cx, cz, ab.r, { stun: 1.6 }); }
-    else if (mx === 'rain') for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28, q = Math.random() * (ab.r - 2); hit(.6 + i * .22, cx + Math.cos(a) * q, cz + Math.sin(a) * q, 3, { slow: 35 }); }
-    else if (mx === 'halo') hit(.15, h.x, h.z, ab.r, { stun: .9, pull: -4 });
-    else if (mx === 'chain') { let x = h.x + dx * 4, z = h.z + dz * 4, reach = ab.rng; const seen = new Set(); let px = h.x, pz = h.z;
-      for (let i = 0; i < 6; i++) { const e = this.m2foes(h, x, z, i ? 10 : reach).filter(e => !seen.has(e) && (i || (e.x - h.x) * dx + (e.z - h.z) * dz > 0)).sort((a, b) => hyp(a.x - x, a.z - z) - hyp(b.x - x, b.z - z))[0]; if (!e) break;
-        seen.add(e); this.m2fx('zap', px, pz, 0, .3, ab, { tx: r1(e.x), tz: r1(e.z) }); this.hitEffects(h, e, ab, dmg); e.stun = Math.max(e.stun || 0, t + .5); px = x = e.x; pz = z = e.z; } }
-    else if (mx === 'judge') { hit(1.4, cx, cz, ab.r, { stun: 1.5 }); }
+    const t = this.t, mx = ab.mx, L = this.m2q || (this.m2q = []), A = this.m2a || (this.m2a = []);
+    const R = Math.min(hyp(ax - h.x, az - h.z) || 1, ab.rng), cx = h.x + dx * R, cz = h.z + dz * R;
+    const foes = (x, z, r) => this.m2foes(h, x, z, r), near = (x, z, r) => foes(x, z, r).sort((a, b) => hyp(a.x - x, a.z - z) - hyp(b.x - x, b.z - z))[0];
+    const hurt = (e, m = 1, stun = 0, slow = 0) => { this.hitEffects(h, e, ab, dmg * m); if (stun) e.stun = Math.max(e.stun || 0, this.t + stun * (e.cls === 'h' ? 1 : .6)); if (slow) e.slow = [slow, this.t + 1]; };
+    const drag = (e, x, z, s) => { const l = hyp(x - e.x, z - e.z) || 1; s = s > 0 ? Math.min(s, l) : s; e.x += (x - e.x) / l * s; e.z += (z - e.z) / l * s; if (e.path) e.path = []; };
+    const fx = (f, x, z, r, d, more) => this.m2fx(f, x, z, r, d, ab, more);
+    const run = (dur, every, fn, end) => A.push({ next: t, until: t + dur, every, fn, end });
+    const hit = (delay, x, z, r, o = {}) => L.push({ at: t + delay, h, ab, x, z, r, o, dmg: dmg * (o.m || 1) });
+    if (mx === 'orb') { fx('orb', cx, cz, ab.r, 20); L.push({ at: t + 1, h, ab, x: cx, z: cz, r: ab.r, dmg, every: 1, until: t + 20.1, o: { slow: 30 } }); }
+    else if (mx === 'mist') for (let i = 0; i < 9; i++) { const q = 3 + i * 2.8, s = (Math.random() - .5) * q * .55, x = h.x + dx * q - dz * s, z = h.z + dz * q + dx * s, w = i * .12; fx('mist', x, z, 4, 5 + w, { w }); L.push({ at: t + w, h, ab, x, z, r: 4, mist: 1, dmg, every: .5, until: t + 5 + w }); }
+    else if (mx === 'echo') { const ox = h.x, oz = h.z; let ex, ez; fx('echo', ox, oz, 2.5, 2);
+      for (let q = Math.min(ab.dist, hyp(ax - ox, az - oz) || ab.dist); q > 0; q -= .5) if (!blockedAt(ox + dx * q, oz + dz * q)) { h.x = ox + dx * q; h.z = oz + dz * q; break; }   // blink to the aimed spot
+      h.path = []; ex = h.x; ez = h.z; const vx = ex - ox, vz = ez - oz, l2 = vx * vx + vz * vz || 1;
+      for (const e of foes((ox + ex) / 2, (oz + ez) / 2, Math.sqrt(l2) / 2 + 3)) { const k = clamp(((e.x - ox) * vx + (e.z - oz) * vz) / l2, 0, 1); if (hyp(e.x - ox - vx * k, e.z - oz - vz * k) < 3) hurt(e, 1, 1); }
+      fx('tie', ox, oz, 0, .5, { tx: r1(ex), tz: r1(ez) }); fx('hit', ex, ez, 3, .6); }
+    else if (mx === 'bloom') { fx('bloom', cx, cz, ab.r, 2.4); let n = 0; run(2.3, .6, () => { if (!n++) return; const R2 = ab.r * n / 4; fx('hit', cx, cz, R2, .6); for (const e of foes(cx, cz, R2)) hurt(e, n === 4 ? 1 : .5, n === 4 ? .8 : 0, 30); }); }
+    else if (mx === 'sing') { fx('void', cx, cz, ab.r, 1.8); run(1.6, .1, () => { for (const e of foes(cx, cz, ab.r)) drag(e, cx, cz, .55); }, () => { fx('hit', cx, cz, 6, .8); for (const e of foes(cx, cz, 5)) hurt(e, 1.2, 1); }); }
+    else if (mx === 'serpent') { let x = h.x + dx * 2, z = h.z + dz * 2, a = Math.atan2(dz, dx), k = 0; const bit = new Map();
+      run(5, .1, () => { const e = near(x, z, 16); if (e) { let d = Math.atan2(e.z - z, e.x - x) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); a += clamp(d, -.35, .35); }
+        const w = a + Math.sin(++k * .55) * .6; x += Math.cos(w) * 1.3; z += Math.sin(w) * 1.3; fx('serp', x, z, 1.5, .8);
+        for (const q of foes(x, z, 1.8)) if (!(bit.get(q) > this.t)) { bit.set(q, this.t + 1.2); hurt(q, 1, .4); fx('hit', q.x, q.z, 2, .5); } }); }
+    else if (mx === 'twin') { fx('twin', cx, cz, 2, 6); run(6, .8, () => { const e = near(cx, cz, 14); if (e) { fx('zap', cx, cz, 0, .3, { tx: r1(e.x), tz: r1(e.z) }); hurt(e); } }); }
+    else if (mx === 'lift') { fx('lift', cx, cz, ab.r, 1.7); let up = []; run(1.5, 9, () => { up = foes(cx, cz, ab.r); for (const e of up) hurt(e, .2, 1.6); }, () => { fx('hit', cx, cz, ab.r, .8); for (const e of up) if (e.hp > 0) hurt(e, 1, .4, 40); }); }
+    else if (mx === 'moons') { fx('moons', h.x, h.z, 5.5, 8); let k = 0; const cool = new Map(); run(8, .1, () => { if (h.dead) return false; k += .1;
+        for (let i = 0; i < 3; i++) { const a = k * 2.4 + i * 2.094, x = h.x + Math.cos(a) * 5.5, z = h.z + Math.sin(a) * 5.5; for (const e of foes(x, z, 1.6)) if (!(cool.get(e) > this.t)) { cool.set(e, this.t + 1); hurt(e, 1, 0, 40); fx('hit', e.x, e.z, 1.8, .4); } } }); }
+    else if (mx === 'halo') { fx('hit', h.x, h.z, ab.r, .7); for (const e of foes(h.x, h.z, ab.r)) { hurt(e, 1, .9); drag(e, h.x, h.z, -4.5); } }
+    else if (mx === 'beam') { const a0 = Math.atan2(dz, dx), seen = new Set(); let k = 0; fx('beam', h.x, h.z, ab.rng, 1.2, { a: a0 });
+      run(1.2, .1, () => { const a = a0 - .7 + 1.4 * Math.min(1, k++ / 11), c = Math.cos(a), s = Math.sin(a); for (const e of foes(h.x, h.z, ab.rng)) { const q = (e.x - h.x) * c + (e.z - h.z) * s; if (q > 0 && !seen.has(e) && Math.abs((e.x - h.x) * s - (e.z - h.z) * c) < 2.6) { seen.add(e); hurt(e); fx('hit', e.x, e.z, 2, .4); } } }); }
+    else if (mx === 'judge') { fx('eclipse', cx, cz, ab.r, 2.6); fx('tel', cx, cz, ab.r, 1.8); hit(1.8, cx, cz, ab.r, { stun: 1.5 }); }
   }
   tickM2() {
-    const L = this.m2q, t = this.t; if (!L || !L.length) return; const done = new Set();
+    const t = this.t;
+    if (this.m2a) this.m2a = this.m2a.filter(a => { if (t >= a.until) { a.end && a.end(); return false; } if (t >= a.next) { a.next += a.every; return a.fn() !== false; } return true; });
+    const L = this.m2q; if (!L || !L.length) return;
     this.m2q = L.filter(q => {
       if (t < q.at) return true; const h = q.h;
       if (q.mist) { for (const e of this.m2foes(h, q.x, q.z, q.r)) e.m2burn = { h, ab: q.ab, dmg: q.dmg, until: t + 5, next: e.m2burn && e.m2burn.until > t ? e.m2burn.next : t }; (this.m2lit || (this.m2lit = new Set())); for (const e of this.m2foes(h, q.x, q.z, q.r)) this.m2lit.add(e); }

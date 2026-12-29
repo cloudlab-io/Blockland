@@ -571,16 +571,16 @@ const m2s = (n, ic, mx, k, cd, mp, col, dmg, d, o) => Object.assign({ n, ic, mx,
 SPELLS.push(
   m2s('Storm Orb', '🔮', 'orb', 'circle', 60, 110, 0x6ad8ff, [60, 8], 'A wide field with a pulsing orb. Electrocutes everything inside every second for 20s and slows it.', { r: 11, ap: .15 }),
   m2s('Scorch Mist', '🌫️', 'mist', 'line', 18, 80, 0xff7a3a, [24, 6], 'A mist that rolls forward and scatters. Scorches anything touching it, and keeps burning 5s after it leaves.', { rng: 26, w: 4, ap: .12 }),
-  m2s('Rift Step', '🌀', 'rift', 'dash', 11, 60, 0xc07aff, [60, 14], 'Dash, tearing a rift that erupts and stuns 1s.', { dist: 12, spd: 60, w: 2 }),
-  m2s('Thunder Chain', '⚡', 'chain', 'line', 9, 70, 0x9ae8ff, [70, 16], 'Lightning leaps between up to 6 enemies, stunning each briefly.', { rng: 28, w: 2 }),
-  m2s('Singularity', '🕳️', 'sing', 'circle', 22, 90, 0x9a5aff, [110, 24], 'Drags enemies inward, then collapses and stuns.', { r: 8 }),
-  m2s('Void Spires', '🔻', 'spire', 'line', 12, 70, 0xb050ff, [80, 18], 'Spires erupt one after another, stunning.', { rng: 30, w: 3 }),
-  m2s('Phantom Surge', '👻', 'surge', 'dash', 14, 65, 0xd8a0ff, [55, 12], 'Dash leaving three phantoms that burst.', { dist: 14, spd: 65, w: 2 }),
-  m2s('Prism Cage', '💠', 'cage', 'circle', 18, 80, 0x7affe0, [70, 15], 'A cage closes after 1s and roots whoever is inside.', { r: 6 }),
-  m2s('Star Rain', '🌠', 'rain', 'circle', 16, 85, 0xffd86a, [45, 10], 'Eight falling stars pound the area and slow.', { r: 9 }),
+  m2s('Time Step', '⏳', 'echo', 'dash', 14, 65, 0x7affd8, [80, 18], 'Her only dash: blink forward, cutting and stunning what lies on the path.', { dist: 14, spd: 65, w: 1 }),
+  m2s('Astral Bloom', '🌸', 'bloom', 'circle', 18, 95, 0xff7ae0, [70, 16], 'A crystal flower opens and pulses three widening waves. The last one stuns.', { r: 10, rng: 28 }),
+  m2s('Singularity', '🕳️', 'sing', 'circle', 22, 90, 0x9a5aff, [110, 24], 'A black hole drags enemies in, then collapses and stuns.', { r: 8 }),
+  m2s('Astral Serpent', '🐍', 'serpent', 'line', 16, 85, 0x6aff8a, [70, 15], 'A living serpent that hunts enemies for 5s, biting and stunning.', { rng: 30, w: 2 }),
+  m2s('Mirror Twin', '👥', 'twin', 'circle', 30, 100, 0xb89aff, [45, 11], 'Summon a twin for 6s that fires lightning at the nearest enemy.', { r: 3, rng: 22 }),
+  m2s('Gravity Flip', '🪨', 'lift', 'circle', 20, 90, 0xc99aff, [110, 22], 'The ground lets go: enemies float helplessly, then slam down.', { r: 7 }),
+  m2s('Moon Orbit', '🌙', 'moons', 'self', 24, 90, 0xa8c8ff, [50, 12], 'Three moons circle you for 8s, striking and slowing what they touch.', { r: 6 }),
   m2s('Halo Burst', '💥', 'halo', 'self', 14, 70, 0xffe9a0, [85, 18], 'A halo blasts outward, throwing enemies back and stunning.', { r: 9 }),
-  m2s('Sun Lance', '☀️', 'lance', 'line', 10, 70, 0xffb040, [95, 22], 'A piercing lance of sunlight.', { rng: 38, w: 2 }),
-  m2s('Judgment', '🌟', 'judge', 'circle', 75, 140, 0xfff0b0, [260, 60], 'ULTIMATE. A column of starlight crushes and stuns a huge area.', { r: 11, rng: 40, ap: .9, lv: 6 }));
+  m2s('Sun Sweep', '☀️', 'beam', 'line', 13, 80, 0xffb040, [95, 22], 'A beam of sunlight that sweeps across a wide arc.', { rng: 30, w: 4 }),
+  m2s('Eclipse', '🌑', 'judge', 'circle', 75, 140, 0xffc860, [260, 60], 'ULTIMATE. A black sun falls on a huge area, crushing and stunning.', { r: 11, rng: 40, ap: .9, lv: 6 }));
 CH.push(Object.assign({}, CH[0], { n: 'Maykr', role: 'Mage II', col: 0xb080ff }));
 const FS = (() => { const o = {}; for (let i = FT; i < FT + 12; i++) o[SPELLS[i].n] = i; return { leap: o['Titan Leap'], well: o['Gravity Well'], hur: o['Hurricane'], cyl: o['Bulwark Cylinder'], shock: o['Static Shock'], orb: o['Orb Form'], roar: o["Challenger's Roar"], iron: o['Iron Will'], colo: o['Colossus'], hook: o['Chain Hook'], wave: o['Shockwave'], slam: o['Seismic Slam'] }; })();
 // ---- SMART ROLE FILL: every team slot owns a fixed role + lane.
@@ -1503,26 +1503,40 @@ class Game {
   m2foes(h, x, z, r) { return this.foes(h.team).filter(e => !e.kind && e.hp > 0 && hyp(e.x - x, e.z - z) <= r + (e.rad || .8)); }
   m2fx(f, x, z, r, d, ab, more) { this.emit(Object.assign({ k: 'm2', f, x: r1(x), z: r1(z), r, d, c: ab.col, n: ab.n }, more), x, z); }
   mk2(h, ab, dmg, dx, dz, ax, az) {
-    const t = this.t, L = this.m2q || (this.m2q = []), mx = ab.mx;
-    let l = hyp(ax - h.x, az - h.z) || 1; const R = Math.min(l, ab.rng), cx = h.x + dx * R, cz = h.z + dz * R;
-    const hit = (delay, x, z, r, o = {}, quiet) => { if (!quiet) this.m2fx('tel', x, z, r, delay, ab); L.push({ at: t + delay, h, ab, x, z, r, o, dmg: dmg * (o.m || 1) }); };
-    if (mx === 'orb') { this.m2fx('orb', cx, cz, ab.r, 20, ab); L.push({ at: t + 1, h, ab, x: cx, z: cz, r: ab.r, dmg, every: 1, until: t + 20.1, o: { slow: 30 } }); }
-    else if (mx === 'mist') for (let i = 0; i < 9; i++) { const q = 3 + i * 2.8, s = (Math.random() - .5) * q * .55, x = h.x + dx * q - dz * s, z = h.z + dz * q + dx * s, w = i * .12; this.m2fx('mist', x, z, 4, 5 + w, ab, { w }); L.push({ at: t + w, h, ab, x, z, r: 4, mist: 1, dmg, every: .5, until: t + 5 + w }); }
-    else if (mx === 'rift') for (let i = 1; i <= 4; i++) hit(.8, h.x + dx * i * 3, h.z + dz * i * 3, 2.6, { stun: 1 });
-    else if (mx === 'surge') for (let i = 1; i <= 3; i++) hit(.35 + i * .2, h.x + dx * i * 4.6, h.z + dz * i * 4.6, 3.5);
-    else if (mx === 'spire') for (let i = 1; i <= 8; i++) hit(.25 + i * .1, h.x + dx * i * 3.6, h.z + dz * i * 3.6, 2.6, { stun: .7 });
-    else if (mx === 'lance') for (let i = 1; i <= 12; i++) hit(.3, h.x + dx * i * 3.1, h.z + dz * i * 3.1, 2.2, { once: t }, i % 2);
-    else if (mx === 'sing') { this.m2fx('void', cx, cz, ab.r, 1.5, ab); for (let i = 1; i < 6; i++) hit(i * .22, cx, cz, ab.r, { m: .08, pull: 2 }, 1); hit(1.5, cx, cz, 5, { stun: 1 }); }
-    else if (mx === 'cage') { this.m2fx('cage', cx, cz, ab.r, 2.6, ab); hit(1, cx, cz, ab.r, { stun: 1.6 }); }
-    else if (mx === 'rain') for (let i = 0; i < 8; i++) { const a = Math.random() * 6.28, q = Math.random() * (ab.r - 2); hit(.6 + i * .22, cx + Math.cos(a) * q, cz + Math.sin(a) * q, 3, { slow: 35 }); }
-    else if (mx === 'halo') hit(.15, h.x, h.z, ab.r, { stun: .9, pull: -4 });
-    else if (mx === 'chain') { let x = h.x + dx * 4, z = h.z + dz * 4, reach = ab.rng; const seen = new Set(); let px = h.x, pz = h.z;
-      for (let i = 0; i < 6; i++) { const e = this.m2foes(h, x, z, i ? 10 : reach).filter(e => !seen.has(e) && (i || (e.x - h.x) * dx + (e.z - h.z) * dz > 0)).sort((a, b) => hyp(a.x - x, a.z - z) - hyp(b.x - x, b.z - z))[0]; if (!e) break;
-        seen.add(e); this.m2fx('zap', px, pz, 0, .3, ab, { tx: r1(e.x), tz: r1(e.z) }); this.hitEffects(h, e, ab, dmg); e.stun = Math.max(e.stun || 0, t + .5); px = x = e.x; pz = z = e.z; } }
-    else if (mx === 'judge') { hit(1.4, cx, cz, ab.r, { stun: 1.5 }); }
+    const t = this.t, mx = ab.mx, L = this.m2q || (this.m2q = []), A = this.m2a || (this.m2a = []);
+    const R = Math.min(hyp(ax - h.x, az - h.z) || 1, ab.rng), cx = h.x + dx * R, cz = h.z + dz * R;
+    const foes = (x, z, r) => this.m2foes(h, x, z, r), near = (x, z, r) => foes(x, z, r).sort((a, b) => hyp(a.x - x, a.z - z) - hyp(b.x - x, b.z - z))[0];
+    const hurt = (e, m = 1, stun = 0, slow = 0) => { this.hitEffects(h, e, ab, dmg * m); if (stun) e.stun = Math.max(e.stun || 0, this.t + stun * (e.cls === 'h' ? 1 : .6)); if (slow) e.slow = [slow, this.t + 1]; };
+    const drag = (e, x, z, s) => { const l = hyp(x - e.x, z - e.z) || 1; s = s > 0 ? Math.min(s, l) : s; e.x += (x - e.x) / l * s; e.z += (z - e.z) / l * s; if (e.path) e.path = []; };
+    const fx = (f, x, z, r, d, more) => this.m2fx(f, x, z, r, d, ab, more);
+    const run = (dur, every, fn, end) => A.push({ next: t, until: t + dur, every, fn, end });
+    const hit = (delay, x, z, r, o = {}) => L.push({ at: t + delay, h, ab, x, z, r, o, dmg: dmg * (o.m || 1) });
+    if (mx === 'orb') { fx('orb', cx, cz, ab.r, 20); L.push({ at: t + 1, h, ab, x: cx, z: cz, r: ab.r, dmg, every: 1, until: t + 20.1, o: { slow: 30 } }); }
+    else if (mx === 'mist') for (let i = 0; i < 9; i++) { const q = 3 + i * 2.8, s = (Math.random() - .5) * q * .55, x = h.x + dx * q - dz * s, z = h.z + dz * q + dx * s, w = i * .12; fx('mist', x, z, 4, 5 + w, { w }); L.push({ at: t + w, h, ab, x, z, r: 4, mist: 1, dmg, every: .5, until: t + 5 + w }); }
+    else if (mx === 'echo') { const ox = h.x, oz = h.z; let ex, ez; fx('echo', ox, oz, 2.5, 2);
+      for (let q = Math.min(ab.dist, hyp(ax - ox, az - oz) || ab.dist); q > 0; q -= .5) if (!blockedAt(ox + dx * q, oz + dz * q)) { h.x = ox + dx * q; h.z = oz + dz * q; break; }   // blink to the aimed spot
+      h.path = []; ex = h.x; ez = h.z; const vx = ex - ox, vz = ez - oz, l2 = vx * vx + vz * vz || 1;
+      for (const e of foes((ox + ex) / 2, (oz + ez) / 2, Math.sqrt(l2) / 2 + 3)) { const k = clamp(((e.x - ox) * vx + (e.z - oz) * vz) / l2, 0, 1); if (hyp(e.x - ox - vx * k, e.z - oz - vz * k) < 3) hurt(e, 1, 1); }
+      fx('tie', ox, oz, 0, .5, { tx: r1(ex), tz: r1(ez) }); fx('hit', ex, ez, 3, .6); }
+    else if (mx === 'bloom') { fx('bloom', cx, cz, ab.r, 2.4); let n = 0; run(2.3, .6, () => { if (!n++) return; const R2 = ab.r * n / 4; fx('hit', cx, cz, R2, .6); for (const e of foes(cx, cz, R2)) hurt(e, n === 4 ? 1 : .5, n === 4 ? .8 : 0, 30); }); }
+    else if (mx === 'sing') { fx('void', cx, cz, ab.r, 1.8); run(1.6, .1, () => { for (const e of foes(cx, cz, ab.r)) drag(e, cx, cz, .55); }, () => { fx('hit', cx, cz, 6, .8); for (const e of foes(cx, cz, 5)) hurt(e, 1.2, 1); }); }
+    else if (mx === 'serpent') { let x = h.x + dx * 2, z = h.z + dz * 2, a = Math.atan2(dz, dx), k = 0; const bit = new Map();
+      run(5, .1, () => { const e = near(x, z, 16); if (e) { let d = Math.atan2(e.z - z, e.x - x) - a; d = Math.atan2(Math.sin(d), Math.cos(d)); a += clamp(d, -.35, .35); }
+        const w = a + Math.sin(++k * .55) * .6; x += Math.cos(w) * 1.3; z += Math.sin(w) * 1.3; fx('serp', x, z, 1.5, .8);
+        for (const q of foes(x, z, 1.8)) if (!(bit.get(q) > this.t)) { bit.set(q, this.t + 1.2); hurt(q, 1, .4); fx('hit', q.x, q.z, 2, .5); } }); }
+    else if (mx === 'twin') { fx('twin', cx, cz, 2, 6); run(6, .8, () => { const e = near(cx, cz, 14); if (e) { fx('zap', cx, cz, 0, .3, { tx: r1(e.x), tz: r1(e.z) }); hurt(e); } }); }
+    else if (mx === 'lift') { fx('lift', cx, cz, ab.r, 1.7); let up = []; run(1.5, 9, () => { up = foes(cx, cz, ab.r); for (const e of up) hurt(e, .2, 1.6); }, () => { fx('hit', cx, cz, ab.r, .8); for (const e of up) if (e.hp > 0) hurt(e, 1, .4, 40); }); }
+    else if (mx === 'moons') { fx('moons', h.x, h.z, 5.5, 8); let k = 0; const cool = new Map(); run(8, .1, () => { if (h.dead) return false; k += .1;
+        for (let i = 0; i < 3; i++) { const a = k * 2.4 + i * 2.094, x = h.x + Math.cos(a) * 5.5, z = h.z + Math.sin(a) * 5.5; for (const e of foes(x, z, 1.6)) if (!(cool.get(e) > this.t)) { cool.set(e, this.t + 1); hurt(e, 1, 0, 40); fx('hit', e.x, e.z, 1.8, .4); } } }); }
+    else if (mx === 'halo') { fx('hit', h.x, h.z, ab.r, .7); for (const e of foes(h.x, h.z, ab.r)) { hurt(e, 1, .9); drag(e, h.x, h.z, -4.5); } }
+    else if (mx === 'beam') { const a0 = Math.atan2(dz, dx), seen = new Set(); let k = 0; fx('beam', h.x, h.z, ab.rng, 1.2, { a: a0 });
+      run(1.2, .1, () => { const a = a0 - .7 + 1.4 * Math.min(1, k++ / 11), c = Math.cos(a), s = Math.sin(a); for (const e of foes(h.x, h.z, ab.rng)) { const q = (e.x - h.x) * c + (e.z - h.z) * s; if (q > 0 && !seen.has(e) && Math.abs((e.x - h.x) * s - (e.z - h.z) * c) < 2.6) { seen.add(e); hurt(e); fx('hit', e.x, e.z, 2, .4); } } }); }
+    else if (mx === 'judge') { fx('eclipse', cx, cz, ab.r, 2.6); fx('tel', cx, cz, ab.r, 1.8); hit(1.8, cx, cz, ab.r, { stun: 1.5 }); }
   }
   tickM2() {
-    const L = this.m2q, t = this.t; if (!L || !L.length) return; const done = new Set();
+    const t = this.t;
+    if (this.m2a) this.m2a = this.m2a.filter(a => { if (t >= a.until) { a.end && a.end(); return false; } if (t >= a.next) { a.next += a.every; return a.fn() !== false; } return true; });
+    const L = this.m2q; if (!L || !L.length) return;
     this.m2q = L.filter(q => {
       if (t < q.at) return true; const h = q.h;
       if (q.mist) { for (const e of this.m2foes(h, q.x, q.z, q.r)) e.m2burn = { h, ab: q.ab, dmg: q.dmg, until: t + 5, next: e.m2burn && e.m2burn.until > t ? e.m2burn.next : t }; (this.m2lit || (this.m2lit = new Set())); for (const e of this.m2foes(h, q.x, q.z, q.r)) this.m2lit.add(e); }
@@ -4769,8 +4783,8 @@ function scorch(x,z,r,life){r*=1.9;life=life||5;const y0=H(x,z);
  const d=gDisc(x,z,r,fxTex().scorch,0xffffff,0);addFx(d,life,k=>{d.material.opacity=ramp(k,.05,.25)});
  flames(x,y0,z,r*.7,Math.max(4,(r*1.6)|0),life,1.5,1.2);smoke(x,y0+.5,z,5,life,r);emberLoop(x,y0+.3,z,r*.7,life,.2)}
 
-function crater(x,z){const y0=H(x,z),R=11,life=5;
- if(window.__modelCrater){const cr=window.__modelCrater(x,z,R*.72),G0=new THREE.Group();let age=0;addFx(G0,life,k=>{age+=fxDt;cr.set(age,Math.min(k*14,(1-k)*4));if(k>.985&&!G0.userData.done){G0.userData.done=1;cr.dispose()}});setTimeout(()=>{if(!G0.userData.done){G0.userData.done=1;cr.dispose()}},life*1000+400)}
+function crater(x,z){const y0=H(x,z),R=11,life=3;
+ if(window.__modelCrater&&(window.__nCr||0)<2){window.__nCr=(window.__nCr||0)+1;setTimeout(()=>window.__nCr--,3400);const cr=window.__modelCrater(x,z,R*.72),G0=new THREE.Group();let age=0;addFx(G0,life,k=>{age+=fxDt;cr.set(age,Math.min(k*14,(1-k)*4));if(k>.985&&!G0.userData.done){G0.userData.done=1;cr.dispose()}});setTimeout(()=>{if(!G0.userData.done){G0.userData.done=1;cr.dispose()}},life*1000+400)}
  const dm=new THREE.MeshLambertMaterial({color:0x6a5a4a}),dg=new THREE.DodecahedronGeometry(.5),G=new THREE.Group();
  for(let i=0;i<16;i++){const c=new THREE.Mesh(dg,dm),a=Math.random()*6.28,sp=6+Math.random()*10,s=.6+Math.random()*1.2;c.position.set(x,y0+1,z);c.scale.setScalar(s);c.userData={vx:Math.cos(a)*sp,vz:Math.sin(a)*sp,vy:10+Math.random()*12,s,l:0};G.add(c)}
  addFx(G,life,(k,o)=>{o.children.forEach(c=>{const u=c.userData;if(!u.l){u.vy-=30*fxDt;c.position.x+=u.vx*fxDt;c.position.z+=u.vz*fxDt;c.position.y+=u.vy*fxDt;c.rotation.x+=fxDt*5;const g=H(c.position.x,c.position.z)+.3*u.s;if(c.position.y<g&&u.vy<0){c.position.y=g;u.l=1}}if(k>.85)c.scale.setScalar(Math.max(.01,u.s*(1-k)/.15))})});
@@ -11171,7 +11185,7 @@ function markUpd(dt){
 // ---- aggregated per-frame state ----
 const PXO=new Map(),SWO=new Map();
 function pxSync(list){const seen=new Set();if(list)for(const a of list){const id=a[0];seen.add(id);let o=PXO.get(id);
-  if(!o){o={ty:a[1],id};if(a[1]===1){o.orb=orbAcq()}else if(a[1]===2){o.gv=gvOK('psong')?gvAcq('psong'):null;if(o.gv){fxG.add(o.gv.root);o.gv.root.rotation.y=Math.random()*6.283;o.born=nowS();o.sx=1}else{o.d=DEC.acq(T().flame,0xffa030);o.d2=DEC.acq(T().ring,0xfff0a0)}}else if(a[1]===3){o.cr=makeCrater(a[2],a[3],a[4]*.8);o.d2=DEC.acq(T().ring,0xff7a1a)}else if(a[1]===4){o.d=DEC.acq(T().lava,0xffffff,false);o.d2=DEC.acq(T().rect,0xff6a20);o.mp=T().fissure.clone();o.mp.wrapS=o.mp.wrapT=THREE.RepeatWrapping;o.mp.needsUpdate=true;o.d.material.map=o.mp}PXO.set(id,o);o.fresh=1}
+  if(!o){o={ty:a[1],id};if(a[1]===1){o.orb=orbAcq()}else if(a[1]===2){o.gv=gvOK('psong')?gvAcq('psong'):null;if(o.gv){fxG.add(o.gv.root);o.gv.root.rotation.y=Math.random()*6.283;o.born=nowS();o.sx=1}else{o.d=DEC.acq(T().flame,0xffa030);o.d2=DEC.acq(T().ring,0xfff0a0)}}else if(a[1]===3){o.d=DEC.acq(T().flame,0xff6a14);o.d2=DEC.acq(T().ring,0xff7a1a)}else if(a[1]===4){o.d=DEC.acq(T().lava,0xffffff,false);o.d2=DEC.acq(T().rect,0xff6a20);o.mp=T().fissure.clone();o.mp.wrapS=o.mp.wrapT=THREE.RepeatWrapping;o.mp.needsUpdate=true;o.d.material.map=o.mp}PXO.set(id,o);o.fresh=1}
   o.a=a}
  for(const[id,o]of PXO)if(!seen.has(id)){if(o.orb)orbRel(o.orb);if(o.gv)gvFade(o.gv,.3,o.sx,o.sx);if(o.cr)o.cr.dispose();if(o.d)DEC.rel(o.d);if(o.d2)DEC.rel(o.d2);if(o.mp)o.mp.dispose();PXO.delete(id)}}
 function pxUpd(dt){const t=nowS(),k=1-Math.exp(-22*dt);
@@ -11182,7 +11196,7 @@ function pxUpd(dt){const t=nowS(),k=1-Math.exp(-22*dt);
    if(o.gv){const sc=r*1.25/GVR.psong*(1+.03*Math.sin(t*9+o.id));o.sx=sc;o.gv.root.position.set(o.cx,2.4+.25*Math.sin(t*5+o.id),o.cz);   /* floats above the ground */gvSet(o.gv,(t-o.born)*2.4,sc,sc*.9,1)}   // the model grows to full size in ~0.6s (its own intro is sped up)
    else{DEC.set(o.d,o.cx,o.cz,r*2*pul,r*2*pul,t*1.4,.85);DEC.set(o.d2,o.cx,o.cz,r*2.05,r*2.05,0,.55,gy(o.cx,o.cz)+.4)}
    const n=dt*(o.gv?26:70)*Q();for(let i=0;i<n;i++){const an=rnd(TAU),rr=r*rnd(.3,1);SPK.emit(o.cx+Math.cos(an)*rr,gy(o.cx,o.cz)+.4,o.cz+Math.sin(an)*rr,0,rnd(1.2,3),0,.9,.7,0,X.GOLD[0],X.FIRE[1],1,-1)}}
-  else if(o.ty===3){const r=a[4],rem=a[5],age=a[7],op=Math.min(1,age/.35)*Math.min(1,rem/.6+.01);o.cr.set(t,op);DEC.set(o.d2,a[2],a[3],r*2.15,r*2.15,t*.3,.9*op,gy(a[2],a[3])+.4);
+  else if(o.ty===3){const r=a[4],rem=a[5],age=a[7],op=Math.min(1,age/.35)*Math.min(1,rem/.6+.01);DEC.set(o.d,a[2],a[3],r*2,r*2,-t*.5,.75*op,gy(a[2],a[3])+.32);DEC.set(o.d2,a[2],a[3],r*2.15,r*2.15,t*.3,.9*op,gy(a[2],a[3])+.4);
    const n=dt*60*Q()*op;for(let i=0;i<n;i++){const an=rnd(TAU),rr=r*Math.sqrt(Math.random());SPK.emit(a[2]+Math.cos(an)*rr,gy(a[2],a[3])+.5,a[3]+Math.sin(an)*rr,0,rnd(1.5,4),0,rnd(.7,1.3),rnd(.5,.9),0,X.GOLD[0],X.EMB[1],1,-1.2)}}
   else if(o.ty===4){const[,,x,z,dx,dz,len,wid,age,rem]=a,sw=Math.min(1,age/.5),L=Math.max(.5,len*sw),op=Math.min(1,rem/.8+.01),cx=x+dx*L/2,cz=z+dz*L/2,yaw=-Math.atan2(dz,dx);
    DEC.set(o.d,cx,cz,L,wid,yaw,.94*op);DEC.set(o.d2,cx,cz,L+1.2,wid+1.2,yaw,.55*op*(.7+.3*Math.sin(t*8)),gy(cx,cz)+.42);
@@ -11485,10 +11499,55 @@ function m2Fx(e){try{if(e.f==='cast')return m2Cast(e);
     step=(p,t)=>{const f=Math.max(0,Math.min(1,(t-(e.w||0))*3,(1-p)*4));for(const v of s){v.a+=.008;v.q.position.set(e.x+Math.cos(v.a)*v.d,y+v.h+Math.sin(t*2+v.a)*.3,e.z+Math.sin(v.a)*v.d);v.q.material.opacity=.34*f;v.q.scale.setScalar(e.r*(.7+.4*Math.min(1,t)))}}}
   else if(e.f==='void'){const rs=[0,1,2].map(()=>flat(G1,.9)),core=puff(e.x,y+2,e.z,3,1);step=(p,t)=>{rs.forEach((r,i)=>r.scale.setScalar(e.r*(1-((t*1.3+i/3)%1))+.2));core.scale.setScalar(2+p*5)}}
   else if(e.f==='cage'){const bars=Array.from({length:14},(_,i)=>{const m=new THREE.Mesh(G4,mat(.75)),an=i/14*6.283,x=e.x+Math.cos(an)*e.r,z=e.z+Math.sin(an)*e.r;m.position.set(x,GY(x,z),z);root.add(m);return m});const a=flat(G1);a.scale.setScalar(e.r);step=(p,t)=>{const k=Math.min(1,t)*Math.min(1,(1-p)*5);for(const m of bars){m.scale.set(.45,.1+5*k,.45);m.position.y=GY(m.position.x,m.position.z)+2.5*k}}}
+  else if(e.f==='bloom'){const petals=Array.from({length:8},(_,i)=>{const pv=new THREE.Group(),m=new THREE.Mesh(G4,mat(.7)),an=i*.785;pv.position.set(e.x,y+.3,e.z);pv.rotation.y=an;m.scale.set(1.2,e.r*.55,.35);m.position.y=e.r*.275;const t=new THREE.Group();t.add(m);pv.add(t);root.add(pv);return t}),core=puff(e.x,y+2,e.z,5,1),dust=Array.from({length:24},()=>puff(e.x,y,e.z,.9,.9)),a=flat(G1);
+    step=(p,t)=>{const open=Math.min(1,t/1.8),k=Math.min(1,t*4,(1-p)*5);petals.forEach(q=>q.rotation.z=-.15-open*1.2);petals.forEach(q=>q.children[0].material.opacity=.7*k);core.scale.setScalar(3+3*Math.sin(t*10)*.2+open*3);core.material.opacity=k;a.scale.setScalar(e.r*open+.1);a.material.opacity=k;dust.forEach((s,i)=>{const an=i*2.4+t*2,r=e.r*open*((i%6+1)/6);s.position.set(e.x+Math.cos(an)*r,y+1+((t*2+i*.2)%3),e.z+Math.sin(an)*r);s.material.opacity=k})}}
+  else if(e.f==='serp'){const y1=y+1.4+Math.sin(performance.now()/130)*.5,h=puff(e.x,y1,e.z,3.2,.95),g=puff(e.x,y1,e.z,1.3,1);g.material.color.set(0xffffff);step=p=>{h.scale.setScalar(3.2*(1-p*.8));h.material.opacity=1-p;g.material.opacity=Math.max(0,1-p*3)}}
+  else if(e.f==='tie'){const ey=GY(e.tx,e.tz),n=24,ls=[0,3.14].map(ph=>{const g=new THREE.BufferGeometry().setFromPoints(Array.from({length:n},(_,i)=>{const f=i/(n-1),a=f*14+ph+performance.now()/90,w=Math.sin(f*3.14)*.8;return new THREE.Vector3(e.x+(e.tx-e.x)*f+Math.cos(a)*w,y+2.4+(ey-y-1)*f+Math.sin(a)*w,e.z+(e.tz-e.z)*f)}));const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:col,transparent:true,blending:THREE.AdditiveBlending}));root.add(l);for(let i=2;i<n;i+=4){const v=g.attributes.position;puff(v.getX(i),v.getY(i),v.getZ(i),.9,.8)}return l});puff(e.tx,ey+1.4,e.tz,2.4,.9);step=p=>ls.forEach(l=>l.material.opacity=1-p*.6)}
+  else if(e.f==='echo'){const o=maykrModel();o.position.set(e.x,y,e.z);const g=new THREE.Group();g.position.set(e.x,y,e.z);o.position.set(0,.6,0);o.traverse(q=>{if(q.isMesh){q.material.transparent=true;q.material.opacity=.3;q.material.color.set(col)}});g.add(o);root.add(g);const a=flat(G1);step=(p,t)=>{a.scale.setScalar(1+((t*2)%1)*2.5);a.material.opacity=1-((t*2)%1)}}
+  else if(e.f==='twin'){const g=new THREE.Group();g.position.set(e.x,y,e.z);const o=maykrModel();o.traverse(q=>{if(q.isMesh){q.material.transparent=true;q.material.opacity=.6;q.material.emissive.set(0x5030a0)}});g.add(o);root.add(g);const a=flat(G1),orbs=[0,1,2,3].map(()=>puff(e.x,y,e.z,1,.9));step=(p,t)=>{g.scale.setScalar(Math.max(.01,Math.min(1,t*3,(1-p)*8)));a.scale.setScalar(2.5+Math.sin(t*4)*.3);orbs.forEach((s,i)=>{const an=t*3+i*1.57;s.position.set(e.x+Math.cos(an)*2.4,y+1+Math.sin(t*5+i)*.6,e.z+Math.sin(an)*2.4)})}}
+  else if(e.f==='moons'){const who=(M2V.live||[]).reduce((b,o)=>{const v=o.getWorldPosition(new THREE.Vector3()),d=Math.hypot(v.x-e.x,v.z-e.z);return d<b[1]?[o,d]:b},[null,6])[0],sg=M2V.ball||(M2V.ball=new THREE.IcosahedronGeometry(1,1)),v=new THREE.Vector3(e.x,y,e.z);
+    const ms=[0,1,2].map(()=>{const m=new THREE.Mesh(sg,new THREE.MeshLambertMaterial({color:0xbfb8d8,emissive:col,emissiveIntensity:.35,flatShading:true}));m.scale.setScalar(.9);root.add(m);return{m,h:puff(e.x,y,e.z,3.4,.55),tail:[1,2,3,4].map(i=>puff(e.x,y,e.z,2-i*.35,.6-i*.11))}});
+    step=(p,t)=>{if(who)who.getWorldPosition(v);const by=GY(v.x,v.z)+2;ms.forEach((q,i)=>{const at=k=>{const a=(t-k*.07)*2.4+i*2.094;return[v.x+Math.cos(a)*5.5,by+Math.sin(t*3+i*2)*.5,v.z+Math.sin(a)*5.5]};q.m.position.set(...at(0));q.m.rotation.set(t*2,t*3,0);q.h.position.set(...at(0));q.tail.forEach((s,j)=>s.position.set(...at(j+1)))})}}
+  else if(e.f==='lift'){const a=flat(G1),b=flat(G2,.25),rg=M2V.rock||(M2V.rock=new THREE.DodecahedronGeometry(1,0)),rs=Array.from({length:14},()=>{const m=new THREE.Mesh(rg,new THREE.MeshLambertMaterial({color:0x6a5c70,emissive:0x1c0c30,flatShading:true})),an=Math.random()*6.28,r=Math.random()*e.r;m.scale.setScalar(.25+Math.random()*.55);root.add(m);return{m,x:e.x+Math.cos(an)*r,z:e.z+Math.sin(an)*r,h:2+Math.random()*4}}),up=Array.from({length:12},()=>puff(e.x,y,e.z,1.1,.8));a.scale.setScalar(e.r);b.scale.setScalar(e.r);
+    step=(p,t)=>{const k=p<.85?Math.sin(Math.min(1,p/.6)*1.57):Math.max(0,1-(p-.85)/.12);for(const r of rs){r.m.position.set(r.x,GY(r.x,r.z)+r.h*k,r.z);r.m.rotation.x=t*2;r.m.rotation.y=t*1.5}up.forEach((s,i)=>{const f=(t*1.4+i/12)%1,an=i*2.4;s.position.set(e.x+Math.cos(an)*e.r*.7,y+f*7,e.z+Math.sin(an)*e.r*.7);s.material.opacity=(1-f)*k})}}
+  else if(e.f==='beam'){const g=new THREE.Group();g.position.set(e.x,y+2.2,e.z);root.add(g);const cg=M2V.beam||(M2V.beam=new THREE.CylinderGeometry(1,1,1,12,1,true).rotateZ(Math.PI/2).translate(.5,0,0));
+    const parts=[[.35,1,0xffffff],[1,.55,col],[2.2,.18,col]].map(([w,o,c])=>{const m=new THREE.Mesh(cg,mat(o));m.material.color.set(c);m.scale.set(e.r,w,w);m.userData.noDrape=1;g.add(m);return[m,w]}),src=puff(e.x,y+2.2,e.z,5,1),end=puff(e.x,y,e.z,5,1);
+    step=(p,t)=>{const an=e.a-.7+1.4*p,k=Math.min(1,t*8,(1-p)*6);g.rotation.y=-an;parts.forEach(([m,w])=>{const f=w*k*(1+Math.sin(t*50)*.12)+.01;m.scale.set(e.r,f,f)});src.scale.setScalar(5*k);const x=e.x+Math.cos(an)*e.r,z=e.z+Math.sin(an)*e.r;end.position.set(x,GY(x,z)+2,z)}}
+  else if(e.f==='eclipse'){setTimeout(()=>{if(!window.__modelCrater)return;const cr=window.__modelCrater(e.x,e.z,e.r*.6),T1=performance.now(),go=()=>{const q=(performance.now()-T1)/3500;if(q>=1)return cr.dispose();cr.set(q*3.5,Math.min(q*14,(1-q)*4));requestAnimationFrame(go)};go()},1800);const sg=M2V.sun||(M2V.sun=new THREE.SphereGeometry(1,24,16)),moon=new THREE.Mesh(sg,new THREE.MeshBasicMaterial({color:0x08040f})),corona=puff(e.x,y+16,e.z,16,1),core=puff(e.x,y+16,e.z,9,.7),shade=new THREE.Mesh(G2,new THREE.MeshBasicMaterial({color:0x05020a,transparent:true,depthWrite:false}));shade.rotation.x=-Math.PI/2;shade.position.set(e.x,y+.25,e.z);shade.scale.setScalar(e.r);root.add(moon,shade);
+    const rays=Array.from({length:10},()=>bolt(e.x,y+16,e.z,e.x,y,e.z));
+    step=(p,t)=>{const fall=Math.max(0,(t-1.3)/.5),h=y+16-Math.min(1,fall*fall)*14,grow=Math.min(1,t);moon.position.set(e.x,h,e.z);moon.scale.setScalar(3*grow);corona.position.y=core.position.y=h;corona.scale.setScalar((13+Math.sin(t*9))*grow+Math.max(0,t-1.8)*40);corona.material.opacity=t<1.8?1:Math.max(0,1-(t-1.8)*1.3);core.material.opacity=corona.material.opacity*.6;shade.material.opacity=.55*grow*Math.min(1,(1-p)*4);rays.forEach((l,i)=>{l.visible=t>1.1&&t<2.3;l.rotation.y=0;l.material.opacity=Math.random()})}}
   let prev=0;const run=()=>{const t=(performance.now()-T0)/1000,p=Math.min(1,t/Math.max(.05,D));step(p,t,t-prev);prev=t;if(p<1&&root.parent)requestAnimationFrame(run);else{P.remove(root);root.traverse(o=>{if(o.isLine)o.geometry.dispose();if(o.material&&!o.geometry?.type?.startsWith('Mesh')&&(o.isSprite||o.isLine||o.isMesh&&o.material.blending===THREE.AdditiveBlending))o.material.dispose()})}};run();
   const at=ent.h[myId]?myPos():[camX,camZ],v=.5*Math.max(0,1-Math.hypot(e.x-at[0],e.z-at[1])/90),a=ac();
-  if(a&&!muted&&v>.05&&(e.f==='orb'||e.f==='hit'||e.f==='zap'||e.f==='void'||e.f==='cage'||(e.f==='mist'&&!e.w)))spellSound(a,a.destination,{n:e.f==='zap'?'Thunder':e.n+(e.f==='mist'?' fire':''),k:'circle'},v)
+  if(a&&!muted&&v>.05&&(e.f==='orb'||e.f==='hit'||e.f==='zap'||e.f==='void'||e.f==='beam'||e.f==='eclipse'||(e.f==='mist'&&!e.w)))spellSound(a,a.destination,{n:e.f==='zap'?'Thunder':e.n+(e.f==='mist'?' fire':''),k:'circle'},v)
 }catch(x){console.error('m2Fx',x)}}
+// ===== Champion picker: live 3D portraits. ONE renderer and scene are reused; each card only gets a small 2D canvas =====
+(function(){
+  const cards=[...document.querySelectorAll('.champ')];if(!cards.length)return;
+  const S=160,R=new THREE.WebGLRenderer({alpha:true,antialias:true});R.setSize(S,S,false);R.outputEncoding=typeof renderer!=='undefined'?renderer.outputEncoding:THREE.LinearEncoding;
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,200),sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(2,4,5);scene.add(new THREE.HemisphereLight(0xdfe8ff,0x40302a,1),sun);
+  const list=cards.map((d,i)=>{const c=document.createElement('canvas');c.width=c.height=S;c.style.cssText='width:72px;height:72px;display:block;margin:0 auto 4px;border-radius:50%;background:radial-gradient(circle,'+CHN[i][2]+'66,#0b1424 72%);border:2px solid '+CHN[i][2];const o=d.querySelector('.orb');o?o.replaceWith(c):d.prepend(c);return{d,x:c.getContext('2d'),i,m:null,fails:0}});
+  function build(q){const pivot=new THREE.Group();let H=null,o;
+    if(CHN[q.i][0]==='Maykr')o=maykrModel();else{o=mkHero(q.i,0);H=o.userData.hr;o.children.forEach(k=>{if(k!==o.userData.inner)k.visible=false});H.go('Idle',0)}   // hide ground shadow and auras
+    pivot.add(o);scene.add(pivot);pivot.updateMatrixWorld(true);
+    if(H&&H.mixer)H.mixer.update(.3);pivot.updateMatrixWorld(true);
+    const box=new THREE.Box3(),v=new THREE.Vector3();o.traverse(k=>{if(!k.isMesh||!k.visible||(H&&o.userData.inner&&!under(k,o.userData.inner)))return;let p=k;while(p){if(!p.visible)return;p=p.parent}
+      const P=k.geometry.attributes.position;for(let n=0;n<P.count;n+=7){v.fromBufferAttribute(P,n);if(k.isSkinnedMesh)k.boneTransform(n,v);box.expandByPoint(v.applyMatrix4(k.matrixWorld))}});
+    let head=null;const names=[];o.traverse(k=>{if(k.isBone){let p=k;while(p&&p.visible)p=p.parent;if(p)return;names.push(k.name);if(!head&&/head|skull|jaw/i.test(k.name))head=k}});if(!head){const c=box.getCenter(new THREE.Vector3()),w=(box.max.x-box.min.x)*.07,v=new THREE.Vector3();let best=-1e9;o.traverse(k=>{if(!k.isBone)return;let p=k;while(p&&p.visible)p=p.parent;if(p)return;k.getWorldPosition(v);if(Math.abs(v.x-c.x)<w&&v.y+v.z*1.5>best){best=v.y+v.z*1.5;head=k}})}
+    scene.remove(pivot);if(box.isEmpty())box.set(new THREE.Vector3(-2,0,-2),new THREE.Vector3(2,4,2));
+    return{pivot,H,box,head}}
+  function under(k,a){while(k){if(k===a)return true;k=k.parent}return false}
+  let turn=0,last=performance.now();const dts=new Array(list.length).fill(last);
+  function frame(){requestAnimationFrame(frame);const now=performance.now();if(now-last<28||document.hidden||!cards[0].offsetParent)return;last=now;
+    for(let n=0;n<2;n++){const q=list[turn++%list.length];if(q.fails>3)continue;
+      try{if(!q.m)q.m=build(q);const{pivot,H,box}=q.m,dt=Math.min(.2,(now-dts[q.i])/1000);dts[q.i]=now;if(H&&H.mixer)H.mixer.update(dt);
+        // head close-up per champion: [height of the face, size of the view, how far forward the head is], as fractions of the model
+        const[hy,hs,hz]=[[.87,.3,.9],[.89,.26,.55],[.91,.27,.55],[.88,.28,.55],[.92,.24,.55],[.55,.36,.75],[.8,.42,.6]][q.i]||[.8,.4,.6];
+        const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());let tx=c.x,ty=box.min.y+s.y*hy,tz=box.min.z+s.z*hz;if(q.m.head&&(q.i===0||q.i===5)){scene.add(pivot);pivot.updateMatrixWorld(true);const hp=q.m.head.getWorldPosition(new THREE.Vector3());scene.remove(pivot);tx=hp.x;ty=hp.y;tz=hp.z}const dist=s.y*hs/(2*Math.tan(.26)),sway=Math.sin(now/1400+q.i)*.42;
+        cam.position.set(tx+Math.sin(sway)*dist,ty+dist*.06,tz+Math.cos(sway)*dist);cam.lookAt(tx,ty,tz);cam.near=.05;cam.updateProjectionMatrix();
+        scene.add(pivot);R.render(scene,cam);scene.remove(pivot);q.x.clearRect(0,0,S,S);q.x.drawImage(R.domElement,0,0)}
+      catch(x){q.fails++;console.warn('portrait',q.i,x.message)}}}
+  setTimeout(frame,300);
+})();
 </script><script>
 /* keeps body.uiopen / body.isdead in sync with the overlays (shop, scoreboard, end screen, respawn) so the floating Recall / Center buttons hide behind them */
 (function(){
