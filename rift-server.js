@@ -563,6 +563,8 @@ const need = l => 200 + 90 * l;
     for (const [px, pz] of imgs) BUSHES.push([Math.round(px), Math.round(pz), r, 3]);
   }
 })();
+// ---- outer-edge jungle: camps in the strip between the side lanes and the map border, mirrored so both teams get the same ----
+for (const [kind, x, z] of [['sprites', -139, 36], ['golems', -139, -24]]) for (const f of [p => p, neg, ref2, p => neg(ref2(p))]) { const [px, pz] = f([x, z]); CAMPS.push([kind, px, pz]); }
 // ---- extra jungle camps: two new camp kinds, each placed 4x (point / mirror symmetric) in CLEAR jungle: away from the river, lanes, bases, rocks, trees / stones / bushes and other camps ----
 (function buildExtraCamps() {
   let a = 918273; const rn = () => (a = (a * 16807) % 2147483647) / 2147483647, mk = [p => p, neg, ref2, p => neg(ref2(p))], placed = [];
