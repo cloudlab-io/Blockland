@@ -158,7 +158,7 @@ const ROLES = [
 const ROLE_OK = { support: 1, mage: 1, late: 1, front: 1, jungle: 1 };
 // Front spell indices resolved by name (the old bot code used hard-coded numbers that had drifted: Orb Form, Hurricane and Seismic Slam were never cast)
 // ===== MAGE II "Maykr": a second mage (role stays Mage) with her own 12 spells =====
-const M2 = SPELLS.length, M2_SETS = [{ n: 'Storm', col: '#7ad8ff' }, { n: 'Void', col: '#c07aff' }, { n: 'Star', col: '#ffd86a' }];
+const M2 = SPELLS.length, M2_SETS = [{ n: 'Storm', col: '#7ad8ff' }, { n: 'Void', col: '#c07aff' }, { n: 'Bloom', col: '#ff8ae0' }, { n: 'Star', col: '#ffd86a' }];   // 4 sets of 3: the phone shows 3 buttons per set
 const m2s = (n, ic, mx, k, cd, mp, col, dmg, d, o) => Object.assign({ n, ic, mx, k, cd, mp, col, dmg, ap: .35, ty: 'm', rng: 30, r: 5, d, lv: 1 }, o);
 SPELLS.push(
   m2s('Storm Orb', '🔮', 'orb', 'circle', 60, 110, 0x6ad8ff, [60, 8], 'A wide field with a pulsing orb. Electrocutes everything inside every second for 20s and slows it.', { r: 11, ap: .15 }),
